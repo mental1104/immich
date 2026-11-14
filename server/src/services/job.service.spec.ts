@@ -217,7 +217,7 @@ describe(JobService.name, () => {
       mocks.assetJob.startMetadataTask.mockResolvedValue();
       mocks.job.run.mockRejectedValue(error);
 
-      await sut.onJobRun(QueueName.MetadataExtraction, job);
+      await expect(sut.onJobRun(QueueName.MetadataExtraction, job)).rejects.toBe(error);
 
       expect(mocks.assetJob.startMetadataTask).toHaveBeenCalledWith('asset-1');
       expect(mocks.assetJob.failMetadataTask).toHaveBeenCalledWith('asset-1', error);
@@ -239,7 +239,7 @@ describe(JobService.name, () => {
       const error = new Error('face detection failed');
       mocks.job.run.mockRejectedValue(error);
 
-      await sut.onJobRun(QueueName.FacialRecognition, job);
+      await expect(sut.onJobRun(QueueName.FacialRecognition, job)).rejects.toBe(error);
 
       expect(mocks.assetJob.startAssetTask).toHaveBeenCalledWith('asset-1', 'face-detection');
       expect(mocks.assetJob.failAssetTask).toHaveBeenCalledWith('asset-1', 'face-detection', error);
@@ -253,6 +253,28 @@ describe(JobService.name, () => {
 
       expect(mocks.assetJob.startAssetTask).toHaveBeenCalledWith('raw-1', 'raw-pairing');
       expect(mocks.assetJob.completeAssetTask).toHaveBeenCalledWith('raw-1', 'raw-pairing');
+    });
+
+    /** 重试等待不属于最终失败，第三次错误必须保留为终态。 */
+    it('tracks retry pending and final failure separately for ML jobs', async () => {
+      const job: JobItem = { name: JobName.Ocr, data: { id: 'asset-1' } };
+      const error = new Error('ML temporarily unavailable');
+      mocks.job.run.mockRejectedValue(error);
+      await expect(sut.onJobRun(QueueName.Ocr, job, { attempt: 1, maxAttempts: 3 })).rejects.toBe(error);
+      expect(mocks.assetJob.retryAssetTask).toHaveBeenCalledWith('asset-1', 'ocr', error);
+      expect(mocks.assetJob.failAssetTask).not.toHaveBeenCalled();
+      await expect(sut.onJobRun(QueueName.Ocr, job, { attempt: 3, maxAttempts: 3 })).rejects.toBe(error);
+      expect(mocks.assetJob.failAssetTask).toHaveBeenCalledWith('asset-1', 'ocr', error);
+    });
+
+    /** 显式 Failed 不允许重试或继续发布成功事件。 */
+    it('persists an explicit ML failure without retrying it', async () => {
+      const job: JobItem = { name: JobName.SmartSearch, data: { id: 'asset-1' } };
+      mocks.job.run.mockResolvedValue(JobStatus.Failed);
+      await expect(sut.onJobRun(QueueName.SmartSearch, job, { attempt: 1, maxAttempts: 3 })).rejects.toThrow('returned failed');
+      expect(mocks.assetJob.failAssetTask).toHaveBeenCalledWith('asset-1', 'smart-search', expect.any(Error));
+      expect(mocks.assetJob.retryAssetTask).not.toHaveBeenCalled();
+      expect(mocks.event.emit).not.toHaveBeenCalledWith('JobSuccess', expect.anything());
     });
 
     const tests: Array<{ item: JobItem; jobs: JobName[]; stub?: any }> = [

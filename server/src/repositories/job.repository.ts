@@ -22,6 +22,7 @@ import { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import { EventRepository } from 'src/repositories/event.repository.js';
 import { LoggingRepository } from 'src/repositories/logging.repository.js';
+import { QueuePauseRepository, type PipelinePause } from 'src/repositories/queue-pause.repository.js';
 import { ForkAssetTask, type ForkAssetTaskName } from 'src/schema/tables/fork-asset-task-status.table.js';
 import { ImmichStartupError, getKeyByValue, getMethodNames } from 'src/utils/misc.js';
 
@@ -37,6 +38,15 @@ const VIDEO_METADATA_LOAD_CHECK_INTERVAL_MS = 5000;
 
 const getAssetTaskName = (item: JobItem): ForkAssetTaskName | undefined => {
   switch (item.name) {
+    case JobName.SmartSearch: {
+      return ForkAssetTask.SmartSearch;
+    }
+    case JobName.Ocr: {
+      return ForkAssetTask.Ocr;
+    }
+    case JobName.AssetDetectDuplicates: {
+      return ForkAssetTask.DuplicateDetection;
+    }
     case JobName.AssetGenerateThumbnails: {
       return ForkAssetTask.ThumbnailGeneration;
     }
@@ -169,7 +179,11 @@ export class JobRepository {
       this.logger.debug(`Starting worker for queue: ${queueName}`);
       this.workers[queueName] = new Worker(
         queueName,
-        (job) => this.eventRepository.emit('JobRun', queueName, job as JobItem),
+        // 将 BullMQ 的执行次数传入账本，区分等待重试与最终失败。
+        (job) => this.eventRepository.emit('JobRun', queueName, job as JobItem, {
+          attempt: job.attemptsMade + 1,
+          maxAttempts: job.opts.attempts ?? 1,
+        }),
         { ...bull.config, concurrency: 1, name: ImmichWorker.Microservices },
       );
     }
@@ -184,10 +198,12 @@ export class JobRepository {
   }
 
   watchWorkers() {
+    this.moduleRef.get(QueuePauseRepository, { strict: false }).start();
     this.workerWatcher ??= setInterval(() => void this.checkWorkers(), WORKER_WATCH_INTERVAL_MS);
   }
 
   teardown() {
+    this.moduleRef.get(QueuePauseRepository, { strict: false }).stop();
     if (this.videoMetadataWatcher) {
       clearInterval(this.videoMetadataWatcher);
       this.videoMetadataWatcher = undefined;
@@ -378,12 +394,14 @@ export class JobRepository {
     return this.getQueue(name).isPaused();
   }
 
-  pause(name: QueueName) {
-    return this.getQueue(name).pause();
+  /** @param name 队列名称。 @param mode 内部调用默认永久维护，管理页普通暂停传临时模式。 @returns 持久化后暂停。 */
+  pause(name: QueueName, mode: PipelinePause['mode'] = 'persistent') {
+    return this.moduleRef.get(QueuePauseRepository, { strict: false }).pause(name, mode);
   }
 
+  /** @param name 队列名称。 @returns 恢复原生队列并删除旧暂停期限。 */
   resume(name: QueueName) {
-    return this.getQueue(name).resume();
+    return this.moduleRef.get(QueuePauseRepository, { strict: false }).resume(name);
   }
 
   empty(name: QueueName) {
@@ -485,7 +503,8 @@ export class JobRepository {
 
     for (const [queueName, jobs] of Object.entries(itemsByQueue)) {
       const queue = this.getQueue(queueName as QueueName);
-      promises.push(queue.addBulk(jobs));
+      // addBulk 使用 opts；options 会静默丢失重试、退避及优先级配置。
+      promises.push(queue.addBulk(jobs.map(({ name, data, options }) => ({ name, data, opts: options }))));
     }
 
     try {
@@ -537,6 +556,14 @@ export class JobRepository {
 
   private getJobOptions(item: JobItem): JobsOptions | null {
     switch (item.name) {
+      case JobName.SmartSearch:
+      case JobName.AssetDetectFaces:
+      case JobName.Ocr:
+      case JobName.AssetDetectDuplicates:
+      case JobName.FacialRecognition: {
+        // 单张任务最多执行三次；短暂不可用可恢复，永久错误最终进入失败集合。
+        return { attempts: 3, backoff: { type: 'exponential', delay: 5000 } };
+      }
       case JobName.NotifyAlbumUpdate: {
         return {
           jobId: `${item.data.id}/${item.data.recipientId}`,

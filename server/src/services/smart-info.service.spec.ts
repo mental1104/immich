@@ -211,6 +211,19 @@ describe(SmartInfoService.name, () => {
       expect(mocks.search.upsert).toHaveBeenCalledWith(asset.id, '[0.01, 0.02, 0.03]');
     });
 
+    /** 原始和编辑预览共存时仍能处理；始终优先编辑结果。 */
+    it.each([false, true])('encodes the edited preview with either file order: %s', async (reverse) => {
+      const asset = AssetFactory.from()
+        .file({ type: AssetFileType.Preview, isEdited: false, path: 'original-preview' })
+        .file({ type: AssetFileType.Preview, isEdited: true, path: 'edited-preview' })
+        .build();
+      if (reverse) { asset.files.reverse(); }
+      mocks.machineLearning.encodeImage.mockResolvedValue('[0.01, 0.02, 0.03]');
+      mocks.assetJob.getForClipEncoding.mockResolvedValue(asset);
+      await expect(sut.handleEncodeClip({ id: asset.id })).resolves.toBe(JobStatus.Success);
+      expect(mocks.machineLearning.encodeImage).toHaveBeenCalledWith('edited-preview', expect.anything());
+    });
+
     it('should skip invisible assets', async () => {
       const asset = AssetFactory.from({ visibility: AssetVisibility.Hidden })
         .file({ type: AssetFileType.Preview })

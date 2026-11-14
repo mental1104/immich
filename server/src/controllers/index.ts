@@ -31,6 +31,7 @@ import { PhotoCopilotController } from 'src/controllers/photo-copilot.controller
 import { PhotoEditAdviceController } from 'src/controllers/photo-edit-advice.controller.js';
 import { PluginController } from 'src/controllers/plugin.controller.js';
 import { QueueController } from 'src/controllers/queue.controller.js';
+import { PipelineController } from 'src/controllers/pipeline.controller.js';
 import { SearchController } from 'src/controllers/search.controller.js';
 import { ServerController } from 'src/controllers/server.controller.js';
 import { SessionController } from 'src/controllers/session.controller.js';
@@ -82,6 +83,7 @@ export const controllers = [
   PhotoEditAdviceController,
   PluginController,
   QueueController,
+  PipelineController,
   SearchController,
   ServerController,
   SessionController,

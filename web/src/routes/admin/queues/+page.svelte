@@ -2,6 +2,7 @@
   import AdminPageLayout from '$lib/components/layouts/AdminPageLayout.svelte';
   import OnEvents from '$lib/components/OnEvents.svelte';
   import JobsPanel from './QueuePanel.svelte';
+  import PipelinePausePanel from './PipelinePausePanel.svelte';
   import QueueGraph from './QueueGraph.svelte';
   import { queueManager } from '$lib/managers/queue-manager.svelte';
   import { getQueuesActions } from '$lib/services/queue.service';
@@ -41,6 +42,7 @@
 
 <AdminPageLayout breadcrumbs={[{ title: data.meta.title }]} actions={[ResumePaused, CreateJob, ManageConcurrency]}>
   <Container size="large" center>
+    <PipelinePausePanel />
     {#if queues}
       <div class="mt-5 flex gap-2" role="group" aria-label={$t('pipeline.view')}>
         <button

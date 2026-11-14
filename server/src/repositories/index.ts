@@ -20,6 +20,7 @@ import { EventRepository } from 'src/repositories/event.repository.js';
 import { IntegrityRepository } from 'src/repositories/integrity.repository.js';
 import { IphoneBackupRepository } from 'src/repositories/iphone-backup.repository.js';
 import { JobRepository } from 'src/repositories/job.repository.js';
+import { QueuePauseRepository } from 'src/repositories/queue-pause.repository.js';
 import { LibraryRepository } from 'src/repositories/library.repository.js';
 import { LoggingRepository } from 'src/repositories/logging.repository.js';
 import { MachineLearningRepository } from 'src/repositories/machine-learning.repository.js';
@@ -80,6 +81,7 @@ export const repositories = [
   IntegrityRepository,
   IphoneBackupRepository,
   JobRepository,
+  QueuePauseRepository,
   LibraryRepository,
   LoggingRepository,
   MachineLearningRepository,
