@@ -1536,6 +1536,8 @@
   },
   "media_type": "媒体类型",
   "media_type_description": "仅显示图库中的照片或视频。",
+  "media_ai_review": "影像审阅台",
+  "media_ai_review_unavailable": "此 Immich 账号还没有可用的评审快照。",
   "memories": "那年今日",
   "memories_all_caught_up": "已处理完毕",
   "memories_check_back_tomorrow": "明天再来回顾更多那年今日吧",

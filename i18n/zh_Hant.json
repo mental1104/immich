@@ -1491,6 +1491,8 @@
   },
   "media_type": "媒體類型",
   "media_type_description": "只顯示媒體庫中的照片或影片。",
+  "media_ai_review": "影像審閱台",
+  "media_ai_review_unavailable": "此 Immich 帳號尚未有可用的評審快照。",
   "memories": "回憶",
   "memories_all_caught_up": "已全部看完",
   "memories_check_back_tomorrow": "明天再看",

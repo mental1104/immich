@@ -51,6 +51,8 @@ export const Route = {
   albums: () => '/albums',
   /** 无参数；返回当前用户待整理相簿的独立入口，不改变普通相簿视图。 */
   pendingAlbums: () => '/pending',
+  /** 无参数；保留当前生产网页已有的只读 AI 评审快照入口。 */
+  mediaAiReview: () => '/utilities/media-ai-review',
   viewAlbum: ({ id }: { id: string }) => `/albums/${id}`,
   viewAlbumAsset: ({ albumId, assetId }: { albumId: string; assetId: string }) =>
     `/albums/${albumId}/photos/${assetId}`,

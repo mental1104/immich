@@ -1539,6 +1539,8 @@
   },
   "media_type": "Media type",
   "media_type_description": "Show only photos or videos from your library.",
+  "media_ai_review": "Media Review",
+  "media_ai_review_unavailable": "No review snapshot is available for this Immich account.",
   "memories": "Memories",
   "memories_all_caught_up": "All caught up",
   "memories_check_back_tomorrow": "Check back tomorrow for more memories",
