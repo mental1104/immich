@@ -18,6 +18,11 @@
 
   let { data }: Props = $props();
 
+  // 只过滤普通相簿页的展示和批量选择；专用入口与相簿详情仍读取完整 API 数据。
+  // album 是 API 返回的相簿；分组名去除首尾空白后严格匹配，避免隐藏名称相近的分组。
+  const ownedAlbums = $derived(data.albums.filter((album) => album.customGroupName?.trim() !== '待整理'));
+  const sharedAlbums = $derived(data.sharedAlbums.filter((album) => album.customGroupName?.trim() !== '待整理'));
+
   let searchQuery = $state('');
   let searchInput = $state('');
 
@@ -32,7 +37,7 @@
   let selectedAlbumIds: string[] = $state([]);
   let selectionMode = $state(false);
   let selectedAlbums = $derived(
-    [...new Map([...data.albums, ...data.sharedAlbums].map((album) => [album.id, album])).values()].filter((album) =>
+    [...new Map([...ownedAlbums, ...sharedAlbums].map((album) => [album.id, album])).values()].filter((album) =>
       selectedAlbumIds.includes(album.id),
     ),
   );
@@ -98,8 +103,8 @@
   </div>
 
   <Albums
-    ownedAlbums={data.albums}
-    sharedAlbums={data.sharedAlbums}
+    {ownedAlbums}
+    {sharedAlbums}
     userSettings={$albumViewSettings}
     allowEdit
     {selectionMode}
