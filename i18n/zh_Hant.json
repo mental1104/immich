@@ -1456,6 +1456,8 @@
   "matches": "相符",
   "matching_assets": "符合的項目",
   "media": "媒體",
+  "media_ai_review": "影像審閱台",
+  "media_ai_review_unavailable": "此 Immich 帳號尚未有可用的評審快照。",
   "media_categories": "媒體分類",
   "media_chrome": {
     "auto": "自動",

@@ -1501,6 +1501,8 @@
   "matches": "匹配项",
   "matching_assets": "匹配的项目",
   "media": "媒体",
+  "media_ai_review": "影像审阅台",
+  "media_ai_review_unavailable": "此 Immich 账号还没有可用的评审快照。",
   "media_categories": "媒体分类",
   "media_chrome": {
     "auto": "自动",

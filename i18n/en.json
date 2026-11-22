@@ -1504,6 +1504,8 @@
   "matches": "Matches",
   "matching_assets": "Matching Assets",
   "media": "Media",
+  "media_ai_review": "Media Review",
+  "media_ai_review_unavailable": "No review snapshot is available for this Immich account.",
   "media_categories": "Media categories",
   "media_chrome": {
     "auto": "Auto",

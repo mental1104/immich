@@ -140,6 +140,7 @@ export const Route = {
 
   // utilities
   utilities: () => '/utilities',
+  mediaAiReview: () => '/utilities/media-ai-review',
   duplicatesUtility: (params?: { index?: number }) => '/utilities/duplicates' + asQueryString(params),
   largeFileUtility: () => '/utilities/large-files',
   geolocationUtility: () => '/utilities/geolocation',
