@@ -1,4 +1,11 @@
-import { AssetOrder, AssetOrderBy, getAssetInfo, getTimeBuckets, type AssetResponseDto } from '@immich/sdk';
+import {
+  AssetOrder,
+  AssetOrderBy,
+  AssetTypeEnum,
+  getAssetInfo,
+  getTimeBuckets,
+  type AssetResponseDto,
+} from '@immich/sdk';
 import { clamp, isEqual } from 'lodash-es';
 import { SvelteDate, SvelteSet } from 'svelte/reactivity';
 import { VirtualScrollManager } from '$lib/managers/VirtualScrollManager/VirtualScrollManager.svelte';
@@ -649,8 +656,12 @@ export class TimelineManager extends VirtualScrollManager {
     return retrieveRangeUtil(this, start, end);
   }
 
+  /** @param asset 待接纳的实时资产。@returns 是否不属于当前时间轴的范围。 */
   isExcluded(asset: TimelineAsset) {
     return (
+      // 与服务端桶查询保持相同类型范围，防止新视频混入照片页。
+      (this.#options.assetType === AssetTypeEnum.Image && !asset.isImage) ||
+      (this.#options.assetType === AssetTypeEnum.Video && !asset.isVideo) ||
       isMismatched(this.#options.visibility, asset.visibility) ||
       isMismatched(this.#options.isFavorite, asset.isFavorite) ||
       isMismatched(this.#options.isTrashed, asset.isTrashed) ||
