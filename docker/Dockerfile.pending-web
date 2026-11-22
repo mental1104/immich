@@ -1,0 +1,39 @@
+# 使用正式 v3.3.6 的依赖锁构建网页；deployed 是当前生产镜像的本地 OCI 上下文。
+# web-artifacts 仅导出静态资源；server-web-overlay 只覆盖 /build/www，不构建或修改服务端。
+FROM ghcr.io/immich-app/base-server-dev:202610211607@sha256:f99c605b44b291834cb680b80fd606f2b7c4bee5d8f9591bfdac51fdbd68c21d AS builder
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
+    npm_config_registry=https://registry.npmmirror.com \
+    CI=1 \
+    COREPACK_HOME=/tmp \
+    PNPM_HOME=/buildcache/pnpm-store \
+    PATH="/buildcache/pnpm-store:$PATH"
+RUN npm install --global corepack@latest && corepack enable pnpm && pnpm config set store-dir "$PNPM_HOME"
+WORKDIR /usr/src/app
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .pnpmfile.cjs ./
+
+FROM builder AS sdk
+COPY packages/sdk/package.json ./packages/sdk/package.json
+RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store pnpm --filter @immich/sdk install --frozen-lockfile
+COPY packages/sdk ./packages/sdk/
+RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store pnpm --filter @immich/sdk build
+
+FROM sdk AS web
+COPY web/package.json ./web/package.json
+RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store pnpm --filter immich-web install --frozen-lockfile
+COPY i18n ./i18n/
+COPY web ./web/
+# 开发分支的网页测试类型直接读取 OpenAPI 静态文件，类型检查需要同时提供该只读输入。
+COPY open-api ./open-api/
+ARG BUILD_ID
+ENV IMMICH_BUILD=$BUILD_ID
+RUN --mount=type=cache,id=pnpm,target=/buildcache/pnpm-store \
+    pnpm --filter immich-web exec svelte-kit sync && \
+    pnpm --filter immich-web check:svelte && pnpm --filter immich-web check:typescript && pnpm --filter immich-web build
+
+FROM scratch AS web-artifacts
+COPY --from=web /usr/src/app/web/build /
+
+FROM deployed AS server-web-overlay
+ARG SOURCE_REVISION
+LABEL io.immich.fork.pending-albums-source=$SOURCE_REVISION
+COPY --from=web /usr/src/app/web/build /build/www
