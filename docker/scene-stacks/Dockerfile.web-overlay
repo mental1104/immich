@@ -1,0 +1,4 @@
+# 共享BuildKit只构建经验证的Web和服务增量；最终组装保留当前生产镜像基础层及运行依赖。
+FROM scratch
+COPY web /build/www
+COPY server /usr/src/app/server/dist

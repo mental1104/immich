@@ -1,0 +1,3 @@
+# 同版本Web修复仅生成静态网页增量，复用当前Server运行依赖、控制器和迁移。
+FROM scratch
+COPY web /build/www
