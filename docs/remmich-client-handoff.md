@@ -2,6 +2,8 @@
 
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
+- 高级smart客户端草稿已推送：PR #6 https://github.com/mental1104/Remmich/pull/6，头9969913，基于dev293c3e8。已接独立Fork读取/完整条件/三类分页隔离/缺扩展提示，补wire/媒体/错误不回退/取消/登记测试；仅本地SwiftFormat和diff通过，等待独立CI，未合入dev或父gitlink。镜头合入后Build45354685643成功，Tests45356209059已过API/启动模拟器、正在app回归；PR #6保持草稿，不并行构建。父gitlink仍5cd3acf，子模块工作区回dev293c3e8。
+
 - 镜头PR #5头0186586已完整通过CI45351609830（60项API＋模拟器app等）并合入dev293c3e8，合并tree与受测头均bf29ff77。合并后Build45354685643运行中，后续Tests按产物提交验证；父gitlink暂5cd3acf，不误暂存领先的子模块工作区。服务端独立高级smart功能已本地合入aa9aa667f，131/21项检查及接入任务见独立契约，未部署、未接Swift。
 
 - 高级smart服务端本地实现：新增鉴权POST /api/fork/search/smart，完整结构化过滤及账号/模型/条件绑定游标，复用中文/EXIF/目录分支与排名SQL，不改官方smart无排名token契约；未部署、未接Swift。十文件131项及HTTP/独立PG21项通过（新11＋既有10），含实际Swagger路径发现；类型/静态检查边界和完整客户端任务见docs/remmich-fork-smart-pagination.md。父gitlink仍5cd3acf；镜头PR #5的CI45351609830已完整成功，待合并及合入后的验证。

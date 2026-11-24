@@ -1,3 +1,11 @@
+## 2026-11-24：高级智能搜索客户端草稿提交待CI
+
+- 来源：codex/docs-advanced-smart-draft，从devbdaf30bbb创建；官方基线仍v3.4.2，无上游同步。父仓库仅更新契约/矩阵/交接，不改服务端或gitlink。
+- 客户端从dev293c3e8创建codex/feature-search-advanced-smart，9969913已推送并开草稿PR #6。高级smart使用独立鉴权Fork POST，共用完整条件映射及应用日期编码，区分metadata/旧smart/Fork令牌，缺404405501仅该模式明确受限，条件保留；普通查询不改。默认Fork传输复用无cookie/cache/重定向前台读取，持久GET队列不接受该POST；生成Schema/Swift未改。
+- 新增完整两页wire/媒体映射、评分三态/0/5、单高级条件触发、令牌混用、错误不回退、迟到取消、只读策略及完整登记复用测试。保留非法数值/重复槽位回归；合法smart0转为新正向用例。本地SwiftFormat限定13文件lint和diff通过，新Swift编译/运行未验证。
+- 镜头dev的Build45354685643成功；Tests45356209059已过API和模拟器启动，app运行中，不验证新草稿。PR #6保持草稿，等前链结束再独立CI，不并行构建；父gitlink仍5cd3acf，子模块工作区返回dev293c3e8且干净。
+- 服务端aa9aa667f本地131/21项证据与全量tsc依赖限制保持，不部署/迁移或接触私人媒体。未完成其余筛选/搜索UI/真机，搜索阶段保持未完成。回退revert草稿客户端功能及本记录，不删除保存条件/媒体。
+
 ## 2026-11-24：镜头搜索完整CI成功并合入客户端dev
 
 - 来源：codex/docs-lens-merged-smart-server，从devaa9aa667f创建；官方基线仍v3.4.2，无上游同步。父仓库仅更新文档，不改服务端或gitlink。
