@@ -1,3 +1,11 @@
+## 2026-11-24：EXIF平铺转换保留回收站范围
+
+- 来源：codex/fix-exif-search-trash-scope，从dev25caf9936创建；官方基线仍v3.4.2，未同步上游。本地服务修复未部署，HTTP/DTO/鉴权/数据库定义不变。
+- 真实HTTP/PG反例复现：新增一条已回收但其余条件相同的合成记录后，原实现返回2条而非1条（1失败/1通过）。在旧式转换助手保留legacy查询的默认排除回收站、显式withDeleted、回收时间边界及离线例外；结构化请求仍由原filter决定，不修改官方V3默认范围。
+- 实测：相关6文件107项单元/控制器测试、4项HTTP/真实SQL测试通过；八条合成资产验证默认排除、显式包含与时间范围，锁定401保持。目标严格ESLint、基础Prettier及diff通过；临时依赖映射与合成认证边界同前。日志/tmp/remmich-exif-trash-before.log、/tmp/remmich-exif-trash-unit.log、/tmp/remmich-exif-trash-http.log。
+- 客户端dev67ec731的Tests45341601145已通过API与模拟器启动、app测试运行中；评分PR #4继续草稿。父gitlink仍0af1897，无生产/真实媒体操作。其余未建模平铺字段与高级分页仍有缺口，不标搜索阶段完成。
+- 回退：revert本次转换逻辑及测试，不需迁移/数据恢复；旧缺陷会重新把回收站混入默认EXIF搜索，回退时应停用对应组合入口。
+
 ## 2026-11-24：EXIF组合筛选HTTP与真实SQL验收
 
 - 来源：codex/test-exif-search-http，从dev42d782a5d创建；官方基线仍v3.4.2，未同步上游。本次只新增medium测试和验收记录，服务运行修复仍为965d5b9d0，未部署。

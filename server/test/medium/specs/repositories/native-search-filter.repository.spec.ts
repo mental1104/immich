@@ -17,6 +17,7 @@ describe('Native search filter HTTP integration', () => {
   let app: ControllerContext;
   let mocks: ServiceMocks;
   let matchingId: string;
+  let trashedId: string;
   const owner = UserFactory.create({ email: 'owner@native-search.invalid' });
   const other = UserFactory.create({ email: 'other@native-search.invalid' });
   const auth = AuthFactory.from(owner).session().build();
@@ -39,6 +40,7 @@ describe('Native search filter HTTP integration', () => {
       iso: 800,
       isFavorite: true,
       rating: null,
+      deletedAt: null,
     };
     // 每个反例只改变一个条件；预期ID由写入夹具确定，而不是根据查询实现计算。
     const cases = [
@@ -49,6 +51,7 @@ describe('Native search filter HTTP integration', () => {
       { ...base, iso: 100 },
       { ...base, isFavorite: false },
       { ...base, rating: 5 },
+      { ...base, deletedAt: new Date('2026-01-01T00:00:00Z') },
     ];
     for (const [index, item] of cases.entries()) {
       const { city, iso, rating, ...assetFields } = item;
@@ -63,6 +66,7 @@ describe('Native search filter HTTP integration', () => {
         .values(AssetExifFactory.create({ assetId: asset.id, city, iso, rating }))
         .execute();
       if (index === 0) matchingId = asset.id;
+      if (item.deletedAt) trashedId = asset.id;
     }
     const fixture = newTestService(SearchService, { search: new SearchRepository(db) });
     mocks = fixture.mocks;
@@ -101,6 +105,48 @@ describe('Native search filter HTTP integration', () => {
     expect(response.body.assets.items.map((asset: { id: string }) => asset.id)).toEqual([matchingId]);
     expect(response.body.assets.nextPage).toBeNull();
     expect(response.body.assets.nextCursor).toBeNull();
+    expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+  });
+
+  /** 用户明确包含回收站时两个匹配记录均返回，不能用一概排除掩盖范围语义。 */
+  it('includes the matching trashed record when explicitly requested', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({
+        query: 'ISO >= 400',
+        size: 10,
+        page: 1,
+        visibility: AssetVisibility.Archive,
+        city: 'Synthetic Target',
+        isFavorite: true,
+        rating: null,
+        withDeleted: true,
+      })
+      .expect(200);
+    expect(response.body.assets.items.map((asset: { id: string }) => asset.id).sort()).toEqual(
+      [matchingId, trashedId].sort(),
+    );
+    expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+  });
+
+  /** 回收时间范围只返回真实匹配的已回收记录，日期不能在EXIF转换中丢失。 */
+  it('keeps explicit trash date bounds in the actual SQL result', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({
+        query: 'ISO >= 400',
+        size: 10,
+        page: 1,
+        visibility: AssetVisibility.Archive,
+        city: 'Synthetic Target',
+        isFavorite: true,
+        rating: null,
+        withDeleted: false,
+        trashedAfter: '2025-12-31T00:00:00Z',
+        trashedBefore: '2026-01-02T00:00:00Z',
+      })
+      .expect(200);
+    expect(response.body.assets.items.map((asset: { id: string }) => asset.id)).toEqual([trashedId]);
     expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
   });
 

@@ -376,6 +376,13 @@ export class SearchService extends BaseService {
       return filter;
     }
 
+    // 与旧式查询的withDeleted默认规则一致；结构化调用的范围仍由其原filter决定。
+    if (dto.trashedAfter || dto.trashedBefore) {
+      filter.trashedAt = { gte: dto.trashedAfter, lte: dto.trashedBefore };
+    } else if (!dto.withDeleted && !dto.isOffline) {
+      filter.trashedAt = { eq: null };
+    }
+    if (dto.isOffline !== undefined) filter.isOffline = { eq: dto.isOffline };
     if (dto.visibility) filter.visibility = { eq: dto.visibility };
     if (dto.type) filter.type = { eq: dto.type };
     if (dto.isFavorite !== undefined) filter.isFavorite = { eq: dto.isFavorite };

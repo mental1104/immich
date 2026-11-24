@@ -256,6 +256,7 @@ describe(SearchService.name, () => {
             personIds: { any: [personId] },
             takenAt: { gte: takenAfter },
             rating: { eq: null },
+            trashedAt: { eq: null },
           }),
         }),
         expect.objectContaining({ userIds: [auth.user.id] }),
@@ -263,6 +264,33 @@ describe(SearchService.name, () => {
       expect(result.assets.nextPage).toBe('3');
       expect(result.assets.nextCursor).toBeNull();
       expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+    });
+
+    /** 显式包含回收站或离线搜索继续沿用旧式包含规则，不因转换额外排除数据。 */
+    it.each([{ withDeleted: true }, { isOffline: true }])('preserves explicit trash inclusion %j', async (options) => {
+      const auth = AuthFactory.create();
+      mocks.search.searchMetadataV3.mockResolvedValue({ hasNextPage: false, items: [] });
+      await sut.searchSmart(auth, { query: 'ISO >= 400', size: 10, ...options });
+      const filter = mocks.search.searchMetadataV3.mock.lastCall?.[1].filter;
+      expect(filter).toBeDefined();
+      expect(filter?.trashedAt).toBeUndefined();
+      if ('isOffline' in options) expect(filter?.isOffline).toEqual({ eq: true });
+    });
+
+    /** 旧式回收时间边界自动包含回收记录，即使withDeleted显式false也不能丢掉边界。 */
+    it('preserves explicit trashed date bounds during EXIF conversion', async () => {
+      const auth = AuthFactory.create();
+      const after = new Date('2025-12-31T00:00:00Z');
+      const before = new Date('2026-01-02T00:00:00Z');
+      mocks.search.searchMetadataV3.mockResolvedValue({ hasNextPage: false, items: [] });
+      await sut.searchSmart(auth, {
+        query: 'ISO >= 400',
+        size: 10,
+        withDeleted: false,
+        trashedAfter: after,
+        trashedBefore: before,
+      });
+      expect(mocks.search.searchMetadataV3.mock.lastCall?.[1].filter?.trashedAt).toEqual({ gte: after, lte: before });
     });
 
     /** 平铺locked限制在EXIF转换后仍须触发二次认证，不能退化为普通未锁定搜索。 */

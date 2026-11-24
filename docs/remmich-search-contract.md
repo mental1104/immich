@@ -91,6 +91,8 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 已执行的服务端验收（2026-11-24）
 
+- 回收站范围跟进：加入第八条合成已回收资产，先复现默认EXIF搜索混入回收站；修复后相关六文件107项及`native-search-filter.repository.spec.ts`四项HTTP/真实SQL通过，覆盖默认排除、显式包含、回收时间范围及锁定401。旧式转换遵循legacy的withDeleted/离线例外；官方结构化API仍由显式filter选择范围。日志`/tmp/remmich-exif-trash-{before,unit,http}.log`，均为隔离库，未部署生产。
+
 - 新增`native-search-filter.repository.spec.ts`的2项HTTP/真实PG场景通过：七条合成资产记录，每个反例只改变归档、城市、所有者、ISO、收藏或评分之一；`POST /search/smart`仅返回匹配全部条件的本人ID，page终态正确，不调用ML。非提权锁定范围HTTP401。Controller/DTO/Service/Repository/SQL均为实际实现，身份及无关服务为夹具，没有媒体文件或生产数据。运行沿用上述临时依赖medium配置，原始输出`/tmp/remmich-native-search-http.log`。
 
 - EXIF文本解析回归：先复现原实现丢失已选基础平铺字段（1失败/34通过），修复后服务37项、搜索相关六文件104项通过。仅在有效EXIF提取时合并既有地点/相机/人物/日期/收藏/归档/评分转换；普通文字和非法除零表达式仍走原页码路径，锁定内容二次认证与已有数值上下界保留。本次不覆盖所有旧平铺字段到结构化字段的完整等价，也未解决向量V3分页；未部署生产。
