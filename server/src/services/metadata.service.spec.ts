@@ -1780,6 +1780,41 @@ describe(MetadataService.name, () => {
       );
     });
 
+    /** 官方拒绝态-1必须在重提取后保留，不能与清除评分的null混同。 */
+    it('should preserve rejected rating during metadata extraction', async () => {
+      const asset = AssetFactory.create();
+      mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
+      mockReadTags({ Rating: -1 });
+
+      await sut.handleMetadataExtraction({ id: asset.id, assetType: asset.type });
+
+      expect(mocks.asset.upsertExif).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exif: expect.objectContaining({ rating: -1 }),
+          lockedPropertiesBehavior: 'skip',
+        }),
+      );
+    });
+
+    /** 保留既有范围边界：负数、小于一星的小数及非有限值不能因支持-1而变成合法评分或0。 */
+    it.each([-2, -0.5, 0.1, 0.5, NaN, Infinity, -Infinity, undefined])(
+      'should keep unsupported rating %s unrated',
+      async (rating) => {
+        const asset = AssetFactory.create();
+        mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
+        mockReadTags({ Rating: rating });
+
+        await sut.handleMetadataExtraction({ id: asset.id, assetType: asset.type });
+
+        expect(mocks.asset.upsertExif).toHaveBeenCalledWith(
+          expect.objectContaining({
+            exif: expect.objectContaining({ rating: null }),
+            lockedPropertiesBehavior: 'skip',
+          }),
+        );
+      },
+    );
+
     it('should handle invalid rating value', async () => {
       const asset = AssetFactory.create();
       mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
@@ -2357,6 +2392,40 @@ describe(MetadataService.name, () => {
       await expect(sut.handleSidecarWrite({ id: asset.id })).resolves.toBe(JobStatus.Success);
       expect(mocks.metadata.writeTags).toHaveBeenCalledWith(asset.files[0].path, { Rating: 4 });
       expect(mocks.asset.unlockProperties).toHaveBeenCalledWith(asset.id, ['rating']);
+    });
+
+    /** 调用实际服务方法并消费mock仓库写出标签；拒绝态-1与null清除的0经任务往返后必须各自保持。 */
+    it.each([
+      { rating: -1, sidecarRating: -1 },
+      { rating: null, sidecarRating: 0 },
+    ])('should retain rating $rating after sidecar write and re-extraction', async ({ rating, sidecarRating }) => {
+      const asset = AssetFactory.from().file({ type: AssetFileType.Sidecar }).exif().build();
+      asset.exifInfo.rating = rating;
+      mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue(['rating']);
+      mocks.assetJob.getForSidecarWriteJob.mockResolvedValue(getForSidecarWrite(asset));
+
+      await expect(sut.handleSidecarWrite({ id: asset.id })).resolves.toBe(JobStatus.Success);
+      expect(mocks.metadata.writeTags).toHaveBeenCalledWith(asset.files[0].path, { Rating: sidecarRating });
+      expect(mocks.asset.unlockProperties).toHaveBeenCalledWith(asset.id, ['rating']);
+
+      // 消费writeTags真正接收到的值，而非重新拼一份预期标签，覆盖两个任务之间的语义边界。
+      const writtenTags = mocks.metadata.writeTags.mock.calls[0]?.[1];
+      mockReadTags({}, { Rating: writtenTags?.Rating });
+      mocks.storage.stat.mockResolvedValue({
+        size: 123_456,
+        mtime: asset.fileModifiedAt,
+        mtimeMs: asset.fileModifiedAt.valueOf(),
+        birthtimeMs: asset.fileCreatedAt.valueOf(),
+      } as Stats);
+      mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
+      await sut.handleMetadataExtraction({ id: asset.id, assetType: asset.type });
+
+      expect(mocks.asset.upsertExif).toHaveBeenCalledWith(
+        expect.objectContaining({
+          exif: expect.objectContaining({ rating }),
+          lockedPropertiesBehavior: 'skip',
+        }),
+      );
     });
 
     it('should write null rating as 0', async () => {
