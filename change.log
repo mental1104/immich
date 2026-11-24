@@ -1,3 +1,10 @@
+## 2026-11-24：启动完整搜索与双设备自动验收CI
+
+- 来源：codex/docs-remmich-search-ci-ready，从dev732fb9ca8创建；官方基线仍v3.4.2，无上游同步。仅更新文档，父gitlink保持已完整受测客户端deva521360，不改服务端业务/API/数据库。
+- 客户端PR7从6ed6568追加分页互斥/令牌环路b37bd5b、同账号查询迟到5ebd5dd、保存条件生命周期125d14a和截图导出1ad6a84，记录整理为364a54fd33d224cb6a25a2f71eb60f1df30ae0ce并已推送、转就绪。前一dev链全部结束后才启动，活动CI45365856977；同头草稿更新45365851857跳过，非失败或受测证据。
+- 新增状态测试驱动实际Store/manager/HTTP链路，覆盖409阻止重发并重载恢复、改名最新完整条件/替换最新名字、账号/端点隔离。manager仅internal可选会话配置factory，默认保留生产构造/鉴权/取消/代际；Panel草稿/确认UI未验。双设备串行UI导出真实附件和manifest，保留失败日志/xcresult/设备信息，导出错误不吞掉。
+- 检查：客户端全量SwiftFormat284文件lint（1排除）、两Shell语法与完整diff通过；schema固定来源/比较/幂等既有证据不变，新Swift编译/API/app/UI待活动CI，未记通过。无新真机安装、发布、付费runner、生产部署/迁移或私人媒体。回退对应客户端独立变更，保留媒体/登记；搜索阶段未完成。
+
 ## 2026-11-24：固定完整受测的高级smart客户端
 
 - 来源：codex/chore-pin-remmich-advanced-search，从dev848989a55创建；官方基线仍v3.4.2，无上游同步。父gitlink从293c3e8固定为已推送客户端deva521360565c5571aab997f670bd6136f5aead274；服务端业务/API/数据库不变。
