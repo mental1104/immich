@@ -1,3 +1,11 @@
+## 2026-11-24：真实搜索契约与首轮验证
+
+- 来源：codex/feature-remmich-search-contract，从dev d7332d8de创建；官方基线仍v3.4.2，未同步上游。
+- 新增docs/remmich-search-contract.md，记录准确路由/权限、脱敏请求响应、metadata游标与smart旧式分页/V3无分页差异、Fork条件登记、错误/取消/账户隔离及12组验收场景。用户允许无Mac时通过CI实现验证；XS和清理手机空间继续排除。
+- 验证：当前源码DTO/游标/过滤27项通过；service/controller因共享依赖react-email入口解析失败而未执行。旧客户端0af1897远端及Build/Tests成功状态重新核实，不能代替待实现搜索验证。
+- 影响：仅文档，无API/SDK/数据库/Swift改动，无生产或真实照片操作。真实搜索S1–S4均未完成；下一步接入metadata真实结果与分页并修复隔离验证环境。
+- 回退：撤销本文档提交即可，无数据回滚。
+
 ## 2026-11-24：Remmich CI 通过与能力/设备清单
 
 - 来源：codex/docs-remmich-capability-matrix，从 dev 57a1f1005 创建；继承官方 v3.4.2，未同步上游。客户端 PR #1 合并为 dev 0af1897，父 gitlink 从79d3e17更新至该验证提交。
