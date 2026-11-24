@@ -1,5 +1,11 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**最新快照（19:13）**：当前固定候选为 `d21356d792141ca21dd96a454a0dbf99642c5749`，已推送同一PR8；唯一[修复后CI45382038782](https://github.com/mental1104/Remmich/actions/runs/45382038782)已启动。上一62623eb的CI45379628014于19:05:37编译失败，只有两处实际诊断：备份闭包缺`self.total`，查看器跨文件调用private可见性初始化器。两项均已修；另已补Live Photo完成前独立回读motion的ID/owner/VIDEO/非回收站验证与测试，不宣称两次读取是原子配对。当前成功编译/运行测试仍待此新run，下方62623eb/18:57记录为上一轮历史，不能当作当前受测头。
+
+Mac交接必须从 `codex/feature-parallel-client-slices` 获取并锁定上述当前候选，不是仅pull旧`dev`。App与逻辑测试最低iOS/iPadOS26.6、family1/2；联合UI测试最低27。26.6真机使用 `Remmich` scheme；保留Automatic/Apple Development及Mac Keychain，M1/8GB沿用 `-jobs 1 COMPILER_INDEX_STORE_ENABLE=NO` 并核当前Xcode。不要自动升级系统、卸载清数据或转移私钥。版本仍0.7.1(5)，实际装包身份须核Git SHA，不能靠显示版本号判断。
+
+当前无可用Mac执行/消息派发工具，NAS已执行可用的CI路径并准备具体交接；尚未声称已在Mac签名安装。服务端新高级smart游标属于本地dev扩展，本线程未部署；目标服务器缺路由时必须按不支持处理，候选编译不表示这些服务器扩展已在生产可用。
+
 目标：按用户最新要求，在今晚 **21:00（Asia/Shanghai）前**准备一版可编译、可继续签名安装验收的客户端候选。长期阶段1–7仍保持完整；这次候选不代表全部阶段完成，不自动部署NAS服务、执行迁移或修改生产照片。
 
 候选PR：[mental1104/Remmich #8](https://github.com/mental1104/Remmich/pull/8)。分支为 `codex/feature-parallel-client-slices`，NAS工作区 `/volume2/code/worktrees/immich-nas-dev/remmich-parallel-integration`。当前固定提交 `62623ebc9b93f426387ad4e1c73ebb727e1bdcd7` 已推送，PR已就绪；18:57启动唯一[候选CI45379628014](https://github.com/mental1104/Remmich/actions/runs/45379628014)。同SHA的45379604079为草稿跳过，不能算受测。最终验收应锁定实际成功编译/受测的完整SHA，不能只依赖浮动分支名。父gitlink/客户端dev仍是已完整受测的 `a521360565c5571aab997f670bd6136f5aead274`，未提前更新。

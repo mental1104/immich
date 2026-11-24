@@ -1,3 +1,10 @@
+## 2026-11-24：19:13修复候选编译错误并启动新唯一CI
+
+- 来源：父dev文档，官方稳定基线仍v3.4.2；无服务端/API/数据库/生产变更。候选PR8推进d21356d792141ca21dd96a454a0dbf99642c5749，唯一CI45382038782确认运行，父gitlink/deva521360不提前更新。
+- 62623eb的CI45379628014于19:05:37终态failure：实际两处错误为PhotoBackupController.swift:137缺self.total及AssetViewerSession.swift:18不可见private初始化器。完整净化job日志已取回；汇总exit65/batch文件不算额外诊断。0cf2d86与31ecf56分别修复；d21356d同时补源证据支持的Live Photo motion fresh ID/owner/type/非回收站验证及真实HTTP fixture。不称配对原子快照，Swift测试仍待新run。
+- Scoped五文件格式/diff通过。核实App/Logic最低26.6、UITests最低27、family1/2和现有高版本API guard；Mac拉固定候选而非旧dev，签名/安装未执行，版本0.7.1(5)不代替SHA。晚间候选/交接/矩阵/并行文档更新；21:00目标保持，后续功能仍冻结。
+- 本次文档diff检查通过。无发布、生产或私人图库写入；回退文档提交不影响候选与恢复资料。真实服务上传黑盒尚无执行结论，NAS另行准备全新隔离方案。
+
 ## 2026-11-24：18:57启动固定总候选的唯一CI
 
 - 来源：父dev文档；官方稳定基线仍v3.4.2，无服务端/API/数据库或生产变更。客户端PR8已就绪、固定62623ebc9b93f426387ad4e1c73ebb727e1bdcd7；唯一CI45379628014实际运行，同头45379604079仅草稿跳过。
