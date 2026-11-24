@@ -91,6 +91,8 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 已执行的服务端验收（2026-11-24）
 
+- 新增`native-search-filter.repository.spec.ts`的2项HTTP/真实PG场景通过：七条合成资产记录，每个反例只改变归档、城市、所有者、ISO、收藏或评分之一；`POST /search/smart`仅返回匹配全部条件的本人ID，page终态正确，不调用ML。非提权锁定范围HTTP401。Controller/DTO/Service/Repository/SQL均为实际实现，身份及无关服务为夹具，没有媒体文件或生产数据。运行沿用上述临时依赖medium配置，原始输出`/tmp/remmich-native-search-http.log`。
+
 - EXIF文本解析回归：先复现原实现丢失已选基础平铺字段（1失败/34通过），修复后服务37项、搜索相关六文件104项通过。仅在有效EXIF提取时合并既有地点/相机/人物/日期/收藏/归档/评分转换；普通文字和非法除零表达式仍走原页码路径，锁定内容二次认证与已有数值上下界保留。本次不覆盖所有旧平铺字段到结构化字段的完整等价，也未解决向量V3分页；未部署生产。
 
 - 评分契约新增8项，`search.dto.spec.ts`总12项通过：metadata eq支持null/0/1/5；smart旧式支持null/1/5并保留page，拒绝0，省略rating不会补null。客户端本地0f3a005用文档支持的生成器类型替换保留null，尚待Swift/CI；未评分smart不需要新服务端API，0/其他高级条件组合仍需可靠分页方案。

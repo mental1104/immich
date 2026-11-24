@@ -1,3 +1,11 @@
+## 2026-11-24：EXIF组合筛选HTTP与真实SQL验收
+
+- 来源：codex/test-exif-search-http，从dev42d782a5d创建；官方基线仍v3.4.2，未同步上游。本次只新增medium测试和验收记录，服务运行修复仍为965d5b9d0，未部署。
+- 新增native-search-filter.repository.spec.ts，实际SearchController→SearchService→SearchRepository→隔离PG查询；认证身份由现有夹具注入，无关服务仍用既有替身。七条合成资产记录每个反例只改变一个条件，不创建/读取照片文件。
+- 实际两项通过：仅同时匹配ISO/归档/城市/收藏/未评分的本人记录从HTTP返回；其他条件反例及另一账号均排除。非提权锁定范围请求HTTP401，两个场景都未调用ML。使用已记录的临时依赖版本映射；严格目标ESLint、基础Prettier及diff通过。原始输出/tmp/remmich-native-search-http.log，不把合成认证当真实登录验收。
+- 客户端dev67ec731的Build45340652820成功；Tests45341601145已通过API package、正在启动模拟器。评分PR #4仍草稿，父gitlink0af1897不变，无生产/真实媒体操作。
+- 回退：撤销测试与文档记录即可，无数据库迁移/数据恢复；HTTP测试只在Testcontainers隔离库运行现有迁移。
+
 ## 2026-11-24：EXIF文本解析保留已选基础筛选
 
 - 来源：codex/fix-exif-search-filter-preservation，从devaf6d1bfe1创建；官方基线仍v3.4.2，未同步上游。main不含本Fork的applyExifNumericSearch/buildSmartSearchFilter助手；修复局限server/src/services/search.service.ts及对应测试。

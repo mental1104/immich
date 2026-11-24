@@ -2,11 +2,11 @@
 
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
-- 客户端PR #3（https://github.com/mental1104/Remmich/pull/3）已合入dev67ec731。合入头bcaf66f的完整CI45338292119成功，包含格式、离线契约、编译、API及模拟器app测试。合并提交与该头的源码树相同；dev回归Build45340652820运行中，随后还有Tests流程。父gitlink暂时仍0af1897，待dev回归证据齐全后更新，不发布/部署。
+- 客户端PR #3（https://github.com/mental1104/Remmich/pull/3）已合入dev67ec731。合入头bcaf66f的完整CI45338292119成功，包含格式、离线契约、编译、API及模拟器app测试。合并提交与该头的源码树相同；dev Build45340652820成功，Tests45341601145已通过API package、正在启动模拟器。父gitlink暂时仍0af1897，待dev回归证据齐全后更新，不发布/部署。
 - 已进入dev：真实metadata游标/smart旧式页码、人物/日历日/国家/省州/城市/相机/媒体类型/收藏/归档筛选、账号内候选、EXIF/方向/入簿，以及保存条件的原生创建、改名、完整复用、确认替换/删除。复用保留原生缩略图和查看器，GET持久索引保持，明确只读POST走可取消前台通道；Feature不导入SDK。
 - 保存条件不部分应用；未支持字段原样保留但拒绝复用。改名先重读完整条件，替换先重读名称；服务端无CAS，跨客户端并发仍有最后写入覆盖风险。失败/取消写入后需重读，账户/端点切换清除列表与草稿。
 - 评分PR #4（https://github.com/mental1104/Remmich/pull/4）仍为草稿，分支codex/feature-search-rating已合入新dev并推送b962351。增加Any/Unrated/0–5及登记复用，smart旧式支持Unrated/1–5；0仍不能走旧式。生成源等价引用提取、归一比较、幂等性/Python/SwiftFormat通过，Swift/wire测试尚未运行。草稿CI45339970685实际skipped；等dev回归完成后转就绪，保持一次一个macOS构建。
-- 服务端证据：搜索service/controller/DTO/filter/cursor六文件91项通过；随后评分DTO新增8项，目标文件总12项通过；保存条件HTTP/独立PG两场景通过，覆盖完整条件往返、跨账号隔离、CRUD/重名冲突。使用合成身份与临时依赖版本映射，不代表真实登录或完整环境通过。详情见docs/remmich-search-contract.md。
+- 服务端证据：当前搜索service/controller/DTO/filter/cursor六文件104项通过；保存条件HTTP/独立PG两场景通过，组合筛选HTTP/实际SQL另两场景通过（七条合成资产反例/账号范围/锁定401/不调用ML）。使用合成身份与临时依赖版本映射，不代表真实登录或完整环境通过。详情见docs/remmich-search-contract.md。
 - 服务端跟进：已复现并修复Fork EXIF文本解析丢失已选基础平铺筛选；服务37项、搜索相关六文件104项通过，锁定权限/普通分页回归保持。尚未部署；其他旧平铺字段的完整转换和向量V3分页仍不能据此算完成。详情见搜索契约。
 - 未完成：其余扩展字段控件与完整复用、smart高级组合可靠分页、合成UI/账户切换回归及真机验收。不进入备份阶段；无服务端API/数据库/生产变更。历史提交、失败与成功检查见change.log，不从旧检查推断新提交通过。
 
