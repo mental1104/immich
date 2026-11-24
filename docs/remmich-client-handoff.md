@@ -101,3 +101,4 @@
 4. Mac 本地路径 `/Users/espeonblue/Documents/Codex/2026-11-23/ender-wang-remmich-iphone-ipad-fork/Remmich`；M1/8GB，Xcode 27.2，单任务 `-jobs 1 COMPILER_INDEX_STORE_ENABLE=NO`，缓存应保留。签名由 Mac Keychain/Apple 账户处理，不复制私钥到 NAS。Mac 返回验证过的 dev commit 和构建/测试证据，NAS 再 pin 子模块。
 5. NAS 可以运行 API/服务端测试、发起 GitHub macOS CI、下载日志/产物，并集中展示结果。真正 iOS 界面的模拟器截图/录屏必须由 Mac 或 macOS CI 产出，使用合成数据；当前尚未实现截图预览流水线。NAS 的 Web 预览只能证明 Web/API，不能替代 SwiftUI 效果。最后仍需真机验收照片权限、后台限制和播放/编辑。
 6. 不升级系统、不购买会员、不自动部署生产；有必须确认的公开推送、数据修改或账户操作时，先准备可审查的具体结果再找我。把修复原因和可复用验证写进项目文档。
+- 2026-11-24晚间目标：用户要求21:00前一版可编译验收候选。阶段2–5已交切片汇总到草稿[PR8](https://github.com/mental1104/Remmich/pull/8)，已推送c9c3aba；工作区remmich-parallel-integration，范围/限制见docs/remmich-tonight-candidate.md。代码全仓格式检查通过，Swift/模拟器与真实设备尚未验证。旧搜索CI45367778128权威终态为18:37:51取消，annotation明确45分钟超时；编译/API成功、App/phone失败、无日志/产物，tablet残留步骤不代表仍运行。下一轮为总候选留早期编译产物/分阶段日志，保留检查。dev/父gitlinka521360不提前更新，无部署或发布。
