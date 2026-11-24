@@ -1,5 +1,7 @@
 # 给 NAS 主导维护的工作交接提示词
 
+用户最新顺序更正：**iPad专项优先级后放**。现阶段先做设备已有照片与Immich的可靠关联、本地优先显示/播放，同时修复现有CI及推进备份可靠性；保留既有iPad基础兼容回归，不删设备范围、不跳过已经开始的双设备CI。iPad专用布局/分屏/台前调度/键鼠扩展暂不推进；既有布局提交与未提交resize分支/补丁全部保留，后续继续，不混入本地匹配代码。
+
 21:00当前：候选424a22a联合应用/测试包编译成功，API包93项/23suite通过；CI45394307543/job138445871332应用逻辑测试仍运行，不能称整链通过。实际下载compiled-only产物14921605789，外部/内部SHA收据一致，checkout d4e05fc的父提交为受测源424a与deva521；详情docs/remmich-tonight-candidate.md。不是签名真机包，不提前更新dev/父gitlinka521。
 
 **最新用户优先级必须保留**：用户所说“云端”是Immich，需求是设备Photos与Immich大量交集的可靠关联，浏览/放大/播放优先本地，避免重复请求Immich照片/视频；不是仅避免iCloud下载或备份上传。仍允许索引/metadata/fresh状态读取，本机不可用或服务器有独立编辑时按正确版本回退。root独立codex/feature-local-media-matching已交57c8678/397baaa只读metadata流；ipad负责LocalMedia元组/PhotoKit公开元数据，management负责全新隔离sync JSONL契约，organization继续窄场景投影。当前均未接主媒体加载器/未Swift验证，不能将关联当备份完成或清理设备证据。

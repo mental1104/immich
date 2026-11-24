@@ -1,5 +1,7 @@
 # Remmich 跨阶段并行维护
 
+用户最新明确iPad专项后放：ipad_visual_editing当前负责的是LocalMedia匹配和CI缓存路径审计，名字不代表继续扩iPad UI；原resize/layout分支与补丁保留暂停。root负责本地媒体加载/官方metadata流及CI，management继续匹配HTTP契约，organization仅收口通用Photos场景投影，不扩iPad键鼠/分屏。既有设备回归与活动CI保持，目标设备不变。
+
 21:00：424a22a联合编译成功、API93项通过，CI45394307543仍App逻辑测试，compiled-only产物已下载核SHA，dev/gitlink不变。用户新首要任务是“本机Photos↔Immich关联并优先本地显示/播放，避免下载Immich媒体”，不是iCloud备份。root持有CI、只读metadata流与MediaLibraryController接线；ipad暂停resize分支并保留stage/补丁，转LocalMedia匹配/公开PhotoKit元数据；management已保存元数据/标签HTTP报告3c1f1e0，转全新owner-only sync JSONL契约；organization继续独立主Photos场景几何投影，不碰Media加载器。新本地优先能力尚未整合、未Swift验证，不纳今晚候选。
 
 20:31当前：候选424a22a已推送PR8，唯一CI45394307543运行；a207/45392189009已failure后才推，修复仅涉及四个HTTP测试夹具Sendable捕获，不改业务/检查。此前应用本体可链接，联合测试包和运行检查仍待验，dev/父gitlink保持a521360。下方旧SHA/“仍运行”均是历史快照。
