@@ -2,6 +2,8 @@
 
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
+- 高级smart服务端本地实现：新增鉴权POST /api/fork/search/smart，完整结构化过滤及账号/模型/条件绑定游标，复用中文/EXIF/目录分支与排名SQL，不改官方smart无排名token契约；未部署、未接Swift。十文件131项及HTTP/独立PG21项通过（新11＋既有10），含实际Swagger路径发现；类型/静态检查边界和完整客户端任务见docs/remmich-fork-smart-pagination.md。父gitlink仍5cd3acf；镜头PR #5的CI45351609830已完整成功，待合并及合入后的验证。
+
 - smart排名仓库准备：增强既有medium用例，真实PG合成向量证明城市/ISO/评分0/账号过滤先于排名分页，同分按ID排序、两页并集无重复、终页重取稳定。定向1通过/25跳过，日志/tmp/remmich-smart-ranking-medium.log；普通ESLint有基线旧规则指令问题，no-inline-config模式通过，不改共享依赖。尚未新增Fork分页接口或开放客户端高级smart组合。
 
 - 当前基线更新：客户端dev/父gitlink固定5cd3acf，PR头CI45346238915、合入后Build45348642591及Tests45349745161均成功；后者成功收据/结果上传完成，两个产物元数据head_sha均匹配5cd3acf。镜头PR #5头0186586已在前一链完成后转就绪，独立CI待验证；不将它提前固定。下方67ec731/草稿/等待合并后测试为过程历史，没有新真机安装/发布/生产部署。

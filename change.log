@@ -1,3 +1,12 @@
+## 2026-11-24：独立Fork高级智能搜索分页入口
+
+- 来源：codex/feature-fork-smart-pagination，从dev2c96929c4创建；官方基线仍v3.4.2，无上游同步。新增ForkSearchController/DTO/游标工具及测试，注册独立POST /api/fork/search/smart；排除于官方Swagger/SDK，无数据库迁移或生产部署。
+- 复用SearchService原中文/EXIF/目录/向量调度和权限/查询基础，仅Fork开关启用排名offset续页并包装账号/提权状态/模型/完整请求摘要绑定token。默认排除回收站，可显式trashedAt覆盖；官方入口默认值、旧页码和V3无排名token行为保持，HTTP回归实际验证。响应no-store，token不作为授权凭据，无媒体写入。
+- 实际检查：十文件131项通过，日志/tmp/remmich-fork-smart-unit.log，含实际Swagger发现官方smart路径并排除Fork路径；未全量重新生成OpenAPI/SDK，生成文件未改。新HTTP/真实PG11场景＋既有HTTP10场景共21项通过，日志/tmp/remmich-fork-smart-http.log，覆盖同分排名/完整过滤/中文/EXIF/目录/参考图权限/锁定/401403/条件和账号换token拒绝/官方入口不变。认证为合成夹具，ML为固定向量替身；查询/相簿/访问SQL实际运行，无私人媒体。
+- 目标严格ESLint、基础Prettier/diff通过。首轮HTTP权限断言形状错误修正后保留检查；tsc指出的新夹具人物类型已修正。全量tsc仍失败（49条依赖环境等诊断，含缺@futo-org/backups-orchestrator-api/react-email/WebAuthn），本次新增文件/修改服务未见诊断，未记全量编译通过。共享依赖不改，临时映射边界保持。
+- 客户端尚未接入，独立契约及Mac/CI任务含入口、请求响应、权限、能力缺失、分页/取消/重试和验收；标准服务器缺路由须明确受限，不删条件回退。未证明大库性能或并发图库变化下快照一致性。镜头PR #5 CI45351609830已完整成功，待合并和合入后验证；父gitlink5cd3acf不变。
+- 回退：revert独立控制器/DTO/游标与仅Fork调度开关，保留官方回归。不需要数据迁移或媒体恢复；不自动部署。真实搜索阶段仍未完成。
+
 ## 2026-11-24：智能搜索排名仓库续页基础验收
 
 - 来源：codex/test-smart-ranking-continuity，从devb6f5a8e63创建；官方基线仍v3.4.2，无上游同步。只增强既有medium排名测试与记录，不修改业务、HTTP/DTO、数据库定义、客户端或gitlink。

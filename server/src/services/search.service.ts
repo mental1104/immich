@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { LRUMap } from 'mnemonist';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { AssetMapOptions, AssetResponseDto, MapAsset, mapAsset } from 'src/dtos/asset-response.dto.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
 import { SystemConfig } from 'src/dtos/config.dto.js';
+import { ForkSmartSearchDto } from 'src/dtos/fork-smart-search.dto.js';
 import { PersonResponseDto, mapPerson } from 'src/dtos/person.dto.js';
 import {
   LargeAssetSearchDto,
@@ -29,6 +30,7 @@ import { BaseService } from 'src/services/base.service.js';
 import { requireElevatedPermission } from 'src/utils/access.js';
 import { getMyPartnerIds } from 'src/utils/asset.util.js';
 import { isSmartSearchEnabled } from 'src/utils/misc.js';
+import { decodeForkSmartCursor, encodeForkSmartCursor } from 'src/utils/fork-smart-search-cursor.js';
 import { decodeSearchCursor, encodeSearchCursor } from 'src/utils/search-cursor.js';
 import { applyLockedVisibilityPolicy, collectFilterIds } from 'src/utils/search-filter.js';
 
@@ -43,6 +45,7 @@ type AlbumSearchText =
     }
   | { query: string; source: 'filter'; field: 'ocr'; operator: 'matches' };
 
+/** 搜索服务复用官方权限与仓库查询；Fork独立入口只扩展其明确声明的分页契约。 */
 @Injectable()
 export class SearchService extends BaseService {
   private embeddingCache = new LRUMap<string, string>(100);
@@ -191,7 +194,58 @@ export class SearchService extends BaseService {
     return items.map((item) => mapAsset(item, { auth }));
   }
 
+  /** @param auth 官方调用身份。@param dto 原官方DTO。@returns 保持既有页码/无排名游标语义的结果。 */
   async searchSmart(auth: AuthDto, dto: SmartSearchDto): Promise<SearchResponseDto> {
+    return this.dispatchSmartSearch(auth, dto);
+  }
+
+  /** @param auth 当前账号身份。@param dto Fork结构化请求。@returns 与账号/模型/完整条件绑定的一页；游标不作为授权凭据。 */
+  async searchForkSmart(auth: AuthDto, dto: ForkSmartSearchDto): Promise<SearchResponseDto> {
+    const { machineLearning } = await this.getConfig({ withCache: false });
+    // Fork默认排除回收站；显式trashedAt条件可选回收时间范围，官方结构化默认值不受影响。
+    const filter: SearchFilter = { trashedAt: { eq: null }, ...dto.filter };
+    // 摘要只检测分页上下文变化，不授予权限；后续调度仍重新检查访问范围。
+    const fingerprint = createHash('sha256')
+      .update(
+        JSON.stringify([
+          auth.user.id,
+          auth.session?.hasElevatedPermission ?? false,
+          machineLearning.clip.modelName,
+          dto.query,
+          dto.queryAssetId,
+          dto.language,
+          filter,
+          dto.size,
+          dto.withExif,
+        ]),
+      )
+      .digest('hex');
+    const offset = decodeForkSmartCursor(dto.cursor, fingerprint);
+    const response = await this.dispatchSmartSearch(
+      auth,
+      {
+        ...dto,
+        filter,
+        cursor: offset === 0 ? undefined : encodeSearchCursor(offset),
+      },
+      true,
+    );
+    // 复用各实际查询分支的终态；只包装真实存在的下一页，不根据结果数量猜测。
+    if (response.assets.nextCursor) {
+      response.assets.nextCursor = encodeForkSmartCursor(
+        decodeSearchCursor(response.assets.nextCursor).offset,
+        fingerprint,
+      );
+    }
+    return response;
+  }
+
+  /** @param auth 当前身份。@param dto 原查询及可选内部offset游标。@param rankedPagination 仅Fork入口启用排名续页。@returns 原中文/目录/向量分支结果，官方入口行为保持不变。 */
+  private async dispatchSmartSearch(
+    auth: AuthDto,
+    dto: SmartSearchDto & { cursor?: string },
+    rankedPagination = false,
+  ): Promise<SearchResponseDto> {
     dto = this.applyExifNumericSearch(dto);
     const searchTraceId = dto.query ? randomUUID() : undefined;
     if (searchTraceId) {
@@ -229,6 +283,7 @@ export class SearchService extends BaseService {
           size: dto.size,
           page: dto.page,
           withExif: dto.withExif,
+          ...(rankedPagination && { cursor: dto.cursor }),
         } as MetadataSearchDto,
         this.buildChineseTextSearchFilter(dto),
         `${auth.user.id}:${dto.query}`,
@@ -250,7 +305,7 @@ export class SearchService extends BaseService {
       if (searchTraceId) {
         this.logger.log(`[GlobalSearch:${searchTraceId}] continue mode=smart-v3`);
       }
-      return this.searchSmartV3(auth, dto);
+      return this.searchSmartV3(auth, dto, rankedPagination);
     }
 
     if (dto.visibility === AssetVisibility.Locked) {
@@ -597,7 +652,12 @@ export class SearchService extends BaseService {
     return items.map((item) => mapAsset(item, { auth }));
   }
 
-  private async searchSmartV3(auth: AuthDto, dto: SmartSearchDto): Promise<SearchResponseDto> {
+  /** @param auth 当前身份。@param dto 结构化向量查询。@param rankedPagination 仅独立Fork契约允许offset续页。@returns 相似度/ID排序结果，官方入口仍无排名token。 */
+  private async searchSmartV3(
+    auth: AuthDto,
+    dto: SmartSearchDto & { cursor?: string },
+    rankedPagination = false,
+  ): Promise<SearchResponseDto> {
     const { machineLearning } = await this.getConfig({ withCache: false });
     if (!isSmartSearchEnabled(machineLearning)) {
       throw new BadRequestException('Smart search is not enabled');
@@ -608,14 +668,21 @@ export class SearchService extends BaseService {
       this.resolveEmbedding(auth, dto, machineLearning),
     ]);
 
-    // no cursor until a rank-aware pagination strategy for smart search is decided
-    const { items } = await this.searchRepository.searchSmartV3(
-      { take: dto.size },
+    // 官方调用保留既有单页；Fork复用已验证的相似度/ID稳定排序及offset查询基础。
+    const offset = rankedPagination ? decodeSearchCursor(dto.cursor).offset : 0;
+    const { items, hasNextPage } = await this.searchRepository.searchSmartV3(
+      { take: dto.size, ...(rankedPagination && { skip: offset }) },
       { filter, withExif: dto.withExif, embedding },
       scope,
     );
 
-    return this.mapResponse(items, { auth });
+    return this.mapResponse(
+      items,
+      { auth },
+      {
+        nextCursor: rankedPagination && hasNextPage ? encodeSearchCursor(offset + dto.size) : null,
+      },
+    );
   }
 
   private async resolveSearchScopeV3(

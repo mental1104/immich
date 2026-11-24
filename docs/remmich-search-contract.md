@@ -12,6 +12,8 @@ AppShellView 的 Search 分支已连接真实账户范围SearchView，不再传�
 
 ## 路由、鉴权与响应
 
+新增独立高级smart分页的本地实现与Mac/CI接入任务见[独立分页契约](remmich-fork-smart-pagination.md)。服务端已通过隔离检查但未部署，客户端仍未接入；官方smart V3继续无排名游标，下文官方接口限制不变。
+
 所有 URL 相对用户验证过的 /api 根；登录 Bearer会话，不使用管理员凭据。延续现有无重定向、TLS校验、账号隔离和私有响应不缓存策略。
 
 | 方法/路由 | 权限 | 请求和成功返回 |
