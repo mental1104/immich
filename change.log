@@ -1,3 +1,10 @@
+## 2026-11-25：保留官方评分拒绝态的元数据重提取语义
+
+- 来源：独立 `codex/fix-rejected-rating-extraction`，从父本地dev `17768283f` 创建；既有官方v3.4.2基线不变，本次没有上游同步。核对官方 `5c3837380` 恢复-1=rejected/null=unrated的DTO/Web/E2E历史后，确认当前 `MetadataService` 仍因1–5提取范围把-1变null；不是把正确的null清除合同改成-1。
+- 生产仅精确保留数值Rating=-1，其余仍用原1–5 validator；不把范围扩为[-1,5]，防止小数被Math.round新写成0/1。新增11个service回归覆盖-1、非法小数/非有限/缺失，以及实际writeTags参数驱动的-1/null任务往返；mock仓库不是XMP/HTTP/DB验收。官方Null Island保护、日期/时区、API/鉴权/DTO/状态码、迁移、官方mobile/SDK及CI均不变。
+- 实跑：修复前选中15项2失败/13通过；修复后三文件242项通过，完整server tsc exit0，两个TS文件Prettier及spec ESLint通过。生产文件第260行既有文档星号lint错误仍在，固定基线与当前同路径lint诊断相同，未关闭规则或改无关注释。复用冻结私有依赖/Node24.22.1，只有本任务缓存，未接DB/生产或启动新服务。
+- 详见docs/remmich-rejected-rating-extraction-fix.md；保留旧c15 HTTP423断言396通过27失败原始观察，不声称新源码HTTP或客户端验收通过。未构建/推送/合dev/部署。回退撤销本提交即可，无迁移；不会自动恢复历史已变null的数据，不在生产批量重扫。
+
 ## 2026-11-25：整合本地Live Photo动态并启动唯一候选CI
 
 - 来源：codex/docs-native-candidate-ci，从父deva3cfce7b0创建；官方基线仍v3.4.2，无上游同步。子PR8已正常快进并推51e5d1099a60f90f3111e1d69d975b33fdecb24a，保留a713原始历史；新CI45437064970已创建，00:27核queued。上一45418380493已核终态failure且仓库无运行链后才推送，不并行构建、不发布或部署。
