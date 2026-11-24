@@ -1,5 +1,7 @@
 # 给 NAS 主导维护的工作交接提示词
 
+最新晚间快照（18:57）：用户目标为今晚21:00前可编译验收候选。客户端[PR8](https://github.com/mental1104/Remmich/pull/8)已就绪、固定62623ebc9b93f426387ad4e1c73ebb727e1bdcd7，唯一[CI45379628014](https://github.com/mental1104/Remmich/actions/runs/45379628014)已启动；45379604079仅草稿跳过。四线已交切片及viewer/Albums桥接全部汇总，范围冻结；现有CI已增75分钟预算、compiled-only早期产物及阶段日志，不放宽测试。成功编译/模拟器结果尚待此run，不提前更新deva521360或父gitlink，不发布部署。详docs/remmich-tonight-candidate.md；下方运行中/草稿/c9c3aba是历史快照。
+
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
 - 用户最新顺序更正：阶段2–5已实际四路并行，root负责备份/共享契约/CI，三个新子agent分别负责iPad可视编辑、照片相簿管理、浏览组织，均独立工作区/分支，见docs/remmich-parallel-maintenance.md。共享gateway4a01d68已交编辑/管理；代码开发不再等待搜索结束，但CI/集成仍串行。搜索首轮45365856977在测试fixture Task捕获处编译失败，App已编译；修复b26fa53已推送，当前CI45367778128运行，API/app/UI尚未验证。父gitlink保持完整受测a521360，禁止提前更新或部署。

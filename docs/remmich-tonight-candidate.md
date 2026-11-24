@@ -2,7 +2,7 @@
 
 目标：按用户最新要求，在今晚 **21:00（Asia/Shanghai）前**准备一版可编译、可继续签名安装验收的客户端候选。长期阶段1–7仍保持完整；这次候选不代表全部阶段完成，不自动部署NAS服务、执行迁移或修改生产照片。
 
-候选PR：[mental1104/Remmich #8](https://github.com/mental1104/Remmich/pull/8)。分支为 `codex/feature-parallel-client-slices`，NAS工作区 `/volume2/code/worktrees/immich-nas-dev/remmich-parallel-integration`。当前汇总提交 `c9c3abaf68d14f90565eda3df516b4413ba27a57` 已推送；最终验收应锁定本PR后续实际受测的完整SHA，不能只依赖浮动分支名。父gitlink/客户端dev仍是已完整受测的 `a521360565c5571aab997f670bd6136f5aead274`，未提前更新。
+候选PR：[mental1104/Remmich #8](https://github.com/mental1104/Remmich/pull/8)。分支为 `codex/feature-parallel-client-slices`，NAS工作区 `/volume2/code/worktrees/immich-nas-dev/remmich-parallel-integration`。当前固定提交 `62623ebc9b93f426387ad4e1c73ebb727e1bdcd7` 已推送，PR已就绪；18:57启动唯一[候选CI45379628014](https://github.com/mental1104/Remmich/actions/runs/45379628014)。同SHA的45379604079为草稿跳过，不能算受测。最终验收应锁定实际成功编译/受测的完整SHA，不能只依赖浮动分支名。父gitlink/客户端dev仍是已完整受测的 `a521360565c5571aab997f670bd6136f5aead274`，未提前更新。
 
 | 候选内容 | 可见入口与行为 | 当前验证边界 |
 | --- | --- | --- |
@@ -12,9 +12,9 @@
 | 浏览与人物 | Library随机照片/本人“待整理”相簿、People→Manage个人改名/隐藏/有向合并 | 原生入口已接；新HTTP/状态测试已写，尚未执行 |
 | 搜索 | 真实分页、Fork筛选与保存条件，包含此前PR7的当前代码 | PR7旧头编译/API包通过，运行测试失败且整个job超时取消；本候选需统一重验 |
 
-已实际通过NAS全仓SwiftFormat0.64.5检查（336文件，22跳过）、相关Shell语法及diff检查。以上不能替代Swift编译、模拟器或真机验收。候选目前为草稿PR，尚无新候选CI通过证据，不能宣布可安装或全部测试通过。
+已实际通过NAS全仓SwiftFormat0.64.5检查（336文件，22跳过）、相关Shell语法及diff检查。以上不能替代Swift编译、模拟器或真机验收。候选CI已启动但尚无成功结果，不能宣布可安装或全部测试通过。
 
-搜索旧CI `45367778128` 的权威终态为cancelled，结束于18:37:51；check annotation明确超过45分钟上限。编译和API包成功，App逻辑及phone UI步骤失败；tablet的in_progress是取消后的残留步骤状态，不能当作仍在运行。job日志404、整个run日志为空ZIP、artifact为0，没有具体断言证据。下一轮将直接验证总候选，修复现有流水线的时间预算与分阶段原始日志/编译产物留存，保留测试、草稿门禁和标准runner；不猜改业务、不吞测试。
+搜索旧CI `45367778128` 的权威终态为cancelled，结束于18:37:51；check annotation明确超过45分钟上限。编译和API包成功，App逻辑及phone UI步骤失败；tablet的in_progress是取消后的残留步骤状态，不能当作仍在运行。job日志404、整个run日志为空ZIP、artifact为0，没有具体断言证据。新候选已纳入CI取证修复：现有串行job预算75分钟，编译后立即上传明确为compiled-only的产物及source/checkout SHA收据，API/App/phone/tablet结束后各自立即留存已有日志/结果；原测试、草稿/runner/最终发布门禁保持。YAML、15段Shell语法、7个artifact名唯一性、门禁比较及实际exit65管道保留检查通过；不猜改业务或吞测试。
 
 Mac侧继续使用交接文档中的现有工作区、Xcode和Keychain签名方式，拉取实际受测的候选SHA；保留签名私钥在Mac，不复制到NAS。NAS负责把CI SHA、编译结果、未通过/未执行的测试和本页更新成可核对的交接材料。CI的无签名模拟器产物不等于可直接安装的iPhone/iPad包；实际签名、安装和照片权限仍需Mac/设备路径验证。
 
