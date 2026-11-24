@@ -1,3 +1,10 @@
+## 2026-11-24：保存备份真实HTTP证据并追踪第三轮候选
+
+- 来源：父dev文档，官方稳定基线仍v3.4.2；无生产/API/数据库源码变更。候选PR8固定2ff5b8caaf32a5c275624626c26ab4c2e1121222，唯一CI45383819035/job138409447991在19:29确认仍编译；第二轮唯一SwiftUI清理表达式诊断已最小修复，不调整编译器/测试限制。父gitlink/deva521360不提前更新。
+- 19:16–19:24在全新Docker project、DB/Valkey/媒体与internal网络，以缓存服务端镜像sha7310097/revision c15f4ca而非本地aa9，通过容器loopback公开HTTP执行31次请求。有效合成PNG/MP4/MOV四份原片上传/下载逐字节与SHA256相同，判重/回收站/401通过；真实复现已trash motion仍可被still关联，支持候选fresh motion校验。未执行Swift、PhotoKit、Apple Live Photo或官方客户端共存，不把该镜像当本地源码受测。
+- root独立重新cmp四份原片及重复上传后下载、核摘要/31记录和cleanup。测试容器/网络/工具容器均0，临时密码/token已移除，无生产图库/凭据/容器/队列写入。保存docs/remmich-backup-http-acceptance.md与源码层级历史docs/remmich-backup-contract-evidence.md，并更新候选/交接/矩阵。
+- 文档diff检查通过。实际客户端编译/运行结果继续等待第三轮，不宣称可安装或完整备份已验收；回退此文档提交不影响候选代码、合成证据或恢复资料。
+
 ## 2026-11-24：19:13修复候选编译错误并启动新唯一CI
 
 - 来源：父dev文档，官方稳定基线仍v3.4.2；无服务端/API/数据库/生产变更。候选PR8推进d21356d792141ca21dd96a454a0dbf99642c5749，唯一CI45382038782确认运行，父gitlink/deva521360不提前更新。

@@ -1,5 +1,7 @@
 # 给 NAS 主导维护的工作交接提示词
 
+19:29最新：当前候选2ff5b8caaf32a5c275624626c26ab4c2e1121222，第三轮CI45383819035/job138409447991仍编译中；d21356d的45382038782已19:19终态failure，仅viewer清理表达式类型检查预算错误，已最小提取helper修复。API/App/UI尚未运行。另已完成全新隔离31次公开HTTP请求与四份原片逐字节/SHA256验证、判重/回收站/401，实际复现motion坏状态，测试项目与凭据已回收；详docs/remmich-backup-http-acceptance.md。Swift/PhotoKit/真机未验证；仍不部署、不改父gitlink。
+
 19:13最新：当前候选已推进d21356d792141ca21dd96a454a0dbf99642c5749，唯一CI45382038782已运行；62623eb的45379628014在19:05:37编译失败，明确只有self.total与private可见性初始化器两错，均已修。另补motion fresh验证与测试，未扩大功能。新编译/运行结果待验；Mac应取当前候选而非旧deva521360，App最低26.6/联合UI最低27，按docs/remmich-tonight-candidate.md交接。父gitlink仍a521360；无签名安装/发布部署。下方18:57快照是上一轮历史。
 
 最新晚间快照（18:57）：用户目标为今晚21:00前可编译验收候选。客户端[PR8](https://github.com/mental1104/Remmich/pull/8)已就绪、固定62623ebc9b93f426387ad4e1c73ebb727e1bdcd7，唯一[CI45379628014](https://github.com/mental1104/Remmich/actions/runs/45379628014)已启动；45379604079仅草稿跳过。四线已交切片及viewer/Albums桥接全部汇总，范围冻结；现有CI已增75分钟预算、compiled-only早期产物及阶段日志，不放宽测试。成功编译/模拟器结果尚待此run，不提前更新deva521360或父gitlink，不发布部署。详docs/remmich-tonight-candidate.md；下方运行中/草稿/c9c3aba是历史快照。

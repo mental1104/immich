@@ -1,5 +1,7 @@
 # Remmich 能力对照与待选目标
 
+**19:29最新**：候选2ff5b8c，唯一CI45383819035仍编译；此前三处源码诊断已修，尚无成功编译/运行测试。备份新增31次真实HTTP隔离验收（有效PNG/MP4/MOV、原片字节/SHA256、重复/回收站/401、motion边界）且已回收环境，详[HTTP报告](remmich-backup-http-acceptance.md)。不等同Swift/PhotoKit/Apple Live Photo通过。dev/父gitlinka521360保持，今晚21:00候选优先且不扩大功能。
+
 **19:13最新**：候选d21356d已推送PR8，唯一CI45382038782运行；旧62623eb在45379628014编译失败的两处具体错误均已修，加入motion最终回读验证。当前尚无新候选成功编译/运行测试证据；下方18:57/62623eb是历史。App最低26.6、UI测试最低27，dev/父gitlink仍a521360。
 
 **最新候选状态（18:57）**：阶段2–5已汇入就绪[PR8](https://github.com/mental1104/Remmich/pull/8)，固定62623eb，唯一[统一CI45379628014](https://github.com/mental1104/Remmich/actions/runs/45379628014)已启动，成功结果待验；具体已接能力、21:00交付目标和未验项见[晚间验收候选](remmich-tonight-candidate.md)。搜索旧CI45367778128实际已因45分钟超时取消，不能把下方旧“运行中”当最新状态。dev/父gitlink仍完整受测a521360。本文历史基础能力与新候选实现/待验分开，不因提交或静态检查宣称用户验收通过。

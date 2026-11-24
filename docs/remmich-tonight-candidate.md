@@ -1,5 +1,9 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**当前候选（19:24起）**：`2ff5b8caaf32a5c275624626c26ab4c2e1121222` 已推送PR8，唯一[第三轮CI45383819035](https://github.com/mental1104/Remmich/actions/runs/45383819035)运行，job138409447991。第二轮d21356d于19:19:41编译失败，仅AssetViewerView.swift:681的清理表达式超出类型检查预算；已提取独立清理方法、显式类型循环，保留状态/事件和清理顺序。19:29权威job仍在编译，尚无成功产物。前两轮合计三处具体编译问题的修复均已提交，不放宽编译器或测试。
+
+已新增[31次公开HTTP隔离验收报告](remmich-backup-http-acceptance.md)及[源码/测试层级证据](remmich-backup-contract-evidence.md)。全新DB/Valkey/媒体、受信缓存镜像revision c15f4ca、容器loopback curl；四份有效合成原片下载逐字节/SHA256一致，判重/回收站/401符合契约，实际复现motion已trash而still仍可关联。root再次独立cmp四份下载及重复后原片、核31响应/cleanup零残留均通过。测试项目已回收、凭据已删除；这仍不代表Swift/PhotoKit/真Live Photo或本地aa9源码已运行通过。
+
 **最新快照（19:13）**：当前固定候选为 `d21356d792141ca21dd96a454a0dbf99642c5749`，已推送同一PR8；唯一[修复后CI45382038782](https://github.com/mental1104/Remmich/actions/runs/45382038782)已启动。上一62623eb的CI45379628014于19:05:37编译失败，只有两处实际诊断：备份闭包缺`self.total`，查看器跨文件调用private可见性初始化器。两项均已修；另已补Live Photo完成前独立回读motion的ID/owner/VIDEO/非回收站验证与测试，不宣称两次读取是原子配对。当前成功编译/运行测试仍待此新run，下方62623eb/18:57记录为上一轮历史，不能当作当前受测头。
 
 Mac交接必须从 `codex/feature-parallel-client-slices` 获取并锁定上述当前候选，不是仅pull旧`dev`。App与逻辑测试最低iOS/iPadOS26.6、family1/2；联合UI测试最低27。26.6真机使用 `Remmich` scheme；保留Automatic/Apple Development及Mac Keychain，M1/8GB沿用 `-jobs 1 COMPILER_INDEX_STORE_ENABLE=NO` 并核当前Xcode。不要自动升级系统、卸载清数据或转移私钥。版本仍0.7.1(5)，实际装包身份须核Git SHA，不能靠显示版本号判断。
