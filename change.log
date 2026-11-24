@@ -1,3 +1,11 @@
+## 2026-11-24：Remmich CI 通过与能力/设备清单
+
+- 来源：codex/docs-remmich-capability-matrix，从 dev 57a1f1005 创建；继承官方 v3.4.2，未同步上游。客户端 PR #1 合并为 dev 0af1897，父 gitlink 从79d3e17更新至该验证提交。
+- 行为：客户端修复 CI 模拟器名称与运行时后缀解析；保留标准免费公开仓库 runner、既有触发方式、版本收据及手动发布门禁；补齐 draft PR 跳过。父仓库新增能力对照与设备/CI设计文档，更新交接最新验证状态。
+- 验证：客户端 Bash语法、合成设备选择/拒绝路径和diff检查通过；GitHub Build 45317784262、Tests 45318759645成功，API package 37项Swift Testing通过，app XCTest与Swift Testing成功。没有新增真机或生产媒体写入验收，不推断官方客户端共存已通过。
+- 影响与未验证：无服务端/API/数据库/官方mobile改动；没有生产部署/IPA发布。iPhone15Pro与iPadPro2022为设备范围，XS明确排除；iPad CI和截图仅为设计，未实现。
+- 回退：恢复此前客户端gitlink并撤销本次文档记录；无数据回滚。
+
 ## 2026-11-24：首页与相簿单张照片右键菜单
 
 - 来源：codex/feature-asset-context-menu，从dev e69e65fba开始，继续前快进接入dev 5d295d467的Remmich文档/子模块提交；官方基线仍为v3.4.2，没有同步上游。

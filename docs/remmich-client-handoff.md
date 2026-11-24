@@ -31,6 +31,8 @@
 
 ## 验证现状与必须继续跟进的事项
 
+- 最新状态（2026-11-24）：客户端 PR #1 修复模拟器选择，dev 0af1897 的 Build 45317784262 与 Tests 45318759645 均成功，取代下方“回归待 CI”的历史状态。设备范围现为 iPhone 15 Pro 与 iPad Pro 2022 11英寸；明确排除 XS。能力及待选目标见 [能力清单](remmich-capability-matrix.md)。
+
 - NAS 于 2026-11-24 接手复核：79d3e17 的 Build 因 runner 无 iPhone 17 Pro 模拟器失败；Tests 在 Build 成功门禁停止，未运行回归。证据、当前基线与 Mac 任务见 [接手核查](remmich-maintenance-audit.md)。
 
 - Mac 的设备目标编译、签名 app/test 构建成功；安装和启动已实际验证。
