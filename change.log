@@ -1,3 +1,11 @@
+## 2026-11-24：固定已验证搜索客户端并启动可空字段独立CI
+
+- 来源：codex/chore-pin-remmich-search，从devf332143c6创建；官方基线仍v3.4.2，未同步上游。父gitlink从0af1897更新为已推送客户端dev67ec731，不引入待测PR提交。
+- 证据：PR #3头bcaf66f完整CI45338292119成功；合并dev67ec731的Build45340652820和Tests45341601145均成功，包含API/模拟器app测试与成功版本收据。Tests依据Build产物tested-revision检出；原合并tree与受检头相同。此证据不替代真机或真实上传验收。
+- PR #4增加DateFilterNullable类型替换，普通metadata/独立视频明确发送trashedAt.eq:null，与评分显式null同组修复。新头8825298已推送并转就绪，CI45343739181运行中；本地SwiftFormat/diff通过，新增Swift/wire测试待验证，父指针不会提前跟进。
+- 行为影响：父仓开发检出可复现已验证的真实搜索/基础筛选/保存条件；服务端API/数据库/官方mobile未因本次指针变化改变。没有生产部署、IPA发布或真实媒体操作；服务器先前本地修复仍未部署，不推送父仓未授权历史。
+- 验证：GitHub job/run/提交与工作流版本绑定核对、gitlink/diff检查；回退父gitlink至0af1897即可恢复此前客户端源码，服务器/媒体无数据恢复操作。搜索阶段仍有必需工作，不宣称完成。
+
 ## 2026-11-24：EXIF平铺转换保留回收站范围
 
 - 来源：codex/fix-exif-search-trash-scope，从dev25caf9936创建；官方基线仍v3.4.2，未同步上游。本地服务修复未部署，HTTP/DTO/鉴权/数据库定义不变。
