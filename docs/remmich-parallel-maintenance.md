@@ -1,5 +1,20 @@
 # Remmich 跨阶段并行维护
 
+2026-11-25当前分工以本表为准；此前角色名称和“当前/运行中”均为下面的历史记录。首要交付仍是设备Photos与Immich自动关联、本地优先显示与播放。iPad产品专项继续后放，基础设备回归保留。
+
+| 工作 | 当前负责者与独立位置 | 实际状态及下一证据 |
+| --- | --- | --- |
+| 本地图片、视频及Live Photo整合 | root；`remmich-parallel-integration`，PR8头51e5d1099a60f90f3111e1d69d975b33fdecb24a | 已推新原生动态/源绑定/音频/搜索宿主/平板准备修复；375文件格式、脚本语法/diff及27脚本场景通过；唯一CI45437064970排队，新Swift/native/UI未验 |
+| 备份相簿排除 | `mac_build_prompt_check`复用执行者；`remmich-parallel-backup-exclusions` | 在既有a1b5ae7上修跨账号扫描草稿及扫描前后权限一致性，补Controller→SQLite场景；独立开发，未纳PR8/Swift/CI |
+| 照片元数据可靠性 | `browsing_organization`；`immich-remmich-rating-reextract` | 已据官方语义定位-1 rejected重提取丢失，补精确回归；保留GPS0/0的官方Null Island行为，不按旧夹具扩大修改；尚未交付 |
+| 本地匹配不可访问候选 | `browsing_organization/phone_ui_review`；`remmich-parallel-local-match-inaccessible-400` | 已核当前源码与两份真实HTTP400精确错误体；仅收敛确定不可访问候选，不泛化400/401/403/5xx或写入错误；独立开发，未纳PR8 |
+| Mac设备构建 | 用户已获Mac本地Codex提示词，固定a7138e0 | NAS现有SSH认证被拒绝，未在Mac执行；a713编译/API93/App925通过但phone2/5、tablet未测，compiled-only为模拟器产品 |
+| iPad专项、扩展元数据/标签、官方/场景叠栈及后续AI | 原独立分支与补丁保留 | 当前不混入本地媒体候选；已有代码不等于Swift验证或功能完成，后续逐项整合。整体阶段1–7仍未完成 |
+
+所有执行者都使用独立工作区。root统一决定集成和串行CI；当前各支线不得自行push/CI、合dev或操作生产。子dev与父gitlink保持完整受测a521360，父仓库不推送既有私人历史。
+
+## 历史分工与候选记录
+
 用户最新明确iPad专项后放：ipad_visual_editing当前负责的是LocalMedia匹配和CI缓存路径审计，名字不代表继续扩iPad UI；原resize/layout分支与补丁保留暂停。root负责本地媒体加载/官方metadata流及CI，management继续匹配HTTP契约，organization仅收口通用Photos场景投影，不扩iPad键鼠/分屏。既有设备回归与活动CI保持，目标设备不变。
 
 21:00：424a22a联合编译成功、API93项通过，CI45394307543仍App逻辑测试，compiled-only产物已下载核SHA，dev/gitlink不变。用户新首要任务是“本机Photos↔Immich关联并优先本地显示/播放，避免下载Immich媒体”，不是iCloud备份。root持有CI、只读metadata流与MediaLibraryController接线；ipad暂停resize分支并保留stage/补丁，转LocalMedia匹配/公开PhotoKit元数据；management已保存元数据/标签HTTP报告3c1f1e0，转全新owner-only sync JSONL契约；organization继续独立主Photos场景几何投影，不碰Media加载器。新本地优先能力尚未整合、未Swift验证，不纳今晚候选。
