@@ -220,6 +220,20 @@ describe(SearchService.name, () => {
   });
 
   describe('new shape routing', () => {
+    /** 中文与EXIF文本转换不能丢掉官方平铺镜头条件，两条分支都不需要向量推理。 */
+    it.each(['ISO >= 400', '合成查询'])('preserves lens constraints on parsed smart paths %#', async (query) => {
+      const auth = AuthFactory.create();
+      mocks.search.searchMetadataV3.mockResolvedValue({ hasNextPage: false, items: [] });
+      mocks.search.searchRandomPageV3.mockResolvedValue({ hasNextPage: false, items: [] });
+      await sut.searchSmart(auth, { query, size: 10, page: 1, lensModel: 'Synthetic Lens' });
+      const call = mocks.search.searchMetadataV3.mock.lastCall ?? mocks.search.searchRandomPageV3.mock.lastCall;
+      expect(call?.[1].filter?.lensModel).toEqual({ eq: 'Synthetic Lens' });
+      expect(mocks.search.searchMetadataV3.mock.calls.length + mocks.search.searchRandomPageV3.mock.calls.length).toBe(
+        1,
+      );
+      expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+    });
+
     /** 从文字提取EXIF时保留客户端已选的平铺约束；页码和账号范围也不能被重置。 */
     it('preserves selected legacy filters when extracting numeric EXIF text', async () => {
       const auth = AuthFactory.create();

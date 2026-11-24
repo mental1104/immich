@@ -1,3 +1,11 @@
+## 2026-11-24：镜头筛选端到端接入与Fork转换修复
+
+- 来源：codex/fix-search-lens-preservation，从devc213baa26创建；官方基线仍v3.4.2，未同步上游。server仅在既有Fork平铺转换中补lensModel，保持官方路径/DTO/权限/数据库不变，未部署。
+- 新增服务回归先复现2失败/40通过：中文与EXIF文本分支丢掉镜头。补转换后搜索六文件109项通过；HTTP/实际PG5场景通过，九条合成记录排除错误镜头，普通中文未指定ISO时正确保留低ISO记录，回收站/账号/锁定保护保持，无ML或真实媒体。
+- 客户端从已验证dev67ec731创建镜头分支，0cc51e7已推送并建草稿PR #5：原生镜头字段、按厂商/型号加载官方候选、metadata/smart续页保留、完整及仅镜头条件复用。SwiftFormat/diff通过，新增Swift/wire测试待CI；先等PR #4验证/合入再同步新dev并转就绪，不把本地实现当已验收。
+- 实际检查：目标服务/测试严格ESLint、基础Prettier和diff通过；单元及PG仍用既有临时依赖映射/合成身份，日志/tmp/remmich-lens-{before,unit,http}.log，不证明真实登录或生产环境通过。父gitlink保持67ec731，PR #4头8825298的CI45343739181仍在构建。
+- 回退：revert服务端单字段转换与对应测试；客户端PR #5未合并可保留草稿。无迁移、原片或生产数据恢复操作；搜索其他扩展条件/高级分页/UI仍未完成。
+
 ## 2026-11-24：固定已验证搜索客户端并启动可空字段独立CI
 
 - 来源：codex/chore-pin-remmich-search，从devf332143c6创建；官方基线仍v3.4.2，未同步上游。父gitlink从0af1897更新为已推送客户端dev67ec731，不引入待测PR提交。

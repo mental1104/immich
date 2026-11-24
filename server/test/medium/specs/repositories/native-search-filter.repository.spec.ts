@@ -18,6 +18,7 @@ describe('Native search filter HTTP integration', () => {
   let mocks: ServiceMocks;
   let matchingId: string;
   let trashedId: string;
+  let lowIsoId: string;
   const owner = UserFactory.create({ email: 'owner@native-search.invalid' });
   const other = UserFactory.create({ email: 'other@native-search.invalid' });
   const auth = AuthFactory.from(owner).session().build();
@@ -38,6 +39,7 @@ describe('Native search filter HTTP integration', () => {
       visibility: AssetVisibility.Archive,
       city: 'Synthetic Target',
       iso: 800,
+      lensModel: 'Synthetic Lens',
       isFavorite: true,
       rating: null,
       deletedAt: null,
@@ -52,9 +54,10 @@ describe('Native search filter HTTP integration', () => {
       { ...base, isFavorite: false },
       { ...base, rating: 5 },
       { ...base, deletedAt: new Date('2026-01-01T00:00:00Z') },
+      { ...base, lensModel: 'Synthetic Other Lens' },
     ];
     for (const [index, item] of cases.entries()) {
-      const { city, iso, rating, ...assetFields } = item;
+      const { city, iso, rating, lensModel, ...assetFields } = item;
       const asset = mediumFactory.assetInsert({
         ...assetFields,
         originalPath: `/synthetic/native-search/${index}.jpg`,
@@ -63,10 +66,11 @@ describe('Native search filter HTTP integration', () => {
       await db.insertInto('asset').values(asset).execute();
       await db
         .insertInto('asset_exif')
-        .values(AssetExifFactory.create({ assetId: asset.id, city, iso, rating }))
+        .values(AssetExifFactory.create({ assetId: asset.id, city, iso, rating, lensModel, description: '合成查询' }))
         .execute();
       if (index === 0) matchingId = asset.id;
       if (item.deletedAt) trashedId = asset.id;
+      if (item.iso === 100) lowIsoId = asset.id;
     }
     const fixture = newTestService(SearchService, { search: new SearchRepository(db) });
     mocks = fixture.mocks;
@@ -100,6 +104,7 @@ describe('Native search filter HTTP integration', () => {
         isFavorite: true,
         rating: null,
         withExif: true,
+        lensModel: 'Synthetic Lens',
       })
       .expect(200);
     expect(response.body.assets.items.map((asset: { id: string }) => asset.id)).toEqual([matchingId]);
@@ -121,6 +126,7 @@ describe('Native search filter HTTP integration', () => {
         isFavorite: true,
         rating: null,
         withDeleted: true,
+        lensModel: 'Synthetic Lens',
       })
       .expect(200);
     expect(response.body.assets.items.map((asset: { id: string }) => asset.id).sort()).toEqual(
@@ -142,11 +148,33 @@ describe('Native search filter HTTP integration', () => {
         isFavorite: true,
         rating: null,
         withDeleted: false,
+        lensModel: 'Synthetic Lens',
         trashedAfter: '2025-12-31T00:00:00Z',
         trashedBefore: '2026-01-02T00:00:00Z',
       })
       .expect(200);
     expect(response.body.assets.items.map((asset: { id: string }) => asset.id)).toEqual([trashedId]);
+    expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+  });
+
+  /** 普通中文查询也保留镜头条件；未选择ISO时低ISO资产可返回，错误镜头仍被排除。 */
+  it('keeps the lens filter on Chinese metadata search without inventing an ISO condition', async () => {
+    const response = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({
+        query: '合成查询',
+        size: 10,
+        page: 1,
+        visibility: AssetVisibility.Archive,
+        city: 'Synthetic Target',
+        isFavorite: true,
+        rating: null,
+        lensModel: 'Synthetic Lens',
+      })
+      .expect(200);
+    expect(response.body.assets.items.map((asset: { id: string }) => asset.id).sort()).toEqual(
+      [matchingId, lowIsoId].sort(),
+    );
     expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
   });
 

@@ -370,6 +370,7 @@ export class SearchService extends BaseService {
     return filter;
   }
 
+  /** @param dto 当前智能查询。@returns 原结构化条件或已支持的基础平铺转换；只构造过滤，不执行查询。 */
   private buildSmartSearchFilter(dto: SmartSearchDto): SearchFilter {
     const filter: SearchFilter = { ...dto.filter };
     if (dto.filter) {
@@ -393,6 +394,7 @@ export class SearchService extends BaseService {
     if (dto.country) filter.country = { eq: dto.country };
     if (dto.make) filter.make = { eq: dto.make };
     if (dto.model) filter.model = { eq: dto.model };
+    if (dto.lensModel !== undefined) filter.lensModel = { eq: dto.lensModel };
     if (dto.takenAfter || dto.takenBefore) {
       filter.takenAt = { gte: dto.takenAfter, lte: dto.takenBefore };
     }
