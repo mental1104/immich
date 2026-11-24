@@ -1,3 +1,11 @@
+## 2026-11-24：高级smart受测合入与并行搜索整合草稿
+
+- 来源：codex/docs-remmich-parallel-search，从dev4b0dce170创建；官方基线仍v3.4.2，无上游同步。仅更新矩阵/契约/交接，未改服务端业务、API、数据库或父gitlink。
+- 客户端PR6头9969913完整CI45358465406成功（编译、API、模拟器app、产物和源码检查），普通merge至deva521360，tree同b7e0a388。合后Build45361549041运行中，父gitlink仍293c3e8；子模块工作区领先为预期，不误暂存。
+- 并行子agent标签aa90693d/参考图090824c/设备e1af999/UIaf0d776+cadf191与root媒体6d0b8e1正常merge为codex/feature-search-completion，交叉保留所有字段/来源/候选代际/完整登记并补组合两页和完整恢复测试。审查修复afa3364整合为6ed6568，tag UUIDv4/variant、100/101不同ID、真实repository迟到账号/端点/重登专属fixture；截图类别准确说明服务端1179x2556范围。
+- 草稿PR7已推送并附当前任务，头6ed6568，CI45362537658按草稿门禁跳过；等前dev链结束才就绪，不并行macOS构建。联合scheme在就绪PR一次构建后串行phone/tablet UI，保持原触发/draft门禁/runner和dev收据链，无新安全验证跳过/付费runner。
+- 检查：客户端全量SwiftFormat281文件lint通过（1排除）、schema来源逐值/全量比较/幂等、Python语法、Shell语法和diff检查通过；新整合Swift编译/UI运行及真机均未验证。未部署/迁移/访问私人媒体，搜索阶段未完成。回退本记录；客户端各子功能可独立回退，保留已有保存条件和媒体。
+
 ## 2026-11-24：隔离服务端锁文件依赖与完整构建验收
 
 - 来源：codex/fix-remmich-server-build，从devdc7c0d41a创建；官方基线仍v3.4.2，无上游同步。仅新增docs/remmich-server-build-validation.md与本记录，未改服务端业务、API/OpenAPI/数据库、客户端、CI或锁文件。
