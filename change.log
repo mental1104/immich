@@ -1,3 +1,10 @@
+## 2026-11-24：官方结构化搜索未知扩展字段实际拒绝验证
+
+- 来源：codex/docs-search-official-validation，从devdfd991a31创建；官方基线仍v3.4.2，无上游同步。仅新增验证记录，不改业务、API、数据库或gitlink。
+- 从官方v3.4.2提取未编辑原DTO，blob3f11e01fe91ec43d9119b09f6d0cddd63f64213f；通过临时Vitest配置绑定当前项目导入，实际运行6项：正常城市/可见性保留，五个客户端Fork结构化字段分别明确unrecognized_keys（filter路径），没有静默丢弃。日志/tmp/remmich-official-search-validation/result.log。
+- 首次临时测试因/tmp来源不在tsconfig解析范围而0项加载失败；仅为临时配置添加项目导入映射后6项通过，原DTO未改。使用当前依赖/别名，非完整官方服务器或HTTP状态验证，不外推其他版本/字段/未知运算符。
+- 因此不基于未证实的静默丢失假设新增能力端点；现有客户端保留400错误，不删条件重试，标准服务器提示与UI验收仍待完善。合并后客户端Build45348642591继续运行，无并行构建/生产操作。检查：记录diff通过；回退revert本记录即可。
+
 ## 2026-11-24：评分搜索完整CI通过并同步镜头草稿基线
 
 - 来源：codex/docs-rating-merged-lens-baseline，从devade32b79e创建；官方基线仍v3.4.2，未同步上游。父仓库只更新文档，不改服务端/API/数据库或gitlink。

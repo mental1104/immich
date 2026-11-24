@@ -135,6 +135,12 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 单元/URLProtocol测试可跑CI；Q12需合成数据UI测试设施，当前未建立。真实媒体上传、后台行为与真机性能不由这些测试替代。
 
+## 官方基线扩展条件拒绝验证
+
+- 直接从官方标签`v3.4.2`提取`server/src/dtos/search.dto.ts`，未编辑来源文件，Git blob为`3f11e01fe91ec43d9119b09f6d0cddd63f64213f`。该文件与已固定上游OpenAPI快照均明确拒绝未知结构化过滤字段（strictObject / additionalProperties:false）。
+- 临时Vitest场景实际执行该DTO：正常城市/可见性过滤原样保留；iso、fNumber、focalLength、exposureTime、orientation分别产生`unrecognized_keys`，路径为filter，不能删除后成功。6项通过，日志`/tmp/remmich-official-search-validation/result.log`，配置与测试同目录；使用当前项目依赖/导入别名，不是启动完整官方服务器或测试任何生产实例。
+- 因此这五个字段在该官方DTO上不会被静默忽略，无须基于该假设新增Fork能力端点。客户端现有400应继续显示条件/版本错误，不回退为删条件重试；仍需为用户完善不支持提示和合成UI验收。此结论不外推到其他版本、其他字段或未知运算符。
+
 ## 跨页联调证据
 
 - 客户端验证更新：PR #4头eabc102已完整通过CI45346238915并合入dev5cd3acf，合并树与受测头一致；日期夹具修复已验证。合并后Build45348642591仍在运行，父gitlink暂67ec731。镜头草稿PR #5已同步该dev（0186586），组合评分/镜头往返测试待独立CI。本文此前“等待PR #4”表述为历史状态，不代表该修复仍失败。
@@ -151,7 +157,7 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 - PR #4的8825298在CI45343739181编译成功；59个API测试中一个日期测试因夹具漏用应用日期编码器而失败五处断言，模拟器测试跳过。eabc102已推送修复、保留全部断言，CI45346238915待完成；未合入dev/父gitlink。镜头PR #5仍待同步并独立验证。
 - 服务端搜索六文件109项、保存条件HTTP/独立PG两场景、组合筛选HTTP/真实SQL五场景通过。共享依赖有入口不匹配，实际使用隔离临时依赖映射，不修改原工作区；身份为合成夹具，未验证真实登录或生产实例。具体命令和历史失败见上文，不将早期27项或加载失败当作当前全部结果。
 - 分页缺口：smart V3无排名分页；客户端仍拒绝smart+EXIF/方向/入簿和smart评分0组合。旧式smart页码不冒充结构化游标；中文/目录分支及纯EXIF文本需继续核验跨页完整性，不能仅以首屏或无令牌证明全部结果。
-- 条件缺口：deviceModels、媒体分类/全景/分辨率、标签及queryAssetId尚未完整原生接入。保存对象保留这些字段，复用明确拒绝不支持条件，不能部分应用。Fork条件在标准服务器上的能力识别仍需验证，避免被Schema静默忽略。
+- 条件缺口：deviceModels、媒体分类/全景/分辨率、标签及queryAssetId尚未完整原生接入。保存对象保留这些字段，复用明确拒绝不支持条件，不能部分应用。五个已接Fork字段在官方v3.4.2 DTO上明确拒绝（见上方6项检查）；仍需完善标准服务器不支持提示及UI验收，不把400变成删条件重试。
 - 验收缺口：Q12尚无搜索合成UI设施。已有-ui-testing-signed-in可复用，但尚未建立搜索结果/分页/错误夹具及iPhone/iPad截图、旋转、键盘和查看器交互证据；不能写成整个客户端不存在UI测试入口。所有实际照片、真机与官方客户端共存仍未验收。
 
 源码依据：server/src/controllers/search.controller.ts、search-preset.controller.ts；dtos/search.dto.ts、search-preset.dto.ts；services/search.service.ts、search-preset.service.ts；repositories/search-preset.repository.ts；web/src/lib/managers/search-manager.svelte.ts、utils/search-presets.ts；clients/remmich/AppShellView/SearchView/ImmichClient/ImmichTimelineRepository。
