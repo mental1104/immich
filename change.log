@@ -1,3 +1,11 @@
+## 2026-11-24：保存条件HTTP与数据库往返验收
+
+- 来源：codex/test-search-preset-http，从dev3761f0a76创建；官方基线仍v3.4.2，未同步上游。仅扩展现有medium测试及验收记录，无API/数据库定义/官方客户端运行行为变化。
+- 新增地点/null/日期/EXIF上下界的HTTP及独立Repository完整往返断言，补充PATCH改名重名409且原记录保持。原有跨账号读写隔离、创建409、自有CRUD与非法输入场景保留。
+- 实际验证：2个HTTP/真实PG场景通过，目标文件严格ESLint和基础Prettier通过。原始依赖入口因react-email5与缺WebAuthn包失败；临时目录安装源码要求6.0.0/14.0.3，以临时Vite导入映射运行，未修改共享依赖。详见docs/remmich-search-contract.md，不宣称全仓依赖/构建通过。
+- 范围：原globalSetup新建Testcontainers PG，测试迁移只发生在独立容器；身份仍由AuthService合成夹具注入，不代表真实登录验收。没有生产/真实媒体访问。客户端ca271bb已编译，CI45336010250仍在测试；国家/省州7e4714e未推送，父gitlink仍0af1897。
+- 回退：撤销测试与文档提交即可；无生产数据恢复操作。
+
 ## 2026-11-24：保存搜索条件服务端契约断言
 
 - 来源：codex/test-search-preset-contracts，从dev45f82dbf6创建；官方基线仍v3.4.2，未同步上游。仅新增server/src/dtos/search-preset.dto.spec.ts，运行行为、API/SDK/数据库与官方客户端语义不变。

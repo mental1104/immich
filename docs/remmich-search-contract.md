@@ -89,6 +89,21 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 仅对无副作用GET登记探测的404/405/501判为该扩展不可用；401/403/网络/JSON错误不得误判为“不支持”。登记存在不证明所有Fork过滤字段受支持；不认识的扩展不能悄悄丢弃。官方服务器保留标准搜索，Fork条件需可识别能力证据或明确的已验证服务端范围。当前不新增服务端API/迁移。
 
+## 已执行的服务端验收（2026-11-24）
+
+- `server/src/dtos/search-preset.dto.spec.ts`：12项通过，验证地点、日历日、null/缺省、EXIF上下界与非法条件拒绝。
+- `server/test/medium/specs/repositories/search-preset.repository.spec.ts`：2个HTTP/真实PG场景通过。新增国家/省州/城市、null、EXIF上下界的POST→GET→独立Repository读取往返断言；覆盖跨账号GET不泄露、PATCH/DELETE404、自有更新200/删除204、创建与改名重名409、冲突后原项不变。
+- 使用原medium globalSetup新建Testcontainers PG14/VectorChord0.4.3及随机测试数据库，迁移只运行在新测试容器；没有连接生产。身份通过现有AuthService夹具注入，实际Controller/Guard/DTO/Service/Repository和HTTP状态码参与测试，但不覆盖真实登录/会话数据库或完整生产应用启动。
+- 共享node_modules仍是旧依赖：原入口先因react-email5无导出失败，随后发现缺少@simplewebauthn/server。本次在`/tmp/remmich-search-test-dependencies`安装源码要求的react-email6.0.0和@simplewebauthn/server14.0.3，临时Vite配置只重定向这两个导入，保留原globalSetup；未修改共享依赖。实际执行配置`/tmp/remmich-search-medium.config.mjs`，原始输出`/tmp/remmich-search-medium.log`。这不证明完整仓库依赖或生产构建已修复。
+- 目标测试文件ESLint严格检查和Prettier基础选项检查通过；完整Prettier插件入口仍缺@ianvs/prettier-plugin-sort-imports。客户端ca271bb编译已通过，CI45336010250仍在运行API/app测试；本地国家/省州7e4714e待独立CI。
+
+正常依赖完整时，在server目录使用仓库标准入口即可复跑（仅建立隔离测试库）：
+
+```sh
+# 启动原medium夹具；测试容器独立于生产，身份由合成夹具提供。
+./node_modules/.bin/vitest run --config test/vitest.config.medium.mjs test/medium/specs/repositories/search-preset.repository.spec.ts
+```
+
 ## CI验收场景
 
 | 编号 | 合成场景 | 必须证明 |

@@ -45,12 +45,28 @@ describe('Search preset HTTP integration', () => {
 
   /** 只保存勾选条件，重新创建仓库仍能读取；另一账号无法读写其ID。 */
   it('persists selected conditions without exposing them to another account', async () => {
-    const conditions = { mediaType: 'video', exifConditions: [{ field: 'iso', operator: 'gte', value: 800 }] };
+    const conditions = {
+      country: 'Synthetic Country',
+      state: 'Synthetic State',
+      city: 'Synthetic City',
+      mediaType: 'video',
+      rating: null,
+      tagIds: null,
+      takenAfter: '2026-03-08',
+      exifConditions: [
+        { field: 'iso', operator: 'gte', value: 800 },
+        { field: 'iso', operator: 'lte', value: 1600 },
+      ],
+    };
     const created = await request(app.getHttpServer())
       .post('/fork/search-presets')
       .send({ name: '  Low light  ', conditions, userId: second.id })
       .expect(201);
     const id = created.body.id as string;
+    expect(created.body).toEqual({ id, name: 'Low light', conditions });
+    await request(app.getHttpServer())
+      .get('/fork/search-presets')
+      .expect(200, [{ id, name: 'Low light', conditions }]);
     expect(await new SearchPresetRepository(db).getAll(first.id)).toEqual([{ id, name: 'Low light', conditions }]);
     app.authenticate.mockResolvedValue(AuthFactory.from(second).session().build());
     await request(app.getHttpServer()).get('/fork/search-presets').expect(200, []);
@@ -91,6 +107,17 @@ describe('Search preset HTTP integration', () => {
       .post('/fork/search-presets')
       .send({ name: 'Duplicate', conditions: { isFavorite: true } })
       .expect(409);
+    // 改名冲突必须保留原记录的名称及全部条件，客户端才能安全保留草稿再读取。
+    const other = await request(server)
+      .post('/fork/search-presets')
+      .send({ name: 'Other', conditions: { city: 'Synthetic City', rating: null } })
+      .expect(201);
+    await request(server)
+      .patch(`/fork/search-presets/${other.body.id}`)
+      .send({ name: 'Duplicate', conditions: { isFavorite: true } })
+      .expect(409);
+    const list = await request(server).get('/fork/search-presets').expect(200);
+    expect(list.body).toContainEqual(other.body);
     await request(server)
       .patch('/fork/search-presets/invalid')
       .send({ name: 'Invalid', conditions: { isFavorite: true } })
