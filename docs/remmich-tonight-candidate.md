@@ -1,5 +1,21 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**当前候选（20:31核实）**：`424a22a693af0bc341008dfb238b7b792a47a179` 已推送[PR8](https://github.com/mental1104/Remmich/pull/8)，唯一活动[CI45394307543](https://github.com/mental1104/Remmich/actions/runs/45394307543)。上一轮45392189009已结束failure后才推送，不重启仍活动的链。客户端dev/父gitlink仍为完整受测的 `a521360565c5571aab997f670bd6136f5aead274`。
+
+最近几轮应用本体可链接，但联合 `build-for-testing` 因新增测试源错误失败；这不是完整编译成功，也没有可安装包或通过运行测试的结论。修复仅针对实际日志，不删除断言、不放宽Swift并发检查。
+
+| 已结束CI | 受测提交 | 具体失败与后续修复 |
+| --- | --- | --- |
+| 45383819035 | 2ff5b8c | 查看器整段SwiftUI modifier链超出类型检查预算；795fd393拆为保持原顺序的opaque View边界 |
+| 45386575394 | 795fd393 | PeopleManagementContractTests嵌套`#require`宏；85f96c8b先读取Data/JSON再检查对象，保留断言 |
+| 45388361344 | 85f96c8b | 裁剪测试`CGSize`中的`.nan`类型歧义；c258df2b显式`CGFloat.nan/zero` |
+| 45390035103 | c258df2b | BatchAssetManagementStoreTests两处宏转发含`@Sendable`工厂调用；a207b3ba先取得Task再`#require` |
+| 45392189009 | a207b3ba | 目录HTTP夹具Task闭包sending并发诊断；424a22a对同型目录/批量/人物/备份接管夹具显式捕获Sendable快照与脚本，保留锁/取消/退出握手 |
+
+今晚候选冻结新功能；长期各路在独立分支继续开发，不全局停工。相簿排除正在补不可用选择恢复；iPad相簿页布局b349f5c/89fc8e5、元数据40f190d与标签36a8500、官方叠栈87fabda已写但未整合或经Swift验证；场景叠栈只读入口开发中。这些均不计入本候选或已交付功能。
+
+**以下19:29及更早的SHA/运行状态均为历史快照，当前状态以上述20:31核实为准。**
+
 **当前候选（19:24起）**：`2ff5b8caaf32a5c275624626c26ab4c2e1121222` 已推送PR8，唯一[第三轮CI45383819035](https://github.com/mental1104/Remmich/actions/runs/45383819035)运行，job138409447991。第二轮d21356d于19:19:41编译失败，仅AssetViewerView.swift:681的清理表达式超出类型检查预算；已提取独立清理方法、显式类型循环，保留状态/事件和清理顺序。19:29权威job仍在编译，尚无成功产物。前两轮合计三处具体编译问题的修复均已提交，不放宽编译器或测试。
 
 已新增[31次公开HTTP隔离验收报告](remmich-backup-http-acceptance.md)及[源码/测试层级证据](remmich-backup-contract-evidence.md)。全新DB/Valkey/媒体、受信缓存镜像revision c15f4ca、容器loopback curl；四份有效合成原片下载逐字节/SHA256一致，判重/回收站/401符合契约，实际复现motion已trash而still仍可关联。root再次独立cmp四份下载及重复后原片、核31响应/cleanup零残留均通过。测试项目已回收、凭据已删除；这仍不代表Swift/PhotoKit/真Live Photo或本地aa9源码已运行通过。
