@@ -1,8 +1,10 @@
 # 给 NAS 主导维护的工作交接提示词
 
-**当前状态（2026-11-25核对）**：[PR8](https://github.com/mental1104/Remmich/pull/8)固定`a7138e0d581a574541d6a48f88455892606ab983`；[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。应用与测试包编译成功，API93项/23suite、App925项/118suite通过；手机UI5项中2通过3失败；平板准备180秒超时，未执行测试。普通照片/视频本地匹配与媒体路由已有本轮逻辑测试证据，整体UI与真机尚未验收，不能称完整CI通过。
+**当前候选（2026-11-25 00:27核对）**：PR8已推`51e5d1099a60f90f3111e1d69d975b33fdecb24a`，唯一新[CI45437064970](https://github.com/mental1104/Remmich/actions/runs/45437064970)已创建、核实时queued。已整合严格fresh still/motion配对、本机pairedVideo SHA1、完整源绑定、最终双fresh、实际查看器native播放/音频所有权、无CloudID Live静态匹配，以及搜索宿主/手机可访问性和平板准备有界恢复修复。NAS全仓375个Swift格式、脚本语法/diff及27个真实脚本桩场景通过；新增真实JPEG/MOV→PHLivePhoto工厂及非nil成功/最终版本和摘要变化测试，**新Swift/PhotoKit/UI执行结果待本轮CI，不能先称通过**。子dev/父gitlink仍a521，Mac提示词仍固定下面可编译的a713，生产未改。
 
-编译收据实际核对`status=compiled-only`、source=a7138e0、checkout=3443ef7、run=45418380493；归档含`Debug-iphonesimulator/Remmich.app`，是模拟器产品，**不是签名iPhone安装包**。原始证据保存在`/tmp/remmich-pr8-a7138e0-{api,app,phone,tablet,compiled}/`；详细结果见[候选记录](remmich-tonight-candidate.md)。Mac现有SSH认证被拒绝，未在Mac执行构建、签名或安装；已交用户锁定a713的Mac本地Codex编译提示词。完整原生Live Photo动态仍在独立分支整合，尚未Swift编译或CI验证，也未纳入该候选。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`，生产未改。
+**上一可编译候选**：`a7138e0d581a574541d6a48f88455892606ab983`；[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。应用与测试包编译成功，API93项/23suite、App925项/118suite通过；手机UI5项中2通过3失败；平板准备180秒超时，未执行测试。普通照片/视频本地匹配与媒体路由已有本轮逻辑测试证据，整体UI与真机尚未验收，不能称完整CI通过。
+
+编译收据实际核对`status=compiled-only`、source=a7138e0、checkout=3443ef7、run=45418380493；归档含`Debug-iphonesimulator/Remmich.app`，是模拟器产品，**不是签名iPhone安装包**。原始证据保存在`/tmp/remmich-pr8-a7138e0-{api,app,phone,tablet,compiled}/`；详细结果见[候选记录](remmich-tonight-candidate.md)。Mac现有SSH认证被拒绝，未在Mac执行构建、签名或安装；已交用户锁定a713的Mac本地Codex编译提示词。a713不含新原生Live动态；该功能现已整合51e5d10并等待独立CI，不复用旧收据。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`，生产未改。
 
 用户最新顺序更正：**iPad专项优先级后放**。现阶段先做设备已有照片与Immich的可靠关联、本地优先显示/播放，同时修复现有CI及推进备份可靠性；保留既有iPad基础兼容回归，不删设备范围、不跳过已经开始的双设备CI。iPad专用布局/分屏/台前调度/键鼠扩展暂不推进；既有布局提交与未提交resize分支/补丁全部保留，后续继续，不混入本地匹配代码。
 

@@ -1,6 +1,10 @@
 # Remmich 2026-11-24 晚间验收候选
 
-**当前候选（2026-11-25核对）**：PR8头`a7138e0d581a574541d6a48f88455892606ab983`，[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。以下结果均来自该提交的实际阶段产物，编译通过与整链通过分别记录。
+**当前候选（2026-11-25 00:27核对）**：PR8已推`51e5d1099a60f90f3111e1d69d975b33fdecb24a`，唯一[CI45437064970](https://github.com/mental1104/Remmich/actions/runs/45437064970)已创建、核实时queued。已接实际Live Photo原生动态配对/字节证明/完整源校验/最终pair回读/查看器与音频，并包含搜索手机宿主修复、同一CI平板首次准备超时的一次有界恢复。新增真实JPEG/MOV公开PhotoKit重建和三条非nil路由测试，工厂失败不skip或伪造成功。NAS375个Swift格式、shell语法/diff及27个真实脚本桩场景通过；新编译、API/App、phone/tablet结果待此链，不复用旧收据。官方API/SDK/生产无变更，子dev/父gitlink仍a521；Mac端仍可固定a713先编译。
+
+## 上一可编译候选a713的实际证据
+
+`a7138e0d581a574541d6a48f88455892606ab983`的[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。以下结果均来自该提交的实际阶段产物，编译通过与整链通过分别记录。
 
 | 阶段 | 实际结果 | 证据与限制 |
 | --- | --- | --- |
@@ -12,7 +16,7 @@
 
 NAS原始证据目录为`/tmp/remmich-pr8-a7138e0-api/`、`/tmp/remmich-pr8-a7138e0-app/`、`/tmp/remmich-pr8-a7138e0-phone/`、`/tmp/remmich-pr8-a7138e0-tablet/`与`/tmp/remmich-pr8-a7138e0-compiled/`。外部编译收据与归档身份已核对；模拟器产品不能直接安装iPhone。Mac现有SSH认证被拒绝，未在Mac执行构建、签名或安装；已提供用户锁定a713的Mac本地Codex提示词，由现有Mac工作区及Keychain执行设备编译。实际签名/安装与设备照片库仍未验证。
 
-该候选支持普通照片/视频的本地匹配与优先路由；完整原生Live Photo动态仍在独立未来分支整合，尚未Swift编译或CI验证，**未纳入a713，也不算完成**。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`；无生产或官方客户端改动。
+该候选支持普通照片/视频的本地匹配与优先路由；完整原生Live Photo动态**未纳入a713，也不算完成**，现已整合51e5d10等待本轮CI。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`；无生产或官方客户端改动。
 
 ## 历史候选记录
 

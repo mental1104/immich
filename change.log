@@ -1,3 +1,10 @@
+## 2026-11-25：整合本地Live Photo动态并启动唯一候选CI
+
+- 来源：codex/docs-native-candidate-ci，从父deva3cfce7b0创建；官方基线仍v3.4.2，无上游同步。子PR8已正常快进并推51e5d1099a60f90f3111e1d69d975b33fdecb24a，保留a713原始历史；新CI45437064970已创建，00:27核queued。上一45418380493已核终态failure且仓库无运行链后才推送，不并行构建、不发布或部署。
+- 在普通本地匹配之上接严格远端still/motion配对、真实pairedVideo SHA1、网络关闭的current PHLivePhoto、完整源绑定和最终pair双回读；实际查看器优先native，合法miss才走原有motion。播放token/音频所有权/账号取消阻止旧回调复活。另整合无CloudID Live静态hash→Nuke、手机搜索宿主/AX修复、同一选定CI平板首次bootstatus计时超时的一次有界恢复，不重试UI失败。
+- 实际NAS全仓SwiftFormat0.64.5通过375文件，shell语法/diff及27个真实脚本桩场景通过；新增真实JPEG/MOV公开PhotoKit重建及非nil成功/最终版本和摘要变化拒绝测试，必须由下一CI硬验证，未将静态检查或旧a713 API93/App925收据当作新代码通过。设备照片权限、iCloud、动画音频、签名及真机仍未验。
+- 仅本次父仓库四份文档更新；无服务端/API/SDK/数据库/官方mobile/CI配置或生产改动，子dev/父gitlink仍a521360。Mac用户提示词仍固定可编译a713；新头完整通过前不提前pin。回退文档不改媒体；客户端回退需连同native桥接/模块撤销，保留原片、关联和恢复资料。
+
 ## 2026-11-25：核对a713编译及分阶段CI结果并交接Mac本地构建
 
 - 来源：codex/docs-remmich-a713-ci-receipt，从父dev48ab918077a2a3b5e9d7eaa45c792a55b4c9f8dc创建；官方基线仍v3.4.2，无上游同步。仅更新交接、能力矩阵、晚间候选与本记录；保留既有Fork差异，服务端/API/SDK/数据库/CI配置无变更。
