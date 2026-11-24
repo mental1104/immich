@@ -220,6 +220,92 @@ describe(SearchService.name, () => {
   });
 
   describe('new shape routing', () => {
+    /** 从文字提取EXIF时保留客户端已选的平铺约束；页码和账号范围也不能被重置。 */
+    it('preserves selected legacy filters when extracting numeric EXIF text', async () => {
+      const auth = AuthFactory.create();
+      const personId = newUuid();
+      const takenAfter = new Date('2026-03-08T00:00:00Z');
+      mocks.search.searchMetadataV3.mockResolvedValue({ hasNextPage: true, items: [] });
+      const result = await sut.searchSmart(auth, {
+        query: 'ISO >= 400',
+        size: 10,
+        page: 2,
+        visibility: AssetVisibility.Archive,
+        isFavorite: true,
+        country: 'Synthetic Country',
+        state: 'Synthetic State',
+        city: 'Synthetic City',
+        make: 'Synthetic Make',
+        model: 'Synthetic Model',
+        personIds: [personId],
+        takenAfter,
+        rating: null,
+      });
+      expect(mocks.search.searchMetadataV3).toHaveBeenCalledWith(
+        { take: 10, skip: 10 },
+        expect.objectContaining({
+          filter: expect.objectContaining({
+            iso: { gte: 400 },
+            visibility: { eq: AssetVisibility.Archive },
+            isFavorite: { eq: true },
+            country: { eq: 'Synthetic Country' },
+            state: { eq: 'Synthetic State' },
+            city: { eq: 'Synthetic City' },
+            make: { eq: 'Synthetic Make' },
+            model: { eq: 'Synthetic Model' },
+            personIds: { any: [personId] },
+            takenAt: { gte: takenAfter },
+            rating: { eq: null },
+          }),
+        }),
+        expect.objectContaining({ userIds: [auth.user.id] }),
+      );
+      expect(result.assets.nextPage).toBe('3');
+      expect(result.assets.nextCursor).toBeNull();
+      expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+    });
+
+    /** 平铺locked限制在EXIF转换后仍须触发二次认证，不能退化为普通未锁定搜索。 */
+    it('requires elevated access for locked assets after EXIF extraction', async () => {
+      const auth = AuthFactory.from().session().build();
+      await expect(
+        sut.searchSmart(auth, { query: 'ISO >= 400', size: 10, visibility: AssetVisibility.Locked }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(mocks.search.searchMetadataV3).not.toHaveBeenCalled();
+    });
+
+    /** 已有结构化上界与其他条件保留，文本中增加的下界不能覆盖它们。 */
+    it('combines extracted EXIF bounds with existing structured conditions', async () => {
+      const auth = AuthFactory.create();
+      mocks.search.searchMetadataV3.mockResolvedValue({ hasNextPage: false, items: [] });
+      await sut.searchSmart(auth, {
+        query: 'ISO >= 400',
+        size: 10,
+        filter: { iso: { lte: 1600 }, city: { eq: 'Synthetic City' } },
+      });
+      expect(mocks.search.searchMetadataV3).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({
+          filter: expect.objectContaining({ iso: { gte: 400, lte: 1600 }, city: { eq: 'Synthetic City' } }),
+        }),
+        expect.anything(),
+      );
+    });
+
+    /** 普通文字和非法EXIF表达式继续走原分页，不因附带地点筛选而被升级为无分页V3。 */
+    it.each(['synthetic', 'ISO > 1/0'])('keeps legacy paging without a valid EXIF expression: %s', async (query) => {
+      const auth = AuthFactory.create();
+      mocks.machineLearning.encodeText.mockResolvedValue('[1, 2, 3]');
+      mocks.search.searchSmart.mockResolvedValue({ hasNextPage: true, items: [] });
+      const result = await sut.searchSmart(auth, { query, city: 'Synthetic City', size: 10, page: 2 });
+      expect(mocks.search.searchSmart).toHaveBeenCalledWith(
+        { page: 2, size: 10 },
+        expect.objectContaining({ city: 'Synthetic City' }),
+      );
+      expect(mocks.search.searchSmartV3).not.toHaveBeenCalled();
+      expect(result.assets.nextPage).toBe('3');
+    });
+
     /** 目录命中仍必须遵守锁定资产的二次认证，不能经随机相簿查询绕开。 */
     it('requires elevated access for locked assets after a directory match', async () => {
       mocks.album.searchIdsByText.mockResolvedValue([newUuid()]);

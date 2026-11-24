@@ -287,13 +287,14 @@ export class SearchService extends BaseService {
     return response;
   }
 
-  /** 从全局搜索文本提取 EXIF 数值条件；未识别的文字继续参与普通搜索。 */
+  /** @param dto 原平铺或结构化智能查询。@returns 保留既有筛选的EXIF查询；未提取时不改变原分页形状。 */
   private applyExifNumericSearch(dto: SmartSearchDto): SmartSearchDto {
     if (!dto.query) {
       return dto;
     }
 
     const filter = { ...dto.filter };
+    let hasExifCondition = false;
     let query = dto.query;
     const dimensions: Array<{
       aliases: string;
@@ -333,12 +334,18 @@ export class SearchService extends BaseService {
         if (!key || !Number.isFinite(value) || (parts.length === 2 && parts[1] === 0)) {
           return _match;
         }
+        hasExifCondition = true;
         filter[field] = { ...filter[field], [key]: value } as never;
         return ' ';
       });
     }
 
-    return { ...dto, query: query.trim() || undefined, filter: Object.keys(filter).length > 0 ? filter : dto.filter };
+    // 只有真正提取EXIF时才转换平铺筛选；普通文字保持旧式分页，归档/人物等条件不能丢失。
+    return {
+      ...dto,
+      query: query.trim() || undefined,
+      filter: hasExifCondition ? { ...this.buildSmartSearchFilter(dto), ...filter } : dto.filter,
+    };
   }
 
   private buildChineseTextSearchFilter(dto: SmartSearchDto): SearchFilter {
