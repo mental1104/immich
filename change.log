@@ -1,3 +1,10 @@
+## 2026-11-24：智能搜索排名仓库续页基础验收
+
+- 来源：codex/test-smart-ranking-continuity，从devb6f5a8e63创建；官方基线仍v3.4.2，无上游同步。只增强既有medium排名测试与记录，不修改业务、HTTP/DTO、数据库定义、客户端或gitlink。
+- 合成三条正确向量资产与四条更近反例，实际PG执行SearchRepository.searchSmartV3，验证城市/ISO/评分0/账号过滤先于分页、同分按ID稳定、两页无重复完整并集和终页重取。定向1项通过、同文件25项跳过，日志/tmp/remmich-smart-ranking-medium.log；不调用ML或访问真实媒体。
+- 静态检查：普通ESLint与未修改HEAD均因历史注释引用当前插件缺失规则unicorn/no-unnecessary-parameters而失败；no-inline-config模式（不使用文件内禁用指令）通过，未修改指令、规则或共享依赖。基础Prettier/diff通过，未声称默认严格lint通过。
+- 证据边界：仅排名仓库/隔离数据库，不是新增Fork分页接口、官方HTTP/快照一致性/大库性能或客户端验收。高级smart条件继续保持未开放。镜头PR #5 CI45351609830仍构建中，无并行macOS构建或生产操作。回退：revert测试与记录，无媒体恢复。
+
 ## 2026-11-24：固定已验证评分搜索客户端并启动镜头独立CI
 
 - 来源：codex/chore-pin-remmich-rating，从deva951c2af1创建；官方基线仍v3.4.2，无上游同步。父gitlink从67ec731更新为已推送客户端dev5cd3acf6a2f68856f7ef7d9b154a210771fd8d02，服务端/API/数据库不变。

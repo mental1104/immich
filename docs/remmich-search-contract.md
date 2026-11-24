@@ -143,6 +143,10 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 跨页联调证据
 
+- 排名仓库准备验收：复用`test/medium/specs/services/search.service.spec.ts`已有smart排名用例，增强为三条正确资产（其中两条同相似度）＋四条更相近反例（ISO/评分/城市/账号分别不符），真实PG向量距离排序。两页ID并集准确、无重复，同分按ID稳定，重复读取终页相同；定向1项通过、25项跳过，日志`/tmp/remmich-smart-ranking-medium.log`。不调用推理服务，没有真实媒体。
+- 该检查直接调用SearchRepository，只证明未变化数据下当前向量查询的过滤/排序/offset续页基础，不证明官方HTTP已有分页、并发图库变化下快照一致、向量索引全量性能或客户端高级组合可用。官方SmartSearchDto没有cursor，服务层仍不返回排名续页令牌；后续须独立Fork契约，不修改官方语义。
+- 此测试文件普通ESLint被既有`unicorn/no-unnecessary-parameters`注释引用当前依赖未提供的规则阻塞，未修改的HEAD也同样失败；`eslint --no-inline-config ... --max-warnings 0`通过，未改源码指令/规则/共享依赖。基础Prettier与diff检查通过。
+
 - 最新基线：客户端dev/父gitlink已固定5cd3acf；PR头CI45346238915、合入后Build45348642591及Tests45349745161均成功，成功收据与产物提交匹配。镜头PR #5头0186586在前链结束后转就绪，独立CI待验；不外推其新增Swift测试已通过，也不等于真机验收。
 
 - 客户端验证更新：PR #4头eabc102已完整通过CI45346238915并合入dev5cd3acf，合并树与受测头一致；日期夹具修复已验证。合并后Build45348642591仍在运行，父gitlink暂67ec731。镜头草稿PR #5已同步该dev（0186586），组合评分/镜头往返测试待独立CI。本文此前“等待PR #4”表述为历史状态，不代表该修复仍失败。
