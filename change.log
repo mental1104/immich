@@ -1,3 +1,11 @@
+## 2026-11-24：按用户更正启动阶段2–5四路并行
+
+- 来源：codex/docs-remmich-parallel-stages，从dev1c647212d创建；官方基线仍v3.4.2，无上游同步。父仓库仅文档，gitlink保持完整受测客户端a521360；无生产/API/数据库变更。
+- 用户明确要求备份/iPad编辑/照片相簿管理/浏览组织并行，覆盖此前搜索结束后再开发的顺序。已启动三个新agent及独立worktree/分支，root第四路负责备份、共享契约与总集成；具体可独立验收切片、文件所有权和接口桥接见docs/remmich-parallel-maintenance.md。不各自推送/CI/合dev，不接触生产/私人媒体。
+- root独立backup分支提交4a01d68，补共享管理精确HTTP/ID/计数契约、官方相簿PATCH/封面及编辑方向/版本字段，离线契约已写且SwiftFormat/diff通过，未Swift执行；交编辑/管理按同提交引入。随机/fresh管理读取由organization在其拥有的Repository局部实现，root最终连接入口与协议。
+- 搜索CI45365856977实际App编译通过、测试包失败（新增URLProtocol fixture Task inferred sending closure），API/app/UI未执行。b26fa53已推送显式Sendable快照/actor捕获，不放宽检查；新CI45367778128运行。其他方向基线364a54f，搜索修复后续正常整合，不抢占CI或提前固定。
+- 检查：文档diff通过；此记录没有新增运行成功声明。无真机安装/发布/部署/迁移或永久媒体操作。回退各独立分支切片，保留媒体/登记；整个长期目标与各阶段均未完成。
+
 ## 2026-11-24：启动完整搜索与双设备自动验收CI
 
 - 来源：codex/docs-remmich-search-ci-ready，从dev732fb9ca8创建；官方基线仍v3.4.2，无上游同步。仅更新文档，父gitlink保持已完整受测客户端deva521360，不改服务端业务/API/数据库。
