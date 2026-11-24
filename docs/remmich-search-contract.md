@@ -137,9 +137,11 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 跨页联调证据
 
+- 目录命中补充：相簿发现与权限仓库改为实际SQL实现，夹具含两个本人同名相簿与一个他人同名相簿，成员有重复及错误镜头反例。旧式/结构化两种smart请求均分两页，只返回正确镜头的两条预期ID，终页明确结束，不调用ML。文件现10项通过，日志`/tmp/remmich-search-directory-http.log`；严格ESLint及基础Prettier通过。此处仍用合成HTTP认证，不代表真实登录验收。
+
 - `native-search-filter.repository.spec.ts`增加三条真实HTTP/PG续页场景：纯EXIF、中文、中文＋EXIF。每页size=1，读取响应nextPage进入第二页，核对两个独立预期资产ID、无重复、终页两个token均null；相同条件重取首屏保持顺序。城市/归档/收藏/null评分/镜头与回收站条件完整保留，不调用ML。
 - 运行`./node_modules/.bin/vitest run --config /tmp/remmich-search-medium.config.mjs test/medium/specs/repositories/native-search-filter.repository.spec.ts`，本文件8项通过（原5项＋新增3项），原始日志`/tmp/remmich-search-pagination-http.log`。实际Controller/DTO/Service/Repository/SQL，合成身份及隔离临时依赖映射；数据库只在新测试容器中创建/迁移，不访问生产图库。
-- 此证据覆盖旧式page请求在这三条Fork分支的分页，不覆盖目录名称命中、智能向量排名分页、Swift UI或真实客户端。目标测试严格ESLint及基础Prettier通过。
+- 上述三场景证据覆盖旧式page请求；新增两场景覆盖目录命中。均不覆盖智能向量排名分页、Swift UI或真实客户端。目标测试严格ESLint及基础Prettier通过。
 
 ## 本轮验证与未完成项
 

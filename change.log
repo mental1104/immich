@@ -1,3 +1,10 @@
+## 2026-11-24：目录命中跨页与真实相簿权限查询验收
+
+- 来源：codex/test-search-directory-pagination，从devb749b5cae创建；官方基线仍v3.4.2，无上游同步。只修改隔离测试与验证文档，不改业务实现/API/迁移/客户端gitlink。
+- 联调夹具接入实际AlbumRepository/AccessRepository，创建两个本人同名相簿、一个他人同名相簿及重叠成员/错误镜头反例。新增旧式与结构化smart目录命中两页场景，核对返回页码、唯一预期ID并集、镜头条件和终页；不调用ML。
+- 实际检查：完整HTTP/独立PG文件10项通过（包含此前8项），日志/tmp/remmich-search-directory-http.log；目标严格ESLint、基础Prettier及diff通过。继续使用合成认证和临时依赖映射，不代表真实登录/完整应用通过；测试数据库只在新隔离容器内迁移，不涉及生产。
+- 更新契约、矩阵和交接记录；PR #4 CI45346238915仍构建中，不重复运行，不合并未验证头。未覆盖向量排名分页/Swift UI/真机。回退：revert本次测试与记录，无媒体恢复；搜索阶段仍未完成。
+
 ## 2026-11-24：Fork搜索HTTP与SQL跨页验收
 
 - 来源：codex/test-search-fork-pagination，从dev3469432ff创建；官方基线仍v3.4.2，无上游同步。仅新增搜索联调测试和记录，生产业务实现/API/数据库定义及客户端gitlink均不变。

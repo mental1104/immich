@@ -1,7 +1,9 @@
 import type { Kysely } from 'kysely';
 import request from 'supertest';
 import { SearchController } from 'src/controllers/search.controller.js';
-import { AssetVisibility } from 'src/enum.js';
+import { AlbumUserRole, AssetVisibility } from 'src/enum.js';
+import { AccessRepository } from 'src/repositories/access.repository.js';
+import { AlbumRepository } from 'src/repositories/album.repository.js';
 import { SearchRepository } from 'src/repositories/search.repository.js';
 import type { DB } from 'src/schema/index.js';
 import { SearchService } from 'src/services/search.service.js';
@@ -19,6 +21,7 @@ describe('Native search filter HTTP integration', () => {
   let matchingId: string;
   let trashedId: string;
   let lowIsoId: string;
+  let wrongLensId: string;
   const owner = UserFactory.create({ email: 'owner@native-search.invalid' });
   const other = UserFactory.create({ email: 'other@native-search.invalid' });
   const auth = AuthFactory.from(owner).session().build();
@@ -71,11 +74,28 @@ describe('Native search filter HTTP integration', () => {
       if (index === 0) matchingId = asset.id;
       if (item.deletedAt) trashedId = asset.id;
       if (item.iso === 100) lowIsoId = asset.id;
+      if (index === 8) wrongLensId = asset.id;
     }
-    const fixture = newTestService(SearchService, { search: new SearchRepository(db) });
+    // 两个本人同名相簿含相同成员，另一个同名相簿属于他人；真实目录发现与权限仓库参与查询。
+    for (const userId of [owner.id, owner.id, other.id]) {
+      const album = await db
+        .insertInto('album')
+        .values({ albumName: 'Synthetic Album' })
+        .returning('id')
+        .executeTakeFirstOrThrow();
+      await db.insertInto('album_user').values({ albumId: album.id, userId, role: AlbumUserRole.Owner }).execute();
+      await db
+        .insertInto('album_asset')
+        .values([matchingId, lowIsoId, wrongLensId].map((assetId) => ({ albumId: album.id, assetId })))
+        .execute();
+    }
+    const fixture = newTestService(SearchService, {
+      search: new SearchRepository(db),
+      album: new AlbumRepository(db),
+      access: new AccessRepository(db),
+    });
     mocks = fixture.mocks;
     mocks.partner.getAll.mockResolvedValue([]);
-    mocks.album.searchIdsByText.mockResolvedValue([]);
     app = await controllerSetup(SearchController, [{ provide: SearchService, useValue: fixture.sut }]);
   });
 
@@ -224,6 +244,41 @@ describe('Native search filter HTTP integration', () => {
       first.body.assets.items.map((asset: { id: string }) => asset.id),
     );
     expect(repeated.body.assets.nextPage).toBe('2');
+    expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+  });
+
+  /** structured选择平铺或结构化目录命中；同名相簿并集不能让资产重复，也不能丢掉镜头筛选。 */
+  it.each([false, true])('keeps directory-result pages complete with structured=%s', async (structured) => {
+    const conditions = {
+      query: 'Synthetic Album',
+      size: 1,
+      ...(structured
+        ? {
+            filter: {
+              visibility: { eq: AssetVisibility.Archive },
+              lensModel: { eq: 'Synthetic Lens' },
+              trashedAt: { eq: null },
+            },
+          }
+        : { visibility: AssetVisibility.Archive, lensModel: 'Synthetic Lens' }),
+    };
+    const first = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({ ...conditions, page: 1 })
+      .expect(200);
+    expect(first.body.assets.items).toHaveLength(1);
+    expect(first.body.assets.nextPage).toBe('2');
+    expect(first.body.assets.nextCursor).toBeNull();
+    const last = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({ ...conditions, page: Number(first.body.assets.nextPage) })
+      .expect(200);
+    expect(last.body.assets.items).toHaveLength(1);
+    expect(last.body.assets.nextPage).toBeNull();
+    expect(last.body.assets.nextCursor).toBeNull();
+    const ids = [...first.body.assets.items, ...last.body.assets.items].map((asset: { id: string }) => asset.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.sort()).toEqual([matchingId, lowIsoId].sort());
     expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
   });
 
