@@ -2,6 +2,8 @@
 
 ## 搜索开发进展快照（2026-11-24，尚未验收）
 
+- 评分修复0f3a005已推送到codex/feature-search-rating，并建立草稿PR #4（https://github.com/mental1104/Remmich/pull/4），依赖PR #3；此前“未推送”为历史快照。草稿不执行构建，保持一次一个macOS构建。PR #3的bcaf66f CI45338292119仍在模拟器app测试；成功后先合入该PR，再同步评分分支到新dev并转就绪，独立验证评分，不能拿PR #3的检查证明评分通过。
+
 - 评分跟进：客户端本地codex/feature-search-rating到0f3a005，增加Any/Unrated/0–5及登记复用，修复SDK的缺省/null混淆；smart旧式支持Unrated/1–5，0仍不能走旧式。准备源只提取等价评分Schema引用，完整归一比较和幂等性通过，尚未推送/Swift验证。服务端评分DTO新增8项断言通过（文件总12项），没有修改服务端契约。
 
 - 最新推送/CI：保存界面ca271bb的完整CI45336010250成功；国家/省州7e4714e、收藏/归档cefddca已整合推送到PR #3的bcaf66f，新CI45338292119正在运行。以下较早快照保留过程记录，不能据此把待验证补丁认定为通过。未合并PR，父gitlink仍0af1897。

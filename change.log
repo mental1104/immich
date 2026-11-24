@@ -1,3 +1,10 @@
+## 2026-11-24：评分修复独立草稿PR
+
+- 来源：codex/docs-search-rating-pr，从dev60c9fa9f1创建；官方基线仍v3.4.2，未同步上游。只更新文档，无新运行代码/API/数据库变化。
+- 客户端评分0f3a005已推送到codex/feature-search-rating，草稿PR #4依赖PR #3，已关联当前任务。保留draft门禁，不并行触发macOS构建；待PR #3通过并合入后同步新dev，再独立验证评分。
+- GitHub实际状态：PR #3的CI45338292119编译/API已通过，模拟器app仍在运行；没有合并PR、更新gitlink、生产部署或新增真机结论。本次仅核对推送/PR及文档diff，没有重跑测试。
+- 回退：撤销本次文档记录；草稿PR本身没有部署影响。
+
 ## 2026-11-24：原生搜索评分的服务端契约证据
 
 - 来源：codex/test-search-rating-contracts，从dev23f51fc05创建；官方基线仍v3.4.2，未同步上游。只补充server/src/dtos/search.dto.spec.ts及文档，API/数据库/官方客户端行为不变。
