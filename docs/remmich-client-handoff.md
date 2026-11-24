@@ -2,9 +2,9 @@
 
 用户最新顺序更正：**iPad专项优先级后放**。现阶段先做设备已有照片与Immich的可靠关联、本地优先显示/播放，同时修复现有CI及推进备份可靠性；保留既有iPad基础兼容回归，不删设备范围、不跳过已经开始的双设备CI。iPad专用布局/分屏/台前调度/键鼠扩展暂不推进；既有布局提交与未提交resize分支/补丁全部保留，后续继续，不混入本地匹配代码。
 
-21:00当前：候选424a22a联合应用/测试包编译成功，API包93项/23suite通过；CI45394307543/job138445871332应用逻辑测试仍运行，不能称整链通过。实际下载compiled-only产物14921605789，外部/内部SHA收据一致，checkout d4e05fc的父提交为受测源424a与deva521；详情docs/remmich-tonight-candidate.md。不是签名真机包，不提前更新dev/父gitlinka521。
+22:16当前：本地优先候选44dbafde3b4645df73de3581c010a682b9774887已推PR8；唯一CI45412142375/job138508488617于22:15创建，核实时排队，Swift编译/运行未验。NAS全仓SwiftFormat359文件、shell语法及diff通过；真实媒体入口19场景已写待执行。上一424a的CI45394307543于21:33终态cancelled：编译/API93项通过，App830项报告11issue、phone5项2过3失败、tablet连接超时无完整结果；新头含对应修复，不能复用旧编译收据证明新功能。dev/父gitlink仍a521，不是签名真机包。以下21:00及更早为历史快照。
 
-**最新用户优先级必须保留**：用户所说“云端”是Immich，需求是设备Photos与Immich大量交集的可靠关联，浏览/放大/播放优先本地，避免重复请求Immich照片/视频；不是仅避免iCloud下载或备份上传。仍允许索引/metadata/fresh状态读取，本机不可用或服务器有独立编辑时按正确版本回退。root独立codex/feature-local-media-matching已交57c8678/397baaa只读metadata流；ipad负责LocalMedia元组/PhotoKit公开元数据，management负责全新隔离sync JSONL契约，organization继续窄场景投影。当前均未接主媒体加载器/未Swift验证，不能将关联当备份完成或清理设备证据。
+**最新用户优先级必须保留**：用户所说“云端”是Immich，需求是设备Photos与Immich大量交集的可靠关联，浏览/放大/播放优先本地，避免重复请求Immich照片/视频；仍允许索引/metadata/fresh状态读取。44dbafd已整合元数据/本机SHA1、fresh严格校验、原子恢复、自动扫描/照片库观察/设置与MediaLibraryController/Nuke/VideoPlaybackSession入口；取消/换号不回源，元数据失败继续独立hash。Live Photo静态帧可本机，动态/明确原片仍原路径，未知/RAW+JPEG不猜测。元数据、普通资产、指纹就绪外置库已分别合成HTTP验证；新Swift/设备待验，不算备份完成或清理证据。生产只读核对target配置有效、版本c15f4ca与隔离镜像一致，公开ready/total/pending无现有鉴权入口仍未知；没有修改生产或触发指纹。
 
 已保存docs/remmich-metadata-tags-http-acceptance.md：指定缓存c15镜像189次HTTP、423断言396通过27失败，标签120全部通过；异步派生后时区/0坐标/-1评分不稳定，当前源码还未重验/修复。测试项目、数据、凭据已回收。以下旧“最新”是历史快照。
 
