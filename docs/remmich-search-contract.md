@@ -135,6 +135,12 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 单元/URLProtocol测试可跑CI；Q12需合成数据UI测试设施，当前未建立。真实媒体上传、后台行为与真机性能不由这些测试替代。
 
+## 跨页联调证据
+
+- `native-search-filter.repository.spec.ts`增加三条真实HTTP/PG续页场景：纯EXIF、中文、中文＋EXIF。每页size=1，读取响应nextPage进入第二页，核对两个独立预期资产ID、无重复、终页两个token均null；相同条件重取首屏保持顺序。城市/归档/收藏/null评分/镜头与回收站条件完整保留，不调用ML。
+- 运行`./node_modules/.bin/vitest run --config /tmp/remmich-search-medium.config.mjs test/medium/specs/repositories/native-search-filter.repository.spec.ts`，本文件8项通过（原5项＋新增3项），原始日志`/tmp/remmich-search-pagination-http.log`。实际Controller/DTO/Service/Repository/SQL，合成身份及隔离临时依赖映射；数据库只在新测试容器中创建/迁移，不访问生产图库。
+- 此证据覆盖旧式page请求在这三条Fork分支的分页，不覆盖目录名称命中、智能向量排名分页、Swift UI或真实客户端。目标测试严格ESLint及基础Prettier通过。
+
 ## 本轮验证与未完成项
 
 - 客户端dev67ec731：PR头完整CI45338292119、合入后的Build45340652820和Tests45341601145成功，包含API及模拟器app逻辑测试、版本收据。S1基础结果/游标与S4原生保存条件CRUD/复用已集成；S2/S3已有基础能力，但仍受以下缺口限制。不是全阶段完成或真机验收。

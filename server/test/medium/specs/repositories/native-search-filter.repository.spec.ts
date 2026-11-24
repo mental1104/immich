@@ -178,6 +178,55 @@ describe('Native search filter HTTP integration', () => {
     expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
   });
 
+  /** query选择实际Fork分支；withDeleted决定第二个预期资产，页码只能取自前次响应。 */
+  it.each([
+    { query: 'ISO >= 400', withDeleted: true },
+    { query: '合成查询', withDeleted: false },
+    { query: '合成查询 ISO >= 400', withDeleted: true },
+  ])('preserves complete nonduplicated pages for $query', async ({ query, withDeleted }) => {
+    const conditions = {
+      query,
+      size: 1,
+      visibility: AssetVisibility.Archive,
+      city: 'Synthetic Target',
+      isFavorite: true,
+      rating: null,
+      lensModel: 'Synthetic Lens',
+      withDeleted,
+      withExif: true,
+    };
+    const first = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({ ...conditions, page: 1 })
+      .expect(200);
+    expect(first.body.assets.items).toHaveLength(1);
+    expect(first.body.assets.nextPage).toBe('2');
+    expect(first.body.assets.nextCursor).toBeNull();
+
+    // 使用服务端返回的页码，保持同一条件；终页必须明确停止，不能根据数组长度猜页。
+    const last = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({ ...conditions, page: Number(first.body.assets.nextPage) })
+      .expect(200);
+    expect(last.body.assets.items).toHaveLength(1);
+    expect(last.body.assets.nextPage).toBeNull();
+    expect(last.body.assets.nextCursor).toBeNull();
+    const ids = [...first.body.assets.items, ...last.body.assets.items].map((asset: { id: string }) => asset.id);
+    expect(new Set(ids).size).toBe(2);
+    expect(ids.sort()).toEqual([matchingId, withDeleted ? trashedId : lowIsoId].sort());
+
+    // 相同条件重取首屏必须稳定；随机展示分支也不能每次重排导致跨页漏项。
+    const repeated = await request(app.getHttpServer())
+      .post('/search/smart')
+      .send({ ...conditions, page: 1 })
+      .expect(200);
+    expect(repeated.body.assets.items.map((asset: { id: string }) => asset.id)).toEqual(
+      first.body.assets.items.map((asset: { id: string }) => asset.id),
+    );
+    expect(repeated.body.assets.nextPage).toBe('2');
+    expect(mocks.machineLearning.encodeText).not.toHaveBeenCalled();
+  });
+
   /** 即使ISO表达式已被消费，非提权会话请求锁定范围也必须从公开HTTP返回401。 */
   it('rejects locked scope after EXIF parsing without invoking machine learning', async () => {
     await request(app.getHttpServer())

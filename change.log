@@ -1,3 +1,10 @@
+## 2026-11-24：Fork搜索HTTP与SQL跨页验收
+
+- 来源：codex/test-search-fork-pagination，从dev3469432ff创建；官方基线仍v3.4.2，无上游同步。仅新增搜索联调测试和记录，生产业务实现/API/数据库定义及客户端gitlink均不变。
+- 在真实Controller/DTO/Service/Repository/SQL上增加纯EXIF、中文、中文＋EXIF三条两页场景。使用响应nextPage，核对完整预期ID并集、无重复、终页、首屏重取稳定性与全部选中条件；不调用ML，不以首屏成功替代续页验收。
+- 实际检查：该HTTP/独立PG测试文件8项通过，日志/tmp/remmich-search-pagination-http.log；目标严格ESLint、基础Prettier与diff通过。沿用隔离临时依赖映射/合成认证，只创建新测试库和合成资产行，没有真实媒体或生产操作。
+- 证据边界：未覆盖目录名称命中、smart V3排名分页、Swift UI/真机。PR #4的CI45346238915仍在编译，不取消或另开并行构建，PR #5仍草稿。回退：revert新增测试与记录，无媒体恢复需求；继续搜索阶段。
+
 ## 2026-11-24：真实搜索执行契约同步当前实现
 
 - 来源：codex/docs-search-current-contract，从devf232050b3创建；官方基线仍v3.4.2，未同步上游。仅修改文档，不改客户端、服务端、API或gitlink。
