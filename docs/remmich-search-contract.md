@@ -91,6 +91,8 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 已执行的服务端验收（2026-11-24）
 
+- 临时依赖环境下，原搜索service/controller、搜索DTO、保存条件DTO、filter/cursor六个测试文件共91项通过。使用`/tmp/remmich-search-unit.config.mjs`保留原unit配置及上述两包映射，没有继承PG全局夹具；原始输出`/tmp/remmich-search-unit.log`。这是服务逻辑/HTTP控制器边界回归，不是完整应用或真机验收。
+
 - `server/src/dtos/search-preset.dto.spec.ts`：12项通过，验证地点、日历日、null/缺省、EXIF上下界与非法条件拒绝。
 - `server/test/medium/specs/repositories/search-preset.repository.spec.ts`：2个HTTP/真实PG场景通过。新增国家/省州/城市、null、EXIF上下界的POST→GET→独立Repository读取往返断言；覆盖跨账号GET不泄露、PATCH/DELETE404、自有更新200/删除204、创建与改名重名409、冲突后原项不变。
 - 使用原medium globalSetup新建Testcontainers PG14/VectorChord0.4.3及随机测试数据库，迁移只运行在新测试容器；没有连接生产。身份通过现有AuthService夹具注入，实际Controller/Guard/DTO/Service/Repository和HTTP状态码参与测试，但不覆盖真实登录/会话数据库或完整生产应用启动。

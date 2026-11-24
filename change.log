@@ -1,3 +1,10 @@
+## 2026-11-24：搜索服务与控制器回归证据
+
+- 来源：codex/docs-search-validation，从devb9b4ddbb4创建；官方基线仍v3.4.2，未同步上游。只更新验收记录，无运行代码/API/数据库变化。
+- 用已隔离安装的react-email6.0.0/WebAuthn14.0.3映射运行原unit配置：搜索service/controller、搜索DTO、登记DTO、filter、cursor共6文件91项通过。原始输出/tmp/remmich-search-unit.log；不是全仓依赖构建或真实登录验收。
+- 客户端本地cefddca补充收藏/归档筛选与登记复用，基于国家/省州7e4714e；两者未推送验证。远端ca271bb的CI45336010250已通过编译/API，模拟器app测试仍在运行。父gitlink保持0af1897，无生产/真实媒体操作。
+- 回退：撤销本次文档即可；无数据恢复步骤。
+
 ## 2026-11-24：保存条件HTTP与数据库往返验收
 
 - 来源：codex/test-search-preset-http，从dev3761f0a76创建；官方基线仍v3.4.2，未同步上游。仅扩展现有medium测试及验收记录，无API/数据库定义/官方客户端运行行为变化。
