@@ -1,3 +1,10 @@
+## 2026-11-24：评分搜索完整CI通过并同步镜头草稿基线
+
+- 来源：codex/docs-rating-merged-lens-baseline，从devade32b79e创建；官方基线仍v3.4.2，未同步上游。父仓库只更新文档，不改服务端/API/数据库或gitlink。
+- 客户端PR #4头eabc102通过完整CI45346238915：编译、59项API测试、模拟器app测试、产物及源码检查成功。已普通merge到dev5cd3acf，tree均9f6669809895452290a45b9fddd1ca08262acd18；无历史重写。合并后Build45348642591运行中，父gitlink暂67ec731。
+- 镜头PR #5同步dev形成0186586，交叉修改保留双方codec、测试和日志，并扩展镜头＋Any/Unrated/0/5登记往返；本地SwiftFormat/diff通过，已推送。保持草稿，等dev构建/Tests链完成后独立CI，不并行构建，不把该新增测试写成已运行。
+- 更新契约/矩阵/交接，明确子模块工作区dev领先固定gitlink，不误暂存客户端引用。无真机/私人媒体/发布/部署操作；搜索阶段仍缺其他条件、高级分页、合成UI。检查：文档diff通过。回退：revert本文档；评分功能可在客户端dev单独revert，媒体和服务端数据不变。
+
 ## 2026-11-24：目录命中跨页与真实相簿权限查询验收
 
 - 来源：codex/test-search-directory-pagination，从devb749b5cae创建；官方基线仍v3.4.2，无上游同步。只修改隔离测试与验证文档，不改业务实现/API/迁移/客户端gitlink。

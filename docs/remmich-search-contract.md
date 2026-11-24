@@ -137,6 +137,8 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 跨页联调证据
 
+- 客户端验证更新：PR #4头eabc102已完整通过CI45346238915并合入dev5cd3acf，合并树与受测头一致；日期夹具修复已验证。合并后Build45348642591仍在运行，父gitlink暂67ec731。镜头草稿PR #5已同步该dev（0186586），组合评分/镜头往返测试待独立CI。本文此前“等待PR #4”表述为历史状态，不代表该修复仍失败。
+
 - 目录命中补充：相簿发现与权限仓库改为实际SQL实现，夹具含两个本人同名相簿与一个他人同名相簿，成员有重复及错误镜头反例。旧式/结构化两种smart请求均分两页，只返回正确镜头的两条预期ID，终页明确结束，不调用ML。文件现10项通过，日志`/tmp/remmich-search-directory-http.log`；严格ESLint及基础Prettier通过。此处仍用合成HTTP认证，不代表真实登录验收。
 
 - `native-search-filter.repository.spec.ts`增加三条真实HTTP/PG续页场景：纯EXIF、中文、中文＋EXIF。每页size=1，读取响应nextPage进入第二页，核对两个独立预期资产ID、无重复、终页两个token均null；相同条件重取首屏保持顺序。城市/归档/收藏/null评分/镜头与回收站条件完整保留，不调用ML。
