@@ -1,3 +1,10 @@
+## 2026-11-24：镜头搜索完整CI成功并合入客户端dev
+
+- 来源：codex/docs-lens-merged-smart-server，从devaa9aa667f创建；官方基线仍v3.4.2，无上游同步。父仓库仅更新文档，不改服务端或gitlink。
+- 客户端PR #5头0186586完整CI45351609830成功，含编译、60项API、模拟器app、产物与源码检查。普通merge至dev293c3e825f007a84c62b0b1dcc54b38fbd48e11c，tree与受测头同为bf29ff77045918da992e3011ca51375efd592ec1。合并后Build45354685643运行中，后续Tests待产物；父gitlink继续5cd3acf，工作区子模块dev领先是预期，不随文档误暂存。
+- 同步矩阵/交接/执行契约，区分客户端镜头合并与本地高级smart服务端aa9aa667f（131项单元/接口＋21项HTTP/PG通过但未部署/接Swift）。未把服务端实现当作客户端已完成能力。
+- 检查：文档diff通过，没有新增测试运行声明；无新真机、安装、发布或生产操作。回退：revert本文档；镜头功能可在客户端dev独立revert，保存条件/媒体无需删除。真实搜索仍需高级组合、其余条件及合成UI验收。
+
 ## 2026-11-24：独立Fork高级智能搜索分页入口
 
 - 来源：codex/feature-fork-smart-pagination，从dev2c96929c4创建；官方基线仍v3.4.2，无上游同步。新增ForkSearchController/DTO/游标工具及测试，注册独立POST /api/fork/search/smart；排除于官方Swagger/SDK，无数据库迁移或生产部署。
