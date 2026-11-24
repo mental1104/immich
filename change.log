@@ -5,6 +5,12 @@
 - 并行子agent标签aa90693d/参考图090824c/设备e1af999/UIaf0d776+cadf191与root媒体6d0b8e1正常merge为codex/feature-search-completion，交叉保留所有字段/来源/候选代际/完整登记并补组合两页和完整恢复测试。审查修复afa3364整合为6ed6568，tag UUIDv4/variant、100/101不同ID、真实repository迟到账号/端点/重登专属fixture；截图类别准确说明服务端1179x2556范围。
 - 草稿PR7已推送并附当前任务，头6ed6568，CI45362537658按草稿门禁跳过；等前dev链结束才就绪，不并行macOS构建。联合scheme在就绪PR一次构建后串行phone/tablet UI，保持原触发/draft门禁/runner和dev收据链，无新安全验证跳过/付费runner。
 - 检查：客户端全量SwiftFormat281文件lint通过（1排除）、schema来源逐值/全量比较/幂等、Python语法、Shell语法和diff检查通过；新整合Swift编译/UI运行及真机均未验证。未部署/迁移/访问私人媒体，搜索阶段未完成。回退本记录；客户端各子功能可独立回退，保留已有保存条件和媒体。
+## 2026-11-24：剩余媒体类别、标签与多型号HTTP分页验收
+
+- 来源：codex/test-search-remaining-filters，从dev4b0dce170创建；官方基线仍v3.4.2，无上游同步。仅新增remaining-search-filter.repository.spec.ts、验证文档与本记录；业务/API/OpenAPI/数据库/客户端/CI不变。
+- 按Web实际映射验证六类媒体、全景、四种分辨率、标签any后代/备选OR/多关联去重、hasTags=false与deviceModels对应model.in。九组均走metadata和Forksmart，size2的两页必须组成三个唯一预期ID；更近向量/更新时间反例、另一账号、错误型号、祖先/兄弟标签和媒体边界必须排除。
+- 精确锁文件隔离环境原配置Vitest5.0.5，新增18项与既有23项共4文件41项HTTP/真实PG通过；认证/ML为合成替身、真实SQL及隔离测试迁移，无私人或生产数据。全量tsc、新文件严格ESLint/Prettier和diff通过，日志/tmp/remmich-remaining-filters-{medium,typecheck,lint}.log。
+- 首轮Fork9项仅误断言ML续页重新编码失败，按既有向量缓存改唯一query/单次编码后重跑通过，未放宽结果断言或改业务。详见docs/remmich-search-remaining-filter-validation.md。不宣称Swift/UI、真机、生产部署、真实ML、大库性能或并发快照已验证。回退revert测试/文档/本记录，无数据恢复。
 
 ## 2026-11-24：隔离服务端锁文件依赖与完整构建验收
 
