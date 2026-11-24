@@ -1,5 +1,11 @@
 # 给 NAS 主导维护的工作交接提示词
 
+21:00当前：候选424a22a联合应用/测试包编译成功，API包93项/23suite通过；CI45394307543/job138445871332应用逻辑测试仍运行，不能称整链通过。实际下载compiled-only产物14921605789，外部/内部SHA收据一致，checkout d4e05fc的父提交为受测源424a与deva521；详情docs/remmich-tonight-candidate.md。不是签名真机包，不提前更新dev/父gitlinka521。
+
+**最新用户优先级必须保留**：用户所说“云端”是Immich，需求是设备Photos与Immich大量交集的可靠关联，浏览/放大/播放优先本地，避免重复请求Immich照片/视频；不是仅避免iCloud下载或备份上传。仍允许索引/metadata/fresh状态读取，本机不可用或服务器有独立编辑时按正确版本回退。root独立codex/feature-local-media-matching已交57c8678/397baaa只读metadata流；ipad负责LocalMedia元组/PhotoKit公开元数据，management负责全新隔离sync JSONL契约，organization继续窄场景投影。当前均未接主媒体加载器/未Swift验证，不能将关联当备份完成或清理设备证据。
+
+已保存docs/remmich-metadata-tags-http-acceptance.md：指定缓存c15镜像189次HTTP、423断言396通过27失败，标签120全部通过；异步派生后时区/0坐标/-1评分不稳定，当前源码还未重验/修复。测试项目、数据、凭据已回收。以下旧“最新”是历史快照。
+
 20:31当前：候选424a22a693af0bc341008dfb238b7b792a47a179已推送PR8，唯一CI45394307543运行。上一a207的45392189009已failure，仅目录HTTP夹具Task sending诊断；四个同型测试响应器按此前受测模式显式Sendable捕获并保留取消/锁/退出握手。此前查看器、嵌套宏、CGFloat及工厂宏诊断已分别修复；应用本体可链接，但联合测试包仍无成功结果，API/App/UI运行未完成。具体失败链见docs/remmich-tonight-candidate.md，不宣称可安装。dev/父gitlink仍完整受测a521360，无部署。
 
 长期阶段2–5继续独立并行：相簿排除收尾；iPad布局b349f5c/89fc8e5、元数据40f190d/标签36a8500、官方叠栈87fabda已有独立提交，均未纳今晚候选、未Swift验证；场景叠栈正在收尾。不可把未整合代码算用户已获得能力。以下19:29及更早记录是历史快照，后续交接以顶部当前SHA/实际CI结果为准。
