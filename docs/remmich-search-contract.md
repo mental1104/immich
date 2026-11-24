@@ -91,6 +91,8 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 已执行的服务端验收（2026-11-24）
 
+- 评分契约新增8项，`search.dto.spec.ts`总12项通过：metadata eq支持null/0/1/5；smart旧式支持null/1/5并保留page，拒绝0，省略rating不会补null。客户端本地0f3a005用文档支持的生成器类型替换保留null，尚待Swift/CI；未评分smart不需要新服务端API，0/其他高级条件组合仍需可靠分页方案。
+
 - 临时依赖环境下，原搜索service/controller、搜索DTO、保存条件DTO、filter/cursor六个测试文件共91项通过。使用`/tmp/remmich-search-unit.config.mjs`保留原unit配置及上述两包映射，没有继承PG全局夹具；原始输出`/tmp/remmich-search-unit.log`。这是服务逻辑/HTTP控制器边界回归，不是完整应用或真机验收。
 
 - `server/src/dtos/search-preset.dto.spec.ts`：12项通过，验证地点、日历日、null/缺省、EXIF上下界与非法条件拒绝。

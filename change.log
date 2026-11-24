@@ -1,3 +1,10 @@
+## 2026-11-24：原生搜索评分的服务端契约证据
+
+- 来源：codex/test-search-rating-contracts，从dev23f51fc05创建；官方基线仍v3.4.2，未同步上游。只补充server/src/dtos/search.dto.spec.ts及文档，API/数据库/官方客户端行为不变。
+- 新增8项评分断言：metadata结构化eq保留null/0/1/5，smart旧式保留null/1/5及页码、拒绝0，缺省评分不补null。该文件总12项实测通过，目标ESLint与基础Prettier通过；不代表数据库结果或真实登录/真机验收。
+- 客户端本地0f3a005通过生成器类型替换及等价内联Schema引用提取保留显式null，已补wire测试但尚未推送/Swift验证；prepared Schema整体归一比较、幂等性、Python语法和SwiftFormat通过。bcaf66f的CI45338292119已编译/API通过，模拟器app测试仍在运行，不能验证评分跟进。
+- 无生产/真实媒体操作，父gitlink仍0af1897；搜索剩余扩展字段、0/高级smart分页及合成UI未完成。回退撤销测试/文档，无数据恢复。
+
 ## 2026-11-24：保存界面CI成功与筛选补丁推送
 
 - 来源：codex/docs-search-push，从devc2338f993创建；官方基线仍v3.4.2，未同步上游，只更新文档。
