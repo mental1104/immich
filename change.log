@@ -1,3 +1,11 @@
+## 2026-11-24：保存搜索条件服务端契约断言
+
+- 来源：codex/test-search-preset-contracts，从dev45f82dbf6创建；官方基线仍v3.4.2，未同步上游。仅新增server/src/dtos/search-preset.dto.spec.ts，运行行为、API/SDK/数据库与官方客户端语义不变。
+- 以合成登记验证国家/省州/城市、null与缺省、日历日、EXIF上下界保留，以及账号/分页/任意过滤注入、非法日期/数值、重复槽位、空名称/超长名称拒绝。
+- 实际验证：Vitest4.1.11运行12项通过；目标文件ESLint严格检查通过，Prettier按仓库基础选项检查通过。完整仓库Prettier入口因共享node_modules缺少@ianvs/prettier-plugin-sort-imports失败，未宣称全仓格式检查通过；未修改共享依赖或用这些单元断言替代HTTP/数据库联调。
+- 客户端d6e5963的CI45333843152完整成功；ca271bb保存条件界面的CI45336010250仍在构建，本地7e4714e国家/省州跟进尚未推送验证。父gitlink仍0af1897，未操作生产/真实媒体。
+- 回退：撤销新增测试及文档记录，无数据恢复操作。
+
 ## 2026-11-24：搜索PR与保存条件界面进展记录
 
 - 来源：codex/docs-search-presets-progress，从dev941aa1ca8创建；官方基线仍v3.4.2，未同步上游。
