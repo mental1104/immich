@@ -1,8 +1,12 @@
 # 给 NAS 主导维护的工作交接提示词
 
-**22:38最新**：PR8已推测试编译修复f7476b25e0f5ca6eca112a018d973ad24db5b92d，唯一新CI45416257307/job138523150951正联合编译。上一45412142375已failure：3处抛错metadata嵌套require宏、MediaThumbnailVersionTests缺Nuke导入；已最小修复且保留全部断言，本轮API/App/UI尚未运行。Live Photo动态独立续做：root远端pair95dc98d、原生视图89f1fba已写，reader与宿主整合仍进行，未纳新候选/CI。下方22:16及更早均历史；父gitlink与子dev仍a521，生产未改。
+**当前状态（2026-11-25核对）**：[PR8](https://github.com/mental1104/Remmich/pull/8)固定`a7138e0d581a574541d6a48f88455892606ab983`；[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。应用与测试包编译成功，API93项/23suite、App925项/118suite通过；手机UI5项中2通过3失败；平板准备180秒超时，未执行测试。普通照片/视频本地匹配与媒体路由已有本轮逻辑测试证据，整体UI与真机尚未验收，不能称完整CI通过。
+
+编译收据实际核对`status=compiled-only`、source=a7138e0、checkout=3443ef7、run=45418380493；归档含`Debug-iphonesimulator/Remmich.app`，是模拟器产品，**不是签名iPhone安装包**。原始证据保存在`/tmp/remmich-pr8-a7138e0-{api,app,phone,tablet,compiled}/`；详细结果见[候选记录](remmich-tonight-candidate.md)。Mac现有SSH认证被拒绝，未在Mac执行构建、签名或安装；已交用户锁定a713的Mac本地Codex编译提示词。完整原生Live Photo动态仍在独立分支整合，尚未Swift编译或CI验证，也未纳入该候选。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`，生产未改。
 
 用户最新顺序更正：**iPad专项优先级后放**。现阶段先做设备已有照片与Immich的可靠关联、本地优先显示/播放，同时修复现有CI及推进备份可靠性；保留既有iPad基础兼容回归，不删设备范围、不跳过已经开始的双设备CI。iPad专用布局/分屏/台前调度/键鼠扩展暂不推进；既有布局提交与未提交resize分支/补丁全部保留，后续继续，不混入本地匹配代码。
+
+**以下为历史快照，旧“当前/最新”不替代顶部状态。** 22:38时PR8头为f7476b25e0f5ca6eca112a018d973ad24db5b92d，CI45416257307/job138523150951当时联合编译；随后因LocalMediaChecksumLookupTests缺Photos导入而失败，a7138e0已修复。更早45412142375的3处抛错metadata嵌套require宏及Nuke导入诊断已由f747修复，保留全部断言。
 
 22:16当前：本地优先候选44dbafde3b4645df73de3581c010a682b9774887已推PR8；唯一CI45412142375/job138508488617于22:15创建，核实时排队，Swift编译/运行未验。NAS全仓SwiftFormat359文件、shell语法及diff通过；真实媒体入口19场景已写待执行。上一424a的CI45394307543于21:33终态cancelled：编译/API93项通过，App830项报告11issue、phone5项2过3失败、tablet连接超时无完整结果；新头含对应修复，不能复用旧编译收据证明新功能。dev/父gitlink仍a521，不是签名真机包。以下21:00及更早为历史快照。
 

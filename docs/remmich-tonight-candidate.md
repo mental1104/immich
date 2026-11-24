@@ -1,6 +1,22 @@
 # Remmich 2026-11-24 晚间验收候选
 
-**22:38最新**：当前PR8头f7476b25e0f5ca6eca112a018d973ad24db5b92d，新[CI45416257307](https://github.com/mental1104/Remmich/actions/runs/45416257307)、job138523150951正联合编译；尚无成功编译/运行收据。上一45412142375在测试包编译终态failure，3处metadata抛错宏与测试缺Nuke导入已修，API/App/UI没有执行。独立Live Photo动态组件尚未接入候选，仍需完成宿主、验证pair/本机motion及系统播放；不要把普通照片/视频候选称完整Live动态本机版。下方22:16及更早均历史。
+**当前候选（2026-11-25核对）**：PR8头`a7138e0d581a574541d6a48f88455892606ab983`，[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)、job138530787561已终态failure。以下结果均来自该提交的实际阶段产物，编译通过与整链通过分别记录。
+
+| 阶段 | 实际结果 | 证据与限制 |
+| --- | --- | --- |
+| 应用及测试包编译 | 成功 | 产物14933897491；收据`status=compiled-only`、source=a7138e0、checkout=3443ef7、run=45418380493；归档含`Products/Debug-iphonesimulator/Remmich.app`及联合xctestrun，非签名iPhone安装包 |
+| API | 93项/23suite通过 | `RemmichAPITests.log`，1.768秒 |
+| App逻辑 | 925项/118suite通过 | `RemmichPRTests.log`，126.384秒，Xcode记录`TEST EXECUTE SUCCEEDED`；含普通本地匹配、恢复、流读取和真实媒体路由测试 |
+| 手机搜索UI | 5项中2通过、3失败 | 空/错误状态、分页重试通过；账号切换入口、查看器打开、旋转后搜索框可交互断言失败，未隐去或放宽 |
+| 平板搜索UI | 未执行测试 | `xcodebuild.log`仅设备准备；bootstatus等待180秒后超时，不能记为平板业务断言失败或通过 |
+
+NAS原始证据目录为`/tmp/remmich-pr8-a7138e0-api/`、`/tmp/remmich-pr8-a7138e0-app/`、`/tmp/remmich-pr8-a7138e0-phone/`、`/tmp/remmich-pr8-a7138e0-tablet/`与`/tmp/remmich-pr8-a7138e0-compiled/`。外部编译收据与归档身份已核对；模拟器产品不能直接安装iPhone。Mac现有SSH认证被拒绝，未在Mac执行构建、签名或安装；已提供用户锁定a713的Mac本地Codex提示词，由现有Mac工作区及Keychain执行设备编译。实际签名/安装与设备照片库仍未验证。
+
+该候选支持普通照片/视频的本地匹配与优先路由；完整原生Live Photo动态仍在独立未来分支整合，尚未Swift编译或CI验证，**未纳入a713，也不算完成**。子dev/父gitlink保持完整受测`a521360565c5571aab997f670bd6136f5aead274`；无生产或官方客户端改动。
+
+## 历史候选记录
+
+以下保留2026-11-24各轮当时状态，旧“当前/最新/待执行”不替代顶部a713的实际结果。22:38的f7476b25e0f5ca6eca112a018d973ad24db5b92d及CI45416257307/job138523150951随后因LocalMediaChecksumLookupTests缺Photos导入而失败，a713已修。f747此前修复45412142375中的3处metadata抛错宏与测试缺Nuke导入，保留全部断言。
 
 **当前候选（22:16核实）**：本地优先版本`44dbafde3b4645df73de3581c010a682b9774887`已推送[PR8](https://github.com/mental1104/Remmich/pull/8)。唯一新[CI45412142375](https://github.com/mental1104/Remmich/actions/runs/45412142375)、job138508488617于22:15创建，核实时排队，尚无新编译/Swift运行结论。NAS全仓SwiftFormat359文件、shell语法及diff检查通过；新增真实媒体入口19场景已写，未执行。客户端dev/父gitlink仍完整受测a521360，不提前更新；没有签名真机安装包。
 

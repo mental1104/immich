@@ -1,3 +1,11 @@
+## 2026-11-25：核对a713编译及分阶段CI结果并交接Mac本地构建
+
+- 来源：codex/docs-remmich-a713-ci-receipt，从父dev48ab918077a2a3b5e9d7eaa45c792a55b4c9f8dc创建；官方基线仍v3.4.2，无上游同步。仅更新交接、能力矩阵、晚间候选与本记录；保留既有Fork差异，服务端/API/SDK/数据库/CI配置无变更。
+- 子PR8头a7138e0d581a574541d6a48f88455892606ab983的CI45418380493/job138530787561终态failure，但应用及联合测试包编译成功；实际日志API93项/23suite、App925项/118suite通过。手机UI5项2过3失败；平板bootstatus准备180秒超时、未执行测试。旧f747的Photos导入诊断已修，历史失败链保留，不把阶段成功写成整链通过。
+- 实际核对产物14933897491外部收据：compiled-only、source=a713、checkout=3443ef7、run=45418380493；归档含Debug-iphonesimulator/Remmich.app，为模拟器编译产品，非签名iPhone包。原始API/App/phone/tablet/compiled证据位于/tmp/remmich-pr8-a7138e0-*，具体结果及缺口回填候选记录。
+- 用户要求MacBook编译；现有SSH认证被拒绝，未执行Mac构建/签名/安装，已交固定a713的本地Codex提示词。完整原生Live Photo动态仍在独立未来分支，未纳候选、未Swift/CI验证；真实Photos库/iCloud、UI修复、平板回归、签名安装及官方客户端共存均不能据此宣称通过。
+- 子dev/父gitlink仍完整受测a521360565c5571aab997f670bd6136f5aead274，无生产部署、迁移或私人媒体改动。本次文档diff检查通过；回退本记录及三份文档即可，不影响源码、媒体或恢复资料。长期目标未完成。
+
 ## 2026-11-24：修复本地优先候选测试编译并继续独立Live Photo动态
 
 - 子PR8从44dbafd推进f7476b25e0f5ca6eca112a018d973ad24db5b92d，已推。45412142375终态failure的诊断仅LocalMediaMatchTests三处抛错metadata嵌套require与MediaThumbnailVersionTests缺Nuke导入；修复保留断言，scoped格式/diff通过。新唯一CI45416257307/job138523150951于22:38核正联合编译，API/App/UI待执行，不能伪称通过。
