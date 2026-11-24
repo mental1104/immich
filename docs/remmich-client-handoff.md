@@ -2,6 +2,8 @@
 
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
+- 服务端构建阻塞已解除：独立冻结锁文件依赖下，SDK/plugin-sdk、全量tsc（src/test）和Nest构建成功；原共享环境49条诊断消失，无须源码/锁文件补丁。同环境原配置131项单元/契约＋23项HTTP/真实PG通过，详情见docs/remmich-server-build-validation.md。未部署、未验证真实ML或生产启动。参考图与设备分组新增独立子agent，搜索UI继续；标签筛选已提交待统一整合。
+
 - 最新固定基线：客户端dev/父gitlink293c3e8，镜头PR头CI45351609830、合入后Build45354685643及Tests45356209059均成功，收据/测试结果产物head_sha匹配293c3e8。高级smart PR #6头9969913已在前链结束后转就绪，独立CI待验，不更新到父gitlink。用户明确授权子agent并行，现分为独立服务端构建环境、标签搜索、搜索合成UI工作区；root另做媒体筛选，最终统一集成和串行macOS CI。下方旧草稿/5cd3acf/等待镜头链状态为历史。
 
 - 高级smart客户端草稿已推送：PR #6 https://github.com/mental1104/Remmich/pull/6，头9969913，基于dev293c3e8。已接独立Fork读取/完整条件/三类分页隔离/缺扩展提示，补wire/媒体/错误不回退/取消/登记测试；仅本地SwiftFormat和diff通过，等待独立CI，未合入dev或父gitlink。镜头合入后Build45354685643成功，Tests45356209059已过API/启动模拟器、正在app回归；PR #6保持草稿，不并行构建。父gitlink仍5cd3acf，子模块工作区回dev293c3e8。

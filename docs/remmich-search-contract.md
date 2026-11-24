@@ -4,6 +4,8 @@
 
 ## 当前入口与实现选择
 
+服务端编译环境补验：dc7c0d41a在独立冻结依赖下完成SDK/plugin-sdk、全量tsc与Nest构建，原共享依赖49条诊断已解除；原始测试配置131项单元/契约＋23项HTTP/实际PG通过。详见[隔离构建验证](remmich-server-build-validation.md)。未部署或验证真实ML；下方旧临时映射记录属于历史证据。
+
 AppShellView 的 Search 分支已连接真实账户范围SearchView，不再传入演示FixtureAsset。结果使用TimelineAssetSummary及原生缩略图/AssetViewer；NativeSearchStore负责分页和发布代际，Infrastructure负责SDK转换。空白查询显示说明和筛选，不显示示例照片。新提交或应用登记条件重置分页；账号/端点失效清除结果、候选和登记状态。合成UI截图及交互验收仍未完成，不能由状态模型测试替代。
 
 沿用ImmichClient与ImmichTimelineRepository及其身份/凭据/端点代际检查。生成操作已包含searchAssets/searchSmart/searchPerson/getSearchSuggestions，来源与最小Fork扩展见子仓库SCHEMA-PROVENANCE.md。ImmichQueuedReadTransport只将明确的metadata/smart只读POST交给可取消前台传输器，GET继续使用持久索引队列；不开放任意写入，不手改生成产物。
