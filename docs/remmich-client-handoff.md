@@ -2,6 +2,8 @@
 
 ## 搜索开发进展快照（2026-11-24，阶段未完成）
 
+- 最新固定基线：客户端dev/父gitlinka521360565c5571aab997f670bd6136f5aead274。PR6头CI45358465406、合后Build45361549041及Tests45363349761均成功，合并tree同b7e0a388；实际下载14906396937成功收据，build_run_id和tested_revision匹配该链与提交。PR7继续草稿，另补同账号查询交错、分页互斥/令牌循环、保存搜索生命周期及可直接查看的UI截图；新增Swift仍待PR7自己的CI。无真机、发布或生产部署，旧运行中/293c3e8为历史。
+
 - 剩余筛选HTTP补验：基线4b0dce170新增18项，与原23项共41项HTTP/真实PG通过；涵盖六媒体类别、全景、四分辨率、标签后代OR/无标签、多型号及完整分页，两条入口均验证。全量tsc/定向严格lint通过；文档docs/remmich-search-remaining-filter-validation.md。认证/ML为合成替身，不替代客户端PR7 CI或真机，不部署。
 
 - 最新交付状态：PR6头9969913完整CI45358465406成功（编译/API/模拟器app/产物与源码检查），已合客户端deva521360，tree与受测头同b7e0a388。合后Build45361549041运行中，父gitlink仍293c3e8，不能提前固定。其余并行成果已统一正常merge及交叉修复为草稿PR7：https://github.com/mental1104/Remmich/pull/7，头6ed6568；标签/设备/参考图/媒体与保存条件、5项离线UI及串行phone/tablet CI均待该分支实际验证。草稿CI45362537658跳过，前链结束后才就绪。下方旧“PR6草稿/未接Swift/旧gitlink”均为过程历史。

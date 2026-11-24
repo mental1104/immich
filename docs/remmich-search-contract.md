@@ -4,6 +4,8 @@
 
 ## 当前入口与实现选择
 
+最新固定基线为客户端deva521360，父gitlink同步。PR6完整CI45358465406及合后Build45361549041/Tests45363349761全部成功；成功收据实际下载并核对tested_revision=a521360。其余筛选/交错与生命周期补测/双设备UI仍属于PR7草稿待测，不将当前成功外推至新增代码。
+
 服务端编译环境补验：dc7c0d41a在独立冻结依赖下完成SDK/plugin-sdk、全量tsc与Nest构建，原共享依赖49条诊断已解除；原始测试配置131项单元/契约＋23项HTTP/实际PG通过。详见[隔离构建验证](remmich-server-build-validation.md)。未部署或验证真实ML；下方旧临时映射记录属于历史证据。
 
 剩余筛选补验新增18项，合原23项共41项HTTP/PG通过：六类别/全景/四分辨率叠加标签任一后代OR和型号in，无标签独立场景；metadata及Forksmart两页完整三ID，反例更近/更新且不同账号/型号/标签/媒体证据。全量tsc及新文件严格lint通过，详见[组合筛选验收](remmich-search-remaining-filter-validation.md)。仍是合成身份和向量，不代表真实ML或Swift通过。

@@ -1,3 +1,10 @@
+## 2026-11-24：固定完整受测的高级smart客户端
+
+- 来源：codex/chore-pin-remmich-advanced-search，从dev848989a55创建；官方基线仍v3.4.2，无上游同步。父gitlink从293c3e8固定为已推送客户端deva521360565c5571aab997f670bd6136f5aead274；服务端业务/API/数据库不变。
+- 证据：PR6头9969913完整CI45358465406成功，合并tree同b7e0a388；合后Build45361549041与Tests45363349761全部成功。成功收据产物14906396937实际下载，核对build_run_id=45361549041与tested_revision=a521360；测试结果上传完成，未把不同提交结果混用。
+- PR7保持草稿，root另补NativeSearchStore同账号A/B首屏及续页迟到、分页互斥/循环令牌直接测试，子agent补保存搜索生命周期和可查阅UI截图。新增Swift尚未运行，不提前固定或宣称阶段完成；前链已结束，补测整合后才启动PR7独立CI。
+- 检查：gitlink/文档diff通过；没有新真机安装、发布、生产部署/迁移或私人媒体操作。回退本gitlink及文档至293c3e8，不删服务器保存条件/媒体；官方客户端契约不变，搜索阶段保持未完成。
+
 ## 2026-11-24：高级smart受测合入与并行搜索整合草稿
 
 - 来源：codex/docs-remmich-parallel-search，从dev4b0dce170创建；官方基线仍v3.4.2，无上游同步。仅更新矩阵/契约/交接，未改服务端业务、API、数据库或父gitlink。
