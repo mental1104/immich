@@ -1,12 +1,12 @@
 # Remmich 真实搜索：执行契约与验收
 
-2026-11-24；源码基线父 dev d7332d8de、客户端 dev 0af1897。阶段为进行中，不是搜索已经完成。用户最新授权允许 NAS 修改客户端并以 macOS CI 编译/测试；无 Mac、无真机不阻断可自动验证工作。保持 SwiftUI/UIKit/AVKit；iPhone15Pro与iPadPro2022，排除XS、清理手机空间、永久删除和覆盖原片。
+2026-11-24；当前已验证客户端dev/父gitlink为67ec731，服务端实现基线117d56f12（官方稳定v3.4.2，服务端补丁未部署）。PR #4最新头eabc102等待CI45346238915，镜头PR #5头0cc51e7保持草稿。阶段为进行中，不是搜索已经完成。用户最新授权允许 NAS 修改客户端并以 macOS CI 编译/测试；无 Mac、无真机不阻断可自动验证工作。保持 SwiftUI/UIKit/AVKit；iPhone15Pro与iPadPro2022，排除XS、清理手机空间、永久删除和覆盖原片。
 
 ## 当前入口与实现选择
 
-AppShellView 的 Search 分支向 SearchView 传 PreviewFixtures.assets，SearchView 过滤 FixtureAsset；搜索结果不能沿用这条演示路径。替换为真实账户范围数据，并复用 TimelineAssetSummary、MediaLibraryController、AssetViewer 和现有原生时间线/缩略图边界。空白查询显示搜索说明/筛选，不显示示例照片。提交、筛选改变或应用登记条件均重置分页。
+AppShellView 的 Search 分支已连接真实账户范围SearchView，不再传入演示FixtureAsset。结果使用TimelineAssetSummary及原生缩略图/AssetViewer；NativeSearchStore负责分页和发布代际，Infrastructure负责SDK转换。空白查询显示说明和筛选，不显示示例照片。新提交或应用登记条件重置分页；账号/端点失效清除结果、候选和登记状态。合成UI截图及交互验收仍未完成，不能由状态模型测试替代。
 
-优先沿用 ImmichClient 与 ImmichTimelineRepository：现有 videoAssets 展示了 POST metadata 的结构化游标请求，Repository 已有身份/凭据/端点代际检查。ImmichAPI 的 OpenAPI operation filter 当前只生成 searchAssets，尚未生成 searchSmart/searchPerson/getSearchSuggestions；新增生成操作须同时核查 AuthenticationMiddleware 的只读 POST allowlist。不能把搜索 POST 当作任意写入放行，也不能手改生成产物。
+沿用ImmichClient与ImmichTimelineRepository及其身份/凭据/端点代际检查。生成操作已包含searchAssets/searchSmart/searchPerson/getSearchSuggestions，来源与最小Fork扩展见子仓库SCHEMA-PROVENANCE.md。ImmichQueuedReadTransport只将明确的metadata/smart只读POST交给可取消前台传输器，GET继续使用持久索引队列；不开放任意写入，不手改生成产物。
 
 按可独立验收的顺序推进：S1 metadata真结果、筛选与游标 → S2 smart/人物及地点相机选项 → S3 Fork原子条件与EXIF → S4 保存条件CRUD/复用。四项均完成才可将“真实搜索”阶段标为完成。
 
@@ -137,9 +137,11 @@ GET登记返回上述对象数组；PATCH请求仍须包含name和conditions。�
 
 ## 本轮验证与未完成项
 
-- 重新核实客户端0af1897远端dev一致，Build45317784262与Tests45318759645成功；这只证明旧版客户端，不能为新搜索背书。
-- 当前NAS以本工作区源码和现有共享依赖运行search.dto/search-cursor/search-filter，27项通过。
-- search.service与search.controller测试加载失败：react-email包入口无法解析，0项执行；未将其记为通过。当前工作区仅复用依赖目录软链，没有修改原工作区源码或依赖。
-- 尚未写入Swift搜索、尚无新搜索CI、无真实HTTP隔离联调；所有S1–S4保持未完成。Mac端会话当前不可用，按用户新授权在NAS实现并交CI验证。
+- 客户端dev67ec731：PR头完整CI45338292119、合入后的Build45340652820和Tests45341601145成功，包含API及模拟器app逻辑测试、版本收据。S1基础结果/游标与S4原生保存条件CRUD/复用已集成；S2/S3已有基础能力，但仍受以下缺口限制。不是全阶段完成或真机验收。
+- PR #4的8825298在CI45343739181编译成功；59个API测试中一个日期测试因夹具漏用应用日期编码器而失败五处断言，模拟器测试跳过。eabc102已推送修复、保留全部断言，CI45346238915待完成；未合入dev/父gitlink。镜头PR #5仍待同步并独立验证。
+- 服务端搜索六文件109项、保存条件HTTP/独立PG两场景、组合筛选HTTP/真实SQL五场景通过。共享依赖有入口不匹配，实际使用隔离临时依赖映射，不修改原工作区；身份为合成夹具，未验证真实登录或生产实例。具体命令和历史失败见上文，不将早期27项或加载失败当作当前全部结果。
+- 分页缺口：smart V3无排名分页；客户端仍拒绝smart+EXIF/方向/入簿和smart评分0组合。旧式smart页码不冒充结构化游标；中文/目录分支及纯EXIF文本需继续核验跨页完整性，不能仅以首屏或无令牌证明全部结果。
+- 条件缺口：deviceModels、媒体分类/全景/分辨率、标签及queryAssetId尚未完整原生接入。保存对象保留这些字段，复用明确拒绝不支持条件，不能部分应用。Fork条件在标准服务器上的能力识别仍需验证，避免被Schema静默忽略。
+- 验收缺口：Q12尚无搜索合成UI设施。已有-ui-testing-signed-in可复用，但尚未建立搜索结果/分页/错误夹具及iPhone/iPad截图、旋转、键盘和查看器交互证据；不能写成整个客户端不存在UI测试入口。所有实际照片、真机与官方客户端共存仍未验收。
 
 源码依据：server/src/controllers/search.controller.ts、search-preset.controller.ts；dtos/search.dto.ts、search-preset.dto.ts；services/search.service.ts、search-preset.service.ts；repositories/search-preset.repository.ts；web/src/lib/managers/search-manager.svelte.ts、utils/search-presets.ts；clients/remmich/AppShellView/SearchView/ImmichClient/ImmichTimelineRepository。
