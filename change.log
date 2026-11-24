@@ -1,3 +1,11 @@
+## 2026-11-24：隔离服务端锁文件依赖与完整构建验收
+
+- 来源：codex/fix-remmich-server-build，从devdc7c0d41a创建；官方基线仍v3.4.2，无上游同步。仅新增docs/remmich-server-build-validation.md与本记录，未改服务端业务、API/OpenAPI/数据库、客户端、CI或锁文件。
+- 独立worktree/store使用mise锁定Node24.22.1与pnpm12.15.0，Node归档SHA256与mise.lock一致；frozen安装1256包，供应链2746项校验通过，安装脚本未执行。共享node_modules与原工作区不动。
+- SDK/plugin-sdk构建、包含src/test的全量tsc和Nest完整构建均退出0；原旧依赖49条类型诊断消失，无须源码兼容补丁。记录实际tsc7.0.2与typescript模块6.0.2，不将小范围临时映射测试代替完整构建。
+- 同环境Vitest5.0.5原始配置：10文件131项单元/契约＋3文件23项HTTP/真实PG通过。初次SWC因NAS缓存符号链接/tmp noexec启动失败，仅在本任务700权限/dev/shm目录指定native cache后通过，未改依赖或权限规则。使用合成夹具和独立测试容器迁移，无生产或私人媒体操作。
+- 日志/tmp/remmich-isolated-{server-install,sdk-build,plugin-sdk-build,server-typecheck,server-build,search-unit,search-medium}.log；详细环境、命令和证据边界见新增文档。未验证全量业务测试、真实ML、大库性能、Swift/真机、完整生产启动和未调用原生工具；不部署/发镜像/生产迁移。回退revert本记录及文档，无业务数据恢复。
+
 ## 2026-11-24：高级智能搜索客户端草稿提交待CI
 
 - 来源：codex/docs-advanced-smart-draft，从devbdaf30bbb创建；官方基线仍v3.4.2，无上游同步。父仓库仅更新契约/矩阵/交接，不改服务端或gitlink。
