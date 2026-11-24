@@ -1,5 +1,7 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**22:38最新**：当前PR8头f7476b25e0f5ca6eca112a018d973ad24db5b92d，新[CI45416257307](https://github.com/mental1104/Remmich/actions/runs/45416257307)、job138523150951正联合编译；尚无成功编译/运行收据。上一45412142375在测试包编译终态failure，3处metadata抛错宏与测试缺Nuke导入已修，API/App/UI没有执行。独立Live Photo动态组件尚未接入候选，仍需完成宿主、验证pair/本机motion及系统播放；不要把普通照片/视频候选称完整Live动态本机版。下方22:16及更早均历史。
+
 **当前候选（22:16核实）**：本地优先版本`44dbafde3b4645df73de3581c010a682b9774887`已推送[PR8](https://github.com/mental1104/Remmich/pull/8)。唯一新[CI45412142375](https://github.com/mental1104/Remmich/actions/runs/45412142375)、job138508488617于22:15创建，核实时排队，尚无新编译/Swift运行结论。NAS全仓SwiftFormat359文件、shell语法及diff检查通过；新增真实媒体入口19场景已写，未执行。客户端dev/父gitlink仍完整受测a521360，不提前更新；没有签名真机安装包。
 
 上一424a22a的CI45394307543于21:33终态cancelled，不能说仍在运行：应用/测试包联合编译及API93项/23suite通过；App830项/106suite报告11个issue，手机UI5项中2通过3失败，平板设备连接超时且无完整结论。原始阶段证据已下载，具体运行失败、缓存精确版本、旧夹具、手机点击区/门禁与串行模拟器准备已有补丁纳入新候选，效果待新CI。其14921605789产物只是compiled-only模拟器归档；旧编译收据不能验证本地优先代码。

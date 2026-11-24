@@ -1,3 +1,9 @@
+## 2026-11-24：修复本地优先候选测试编译并继续独立Live Photo动态
+
+- 子PR8从44dbafd推进f7476b25e0f5ca6eca112a018d973ad24db5b92d，已推。45412142375终态failure的诊断仅LocalMediaMatchTests三处抛错metadata嵌套require与MediaThumbnailVersionTests缺Nuke导入；修复保留断言，scoped格式/diff通过。新唯一CI45416257307/job138523150951于22:38核正联合编译，API/App/UI待执行，不能伪称通过。
+- 已确认既有LivePhotoPlaybackView会在静态本机命中时仍预备远端motion；独立root pair95dc98d/原生视图89f1fba及reader工作继续，严格fresh pair与本机pairedVideo SHA1证明后再用PhotoKit current/network=false原生播放，实际宿主/Swift/系统正例待验。这些续做未进当前PR头，不用组件替代完整功能验收。
+- 更新交接/矩阵/候选状态，官方基线仍v3.4.2，无上游同步、服务端/API/SDK/数据库/CI配置/生产或父gitlink变更。当前NAS缺失资产详情实际400，独立条件404补丁684d987/f8ce12d不解决该合同，暂不纳入候选或宣称删除竞态通过。回退文档与测试修复不改媒体；父gitlink/子dev仍a521，长期目标持续。
+
 ## 2026-11-24：整合本地照片匹配与优先媒体读取候选并启动CI
 
 - 来源：父devc72b4d5的交接更新；子仓库PR8从424a22a推进到44dbafde3b4645df73de3581c010a682b9774887，已推送。官方基线仍v3.4.2，无上游同步；子dev与父gitlink仍a521，保持原验证边界，不发布镜像或部署。
