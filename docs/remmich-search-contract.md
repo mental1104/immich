@@ -1,6 +1,6 @@
 # Remmich 真实搜索：执行契约与验收
 
-2026-11-24；父gitlink为已完成验证链的5cd3acf，客户端dev293c3e8（镜头合入）等待合入后Build45354685643/Tests，PR #5头完整CI45351609830已成功。服务端功能基线aa9aa667f（官方稳定v3.4.2，本地独立高级smart分页及此前修复均未部署），高级分页未接Swift。阶段为进行中，不是搜索已经完成。用户最新授权允许 NAS 修改客户端并以 macOS CI 编译/测试；无 Mac、无真机不阻断可自动验证工作。保持 SwiftUI/UIKit/AVKit；iPhone15Pro与iPadPro2022，排除XS、清理手机空间、永久删除和覆盖原片。
+2026-11-24；客户端dev/父gitlink293c3e8，镜头PR头CI45351609830、合入后Build45354685643及Tests45356209059均成功。高级smart PR #6头9969913已转就绪待独立CI，未合入dev。服务端功能基线aa9aa667f（官方稳定v3.4.2，本地独立高级smart分页及此前修复均未部署）。阶段为进行中，不是搜索已经完成。用户最新授权允许NAS修改客户端并以macOS CI编译/测试，且明确允许子agent并行；无Mac、无真机不阻断可自动验证工作。保持SwiftUI/UIKit/AVKit；iPhone15Pro与iPadPro2022，排除XS、清理手机空间、永久删除和覆盖原片。
 
 ## 当前入口与实现选择
 

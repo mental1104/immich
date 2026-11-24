@@ -1,3 +1,10 @@
+## 2026-11-24：固定镜头受测客户端并启用并行开发
+
+- 来源：codex/chore-pin-remmich-lens，从devdc7c0d41a创建；官方基线仍v3.4.2，无上游同步。父gitlink从5cd3acf固定至已推送的客户端dev293c3e825f007a84c62b0b1dcc54b38fbd48e11c，不改服务端/API/数据库。
+- 证据：镜头PR头CI45351609830、合入后Build45354685643及Tests45356209059均成功；成功收据与测试结果产物head_sha均为293c3e8，受测头和合并tree一致。无新真机验收或发布。
+- 高级smart PR #6头9969913在前链结束后转就绪，待独立CI，不提前固定。用户明确授权并行子agent：构建环境、标签搜索、搜索UI分别独立worktree，root补媒体筛选并统一契约/集成；macOS CI保持串行，无付费runner或并行重复构建。
+- 检查：文档及gitlink diff通过；没有新测试运行声明。无生产部署/迁移/私人媒体动作。回退：revert本gitlink及记录到5cd3acf；保留服务器保存条件和媒体。搜索阶段未完成。
+
 ## 2026-11-24：高级智能搜索客户端草稿提交待CI
 
 - 来源：codex/docs-advanced-smart-draft，从devbdaf30bbb创建；官方基线仍v3.4.2，无上游同步。父仓库仅更新契约/矩阵/交接，不改服务端或gitlink。
