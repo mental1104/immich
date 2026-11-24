@@ -1,3 +1,10 @@
+## 2026-11-24：评分搜索CI日期测试夹具修复
+
+- 来源：codex/docs-search-rating-ci-repair，从dev117d56f12创建；官方基线仍v3.4.2，无上游同步。仅更新父仓库验证记录，服务端及gitlink不变。
+- 子仓库PR #4的8825298已在CI45343739181完成：app/test编译、格式、离线契约通过；API59测试中一个日期测试失败五处断言，模拟器测试跳过。实际测试客户端漏用应用日期编码器，默认SDK省略零毫秒；不是已证明的生产序列化缺陷。
+- 客户端3a2d692仅对齐测试到ImmichClient.makeClient的ImmichDateTranscoder，保留全部精确日期/null/操作符断言；eabc102整理日志。SwiftFormat和diff检查通过，已推送，独立CI45346238915运行中，未把待验证修复合入dev。
+- 矩阵与交接记录已更新；父gitlink保持已验证67ec731，PR #5保持草稿，工作区子模块返回dev。无真机验收、发布、迁移或生产操作。回退：revert本记录；客户端测试修复可单独revert，不涉及媒体恢复。
+
 ## 2026-11-24：镜头筛选端到端接入与Fork转换修复
 
 - 来源：codex/fix-search-lens-preservation，从devc213baa26创建；官方基线仍v3.4.2，未同步上游。server仅在既有Fork平铺转换中补lensModel，保持官方路径/DTO/权限/数据库不变，未部署。
