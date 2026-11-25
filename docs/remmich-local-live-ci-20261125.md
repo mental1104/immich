@@ -1,6 +1,6 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
-本记录绑定客户端PR8源码 `51e5d1099a60f90f3111e1d69d975b33fdecb24a`，不是子dev或父gitlink已升级。CI45437064970第3次、job138907981130已实际编译应用和联合测试包，通过API93项及应用982项测试。真实PhotoKit对象重建和本地路由正反例均已运行通过；手机UI在执行、平板UI待执行，真实Photos库、动画/声音、真机与整条CI仍未验证。
+本记录绑定客户端PR8源码 `51e5d1099a60f90f3111e1d69d975b33fdecb24a`，不是子dev或父gitlink已升级。CI45437064970第3次、job138907981130已实际编译应用和联合测试包，通过API93项及应用982项测试。真实PhotoKit对象重建和本地路由正反例均已运行通过；手机UI五项中四过一失败，平板UI在执行，真实Photos库、动画/声音、真机与整条CI仍未验证。
 
 | 项目 | 实际证据 |
 | --- | --- |
@@ -15,10 +15,13 @@
 | 原生对象正例 | publicFileRequestBuildsGenuineNativePhoto在6296行通过；真实JPEG/MOV经公开PhotoKit请求重建，未skip或伪造native对象 |
 | 实际路由正反例 | genuineNativeObjectRequiresStableFinalPair在1989行通过；同一真实对象检查稳定成功和最终motion版本/摘要变化拒绝、四次fresh读取和来源发布 |
 | Live静态匹配到显示 | liveStillUsesRealChecksumControllerPersistenceAndNuke两种资源顺序在2653行通过；完整suite2670行通过 |
+| 手机UI | 产物14984001429，remmich-pr-search-phone-evidence，42829771字节；五项执行，四过一失败，118.661秒；原log87行失败，156/229/326/392行通过 |
 | 本机证据位置 | /volume2/codex-home/mental1104/tmp/remmich-pr8-51e5d10-attempt3-compiled/ 与同前缀attempt3-api/；只含构建/合成测试证据 |
 
 应用日志与xcresult另存于同前缀 `attempt3-app/`。该源码包含严格配对/本机motion摘要/源绑定/最终双fresh与实际Viewer native及音频桥接。上述工厂及真实对象路由已运行通过；其系统/HTTP边界仍有受控替身，不代表真实设备授权、完整PhotoKit库读取或实际长按动画/声音验收。settings文案修复9087462仍独立本地；备份排除/精确400/官方堆叠不在本轮受测头，评分服务端补丁已另合父dev49a3e993f、未部署。
 
 前两次job138597646576和138612513833均无步骤结束，check注释均明确托管runner分配失败。第3次没有更改runner、workflow、草稿门禁或测试选择。无服务端/API/SDK/数据库/生产变更；父gitlink与子dev仍a521360，官方客户端共存及真实Photos/iCloud、签名安装未验证。
 
-用户最新要求恢复子agent并行开发、root串行集成，并每轮以表格/百分比报告实际进展。当前长期阶段工程粗估80/55/40/45/40/0/0，七阶段等权约37%；估算不是验收通过率，不能因局部测试通过就把整个阶段记为完成。
+手机证据保存在同前缀 `attempt3-phone/`。查看器真实像素、空/错误状态、旋转后搜索框及分页重试通过。唯一失败是账号切换测试81行找不到account-button；与失败log同pid43841的解码AX `decoded/0363.bin` 8–18行显示原生搜索仍激活、query=late、真实关闭按钮为大写Close，alpha/started late仍可见，账号按钮不在树中。当前helper只识别Cancel和小写close；最小补齐Close分支由独立agent处理，不改fixture直调或删除账号/late断言。修复效果须下一轮CI，不把根因定位当新测试通过。
+
+用户最新要求恢复子agent并行开发、root串行集成，并每轮以表格/百分比报告实际进展。当前长期阶段工程粗估90/55/40/45/40/0/0，七阶段等权约39%；估算不是验收通过率，不能因局部测试通过就把整个阶段记为完成。当前本地优先候选按实现/静态/运行/整体验收四关口计75%，最后关口尚未通过。

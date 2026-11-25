@@ -1,3 +1,10 @@
+## 2026-11-25：核对手机UI四项通过并定位剩余原生关闭标签
+
+- 来源：codex/docs-search-ui-four-pass，父dev016cbb1f3；官方基线v3.4.2未变，无上游同步。下载产物14984001429，root实际核对log：5测4过1失败、118.661秒；唯一testAccountSwitchRejectsLateResponse在81行找不到account-button，Viewer像素、空错误、旋转keyboard和分页均通过。
+- 同一失败pid43841的原AX0363行8–18显示query=late、原生按钮label为Close、账号alpha/started late；现helper只检查Cancel/close。独立agent补精确Close分支，保留全部断言/旧兼容分支，不直接调用fixture、不放宽等待；修复尚未新CI。当前平板测试仍执行，整链不宣称通过。
+- 备份真实Coordinator排队中取消/换号两个回归5408273另已整合下一独立分支59cd836，根只读核perform真实取消/退役顺序；格式/diff通过、Swift运行未验。更新交接/矩阵/候选/证据，阶段估算90/55/40/45/40/0/0，等权约39%；当前核心候选四关口75%，非真机通过率。
+- 本次仅文档，diff通过；无服务端/API/SDK/数据库/CI配置/生产或gitlink变更，子dev/父gitlink仍a521360。不推父仓库私人历史；撤销本记录/文档不改源码、媒体或恢复资料。
+
 ## 2026-11-25：核验真实native Live对象及本地路由运行通过
 
 - 来源：codex/docs-native-live-runtime-evidence，父dev49a3e993f；官方基线仍v3.4.2，无上游同步。本次父仓库仅文档，记录PR8源51e5d10的CI45437064970第3次：编译/API93项通过后，App982项/126suite实际通过（原SwiftTesting汇总108.826秒），手机UI进行、平板待验。
