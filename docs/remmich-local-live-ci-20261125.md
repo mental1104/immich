@@ -1,5 +1,9 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
+**15:12最新终态与执行决定**：源29d5bf78e98106e90ef7a801724a977960be61c3、run45556521240于06:43:07 UTC completed/failure。实际步骤Build app/test bundles、API package、App logic、iPad UI均success；iPhone UI失败。手机原5项全过；新保存面板3项1过2失败，总8项6过2失败。失败日志精确为SavedSearchPanelAcceptanceUITests:325的409错误标签exists等待超10秒，以及:339的replace确认消失等待超10秒。尚未下载本轮xcresult/AX定位根因，不称产品/夹具已归因或偶发抖动。按用户决定留最终统一验收处理，不重跑/不新增专项CI。
+
+核心bda834f的45551432185已05:40:58 UTC终态success，编译/API/App/phone/tablet步骤通过；该旧头不能覆盖29d新增面板失败或新总候选。root新总候选e6d521a已合前五项主体及最后完整角色入口，全454 Swift lint过、1既有skip，新Swift尚未编译/执行。用户要求17:00前前五项开发100%、全部项目末尾统一验收；当前100/85/100/100/100/0/0、总体约69%，备份三路开发继续，父pina521不提前推广。详[当前开发收口](remmich-first-five-development.md)。以下段落均为各自旧时间/旧SHA快照。
+
 **下一独立修复链**：bda834feae5d3dc5fde748a0a84a173b65fda62f已正常合入174e623/fef1608并推PR9，唯一新CI45551432185/job138993272882核实时IN_PROGRESS。修复仅UITest精确单次查询与Tests多轨供给/诊断/5声明场景，应用、SDK、workflows、scripts和project与73逐字相同，原32断言及10秒/30秒上限保留；root全树373文件格式/1skip及diff/双方记录保持检查过。新Swift/真实writer/UI尚未验证，旧73/fed收据不代表本头；事件监听17294已实际Listening，两个后续草稿仍SKIPPED，父pina521保持。
 
 **73修复链实际终态（2026-11-25）**：CI45544821063于04:57:30 UTC completed/failure，事件监听也收到failure并退出。编译成功；API产物14991522627原log1083确认93项/23suite、1.347秒；iPad产物14992488477原log451/469确认5项0失败、210.833秒及TEST EXECUTE SUCCEEDED。手机产物14992536931已实际正常启动，五项四过，唯一分页在原log413/测试123等待Loaded2超10秒；原诊断AX实际上已Loaded2，首次远程快照7.393秒后第二次label读取耗尽预算。174e623窄修helper以单查询精确匹配，保留10秒/5测/原32断言，Swift/UI未运行。
