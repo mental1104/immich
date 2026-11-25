@@ -1,5 +1,11 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
+**当前交付门禁（2026-11-25 12:10）**：PR9首轮888e944/CI45538155086终态failure。方案发现、编译、API93项/23suite、应用测试步骤、iPad5/5均成功；手机产物14990080198的原日志只有boot、bootstatus和180秒准备超时三行，未执行任何手机UI，不能称搜索断言失败。compiled-only内外收据相同，source=888e944、checkout=37a77e9d482c32c98339510f900a05069a9ad9fa、run=45538155086；合并树与源码树均10ca98297271623c2d11d143f6d55337ef8744f9。
+
+独立修复73dda3df890057a754d7a0f6dfece379c48213a2直接基于888，已正常快进并推现有PR9；新[CI45544821063](https://github.com/mental1104/Remmich/actions/runs/45544821063)/job138971785040核实时运行。只扩原CI tablet一次恢复到本轮命名CI phone；首次脚本超时才允许同UDID shutdown/boot/status一次，原生124、其他错误、显式UDID/普通Mac、第二次准备失败与实际UI失败保持原退出码，不重试UI。37个实际CLI桩、Bash语法、diff与受保护文件审计通过，实际macOS恢复效果待验。原5测32断言、业务Swift、workflow/runner、180秒默认与测试执行块不变，418新增保存UI未混入。已启动事件监听，不持续轮询；父gitlink仍a521。
+
+12:15后续独立代码：前台自动备份6b3885b/20声明场景、共享相簿8786762/41场景、相簿响应兼容df816a5/16场景及目录兼容b835a74/24场景均已提交；NAS静态检查通过，Swift均未执行，不复用本记录旧收据。长期工程估算95/65/40/55/40/0/0、暂等权42.1%（约42%），核心75%；不是用户验收率。以下为原有证据及历史状态。
+
 **Scheme修复最新验证（2026-11-25 11:11）**：独立头888e944ef4304ec1f5187139663749ffd8e8ab84已推就绪[PR9](https://github.com/mental1104/Remmich/pull/9)，唯一新[CI45538155086](https://github.com/mental1104/Remmich/actions/runs/45538155086)已实际in_progress。新增共享App+RemmichTests scheme与原Build前实际Xcode双scheme发现检查，保留原UI/项目/Tests/签名/触发器/runner/草稿门禁；XML/目标关系、YAML/Bash及7个守卫脚本桩场景已过，但真实Xcode发现/构建及合后收据仍待新链。旧c902的Tests45536604415只在“Require a successful build”门禁失败，未执行App测试。父gitlink仍a521360，不将原PR成功当本修复通过。
 
 **当前状态（2026-11-25 11:09）**：PR8源 `fedba7ae83d8f0519229c7ef994c732bade21954` 的CI45530789116/job138925269150已终态success，手机/平板均5/5，全部产物和源码保留检查通过。已正常合客户端dev为c902a8f08867d0d5d3f00b4b2f971c68cfbd873a，树与fed均37c38cc833ee6ae8075a1a764da14b2fe73c2a83。合后Build45536384915/job138943891650却在构建前失败：原log220行Xcode明确找不到共享Remmich scheme，exit65；PR使用RemmichSearchUI，因此它的通过不证明dev旧scheme存在。独立共享App scheme修复及实际Xcode发现检查已写，尚待自己的CI。父gitlink/本地子dev工作区仍a521360，不提前推广，不回退或混入备份新代码。
