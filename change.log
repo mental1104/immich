@@ -1,3 +1,11 @@
+## 2026-11-25：核对手机五项全过与日期刷新完整独立切片
+
+- 来源：codex/docs-phone-pass-date-refresh-ready，父dev1c6b4d89f；官方v3.4.2基线未变，无上游同步。PR8源fedba7a/CI45530789116/job138925269150手机UI步骤成功，平板仍执行，整条CI/合入后验证未完成，子dev/父gitlink仍a521360。
+- 实际下载手机产物14986785123（1616583字节），原log113/182/255/352/418行五测均过，420行5测0失败/161.017秒，438行TEST EXECUTE SUCCEEDED；账号切换51.061秒过。设备实际iPhone17e/iOS27.2模拟器，不冒称iPhone15Pro真机。原log/xcresult/device保存在持久fedba7a-phone目录。
+- 日期独立分支最终1517113+c20e300（基于metadata45db）已交：最多3次fresh投影→原repo代际前台读取→accepted旧桶/服务器新桶完整刷新→原SQLite接受与Bootstrap；活动run保留后续一轮，失败需元数据页重新fresh重试。跨forced月非目标重复在beginGeneration前拒绝，保留原整代。根独立复核生产mapper使用fileCreatedAt与完整接线、14文件格式/diff；0858e42与c20只差3文件10行中文注释，新增3文件lint过。104声明场景（原38+日期66）仍未运行Swift，未混本轮CI。
+- RAW+JPEG模型775c6fc独立，首轮根审的完成态双摘要不变量已交修，导出/worker继续；阶段5另独立盘点Fork浏览契约。根据手机全过与日期消费者实现，长期工程估算95/55/40/50/40/0/0、暂等权40%，核心四关口仍75%，不把独立切片50%当整阶段完成。
+- 本次父仓库仅文档，diff检查通过；无API/SDK/数据库/workflow/官方mobile/gitlink/生产或私人媒体变动，不推父仓库私人历史。回退本记录/文档不改原片、日期或恢复资料。
+
 ## 2026-11-25：确认新候选应用982项及真实native路由运行
 
 - 来源：codex/docs-fedba7a-runtime-evidence，父dev46fcb1920；官方基线v3.4.2未变，无上游同步。PR8源fedba7a的CI45530789116/job138925269150已通过新应用982项/126suite，手机UI进行、平板待验，不能称完整CI成功。
