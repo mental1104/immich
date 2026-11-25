@@ -1,6 +1,8 @@
 # 给 NAS 主导维护的工作交接提示词
 
-**当前候选（2026-11-25 10:40）**：PR8的fedba7ae83d8f0519229c7ef994c732bade21954已在CI45530789116/job138925269150通过联合编译、API93项/23suite、应用982项/126suite和手机UI5/5；手机原log/xcresult已下载核实，平板UI进行、完整CI未终态。备份59cd836、堆叠d5c03f和完整日期刷新1517113+c20e300仍独立；日期根已审真实前台读→旧/新月→原子accept/Bootstrap链，完整14个Swift格式及diff通过，104个声明场景未运行。RAW+JPEG模型775c6fc已交，导出/worker续做；阶段5另从d5续独立Fork浏览适配，不混旧祖先。根据手机全过及日期消费者接线，长期工程估算95/55/40/50/40/0/0、暂等权40%，当前核心75%；子dev/父gitlinka521不变，无生产操作。详[当前证据及测试清理待查](remmich-local-live-ci-20261125.md)。
+**最新修复（2026-11-25 11:11）**：PR8已完整success并合c902；合后缺共享Remmich scheme的独立修复888e944已推就绪[PR9](https://github.com/mental1104/Remmich/pull/9)，唯一[CI45538155086](https://github.com/mental1104/Remmich/actions/runs/45538155086)已实际运行。只增加共享App方案与实际Xcode双方案发现门禁，现有触发器/runner/测试/产物约定保留，静态检查及7个脚本分支过，真实Xcode/合后验证待验。父gitlinka521保持。下一备份候选59e、日期c20、Scene2dc均不混入，长期95/60/40/50/40/0/0、约41%，核心75%。以下11:09“修复已写”是上一状态。
+
+**当前状态（2026-11-25 11:09）**：PR8源fedba7a的CI45530789116完整success：编译/API93/App982/phone5/5/tablet5/5及产物/源码检查全部过，原日志已下载。已正常合远端客户端devc902a8f，树与fed相同；合后Build45536384915因Xcode找不到共享Remmich scheme而失败，独立App scheme+发现检查已写待验，父gitlink及本地子dev工作区仍a521360。下一备份候选59e9102从c902正常合排除/恢复/精确400及775c6fc+00a2b2f，只有文档冲突且保留双方全行，380文件格式过；真实合成DNG/JPEG18次HTTP及四次原片下载通过，但Swift新场景未执行。日期c20e300/104场景和Scene2dc5ca4/79场景均独立未运行，不混当前修复；官方stackd5仍保留。长期工程估算95/60/40/50/40/0/0、暂等权约41%，核心75%；无生产变动。详[核心证据](remmich-local-live-ci-20261125.md)与[双原图HTTP](remmich-raw-jpeg-http-acceptance.md)。
 
 **最新手机证据（2026-11-25）**：51e5d10手机UI为4/5通过，只有账号切换81行找不到account-button。root已复核原log及同pid43841的AX0363：真实搜索关闭按钮为Close，现helper只识别Cancel/close，导致搜索仍激活；最小补分支正在独立处理，不删断言、不改Media/fixture。平板仍执行，编译/API93/App982及真实native正例已过。备份真实排队中cancel/换号回归另已源码整合59cd836、仅格式/diff通过，不能称运行通过。长期阶段90/55/40/45/40/0/0，等权约39%；核心候选四关口75%。[原始证据与边界](remmich-local-live-ci-20261125.md)；以下旧手机进行/37%为历史。
 

@@ -1,6 +1,8 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
-**当前修复候选（2026-11-25 10:40核对）**为 `fedba7ae83d8f0519229c7ef994c732bade21954`，已推PR8。CI45530789116/job138925269150已通过格式、离线契约、应用与测试包联合编译、API93项/23suite、应用982项/126suite及手机UI5/5；平板UI进行，整条CI尚无终态。它仅在下述51e5基线上补手机原生Close识别、平板真实退出搜索入口、测试优先点击search-dismiss以及本机Live说明；5个UI场景/32断言和全部超时保留。下面51e5的运行结果不能批准新UI。
+**Scheme修复最新验证（2026-11-25 11:11）**：独立头888e944ef4304ec1f5187139663749ffd8e8ab84已推就绪[PR9](https://github.com/mental1104/Remmich/pull/9)，唯一新[CI45538155086](https://github.com/mental1104/Remmich/actions/runs/45538155086)已实际in_progress。新增共享App+RemmichTests scheme与原Build前实际Xcode双scheme发现检查，保留原UI/项目/Tests/签名/触发器/runner/草稿门禁；XML/目标关系、YAML/Bash及7个守卫脚本桩场景已过，但真实Xcode发现/构建及合后收据仍待新链。旧c902的Tests45536604415只在“Require a successful build”门禁失败，未执行App测试。父gitlink仍a521360，不将原PR成功当本修复通过。
+
+**当前状态（2026-11-25 11:09）**：PR8源 `fedba7ae83d8f0519229c7ef994c732bade21954` 的CI45530789116/job138925269150已终态success，手机/平板均5/5，全部产物和源码保留检查通过。已正常合客户端dev为c902a8f08867d0d5d3f00b4b2f971c68cfbd873a，树与fed均37c38cc833ee6ae8075a1a764da14b2fe73c2a83。合后Build45536384915/job138943891650却在构建前失败：原log220行Xcode明确找不到共享Remmich scheme，exit65；PR使用RemmichSearchUI，因此它的通过不证明dev旧scheme存在。独立共享App scheme修复及实际Xcode发现检查已写，尚待自己的CI。父gitlink/本地子dev工作区仍a521360，不提前推广，不回退或混入备份新代码。
 
 本轮已实际下载并核对新源码自己的产物，保存于 `/volume2/codex-home/mental1104/tmp/remmich-pr8-fedba7a-{compiled,api}/`：
 
@@ -17,7 +19,10 @@
 | 手机产物 | 14986785123，remmich-pr-search-phone-evidence，1616583字节；本机同前缀fedba7a-phone保存原log、device与xcresult |
 | 手机UI运行 | 原log113/182/255/352/418行五项均通过；420行5测0失败、161.017秒，438行TEST EXECUTE SUCCEEDED。账号切换/迟到响应51.061秒通过，Viewer、空错误、旋转键盘和分页均保留 |
 | 手机设备边界 | 实际iPhone17e模拟器/iOS27.2，非用户iPhone15Pro真机；原设备JSON中Shutdown是记录选择时状态，不能据此推断测试没有执行 |
-| 尚未批准 | 平板UI及完整CI尚无通过结论；未更新子dev/父gitlink，不发布或部署 |
+| 平板产物 | 14986377701，remmich-pr-search-tablet-evidence，1926971字节；同前缀fedba7a-tablet保存原log/device/xcresult |
+| 平板运行 | 原log127/203/282/387/458行五测均过；460行5测0失败/243.378秒、478行为TEST EXECUTE SUCCEEDED；账号切换78.861秒通过 |
+| PR终态 | CI45530789116于02:54:43 UTC终态success；截图导出、原源码不变和最终产物全部通过 |
+| 合入与剩余 | 已合远端devc902a8f且树与受测fed相同；合后Build缺共享Remmich scheme，独立修复待验，父gitlink仍a521360 |
 
 应用原日志另有临时SQLite文件在仍被持有时删除的诊断，本轮匹配578条，上一51e5匹配594条；例如本轮2549–2567行指向合成LiveRouting测试的临时cache/catalog库。该现象未在本次UI修复引入，记录为测试清理生命周期待查，不将982项断言通过描述为日志无诊断，也不据此推断生产数据库状态。不得通过过滤日志或放宽断言掩盖它。
 
@@ -50,4 +55,4 @@
 
 平板原始日志/xcresult保存在同前缀 `attempt3-tablet/`。实际设备是iPad Pro11(M5)模拟器，手机是iPhone17e模拟器，均iOS27.2，不能写成用户目标真机通过。平板准备正常进入测试，无180秒超时、未触发一次恢复分支；本轮不证明实际超时恢复。它也只在账号切换81行失败，但同pid53558的47行原AX没有Close/Cancel/close和账号按钮，仅全宽SearchField/clear与空Toolbar，不能套用手机标签原因。新SearchView用公开isPresented绑定与固定iPad内容头提供真实退出按钮，动作只关闭搜索展示，不清query/切号/释放late；phone仍使用原生控制。旧CI45437064970已明确终态failure，才推下一候选；不取消或并行重开验证链。
 
-用户最新要求恢复子agent并行开发、root串行集成，并每轮以表格/百分比报告实际进展。手机5/5和独立日期完整消费者接线/静态审查后，当前长期阶段工程粗估95/55/40/50/40/0/0，七阶段暂等权40%；不是验收通过率。日期分支1517113+c20e300包含104个声明场景，Swift运行与集成均未验，不借本轮收据。当前本地优先候选按实现/静态/运行/整体验收四关口仍75%，平板/完整CI及合入后的验证未完成。
+用户要求子agent并行开发、root串行集成，每轮表格/百分比报告实际进展。当前长期工程估算95/60/40/50/40/0/0，七阶段暂等权约41%，不是验收率。备份下一独立候选59e9102已整合相簿排除/恢复/精确400与RAW+JPEG，380文件格式过，真实DNG/JPEG18个HTTP交流通过，但新Swift场景未运行。日期c20e300有104声明场景，场景叠栈2dc5ca4有79声明场景，均未Swift运行，不借核心收据。核心四关口仍75%，最后关口等待修复后的合后Build→Tests；真机边界继续单独记录。

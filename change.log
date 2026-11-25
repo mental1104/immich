@@ -1,3 +1,12 @@
+## 2026-11-25：合入完整PR验证的客户端核心并定位合后scheme缺失
+
+- 最新收尾：独立修复888e944已推就绪子PR9，唯一CI45538155086已实际运行。仅共享Remmich App+逻辑测试scheme和原Build前实际Xcode双scheme发现检查，原UI/项目/Tests/签名/触发器/runner/草稿门禁保留。XML/目标/host、YAML/Bash、原workflow保留审计与7个脚本桩分支通过；真实Xcode/修复后Build→Tests仍待新链。旧Tests45536604415只在成功Build门禁失败，未执行逻辑测试。两个相关PR8/9均已附当前任务。
+- 来源：codex/docs-core-merged-backup-http，父dev1511d3c45；官方v3.4.2未变，无上游同步。子PR8源fedba7a的CI45530789116/job138925269150完整success，API93/App982与phone5/5/tablet5/5、截图/源码/全部产物过。下载平板14986377701，原log460行5测0失败/243.378秒、478行为TEST EXECUTE SUCCEEDED。
+- 已正常merge远端客户端devc902a8f，父为a521/fed，树与受测头均37c38cc833ee6ae8075a1a764da14b2fe73c2a83。合后Build45536384915/job138943891650却在原log220行报Xcode找不到Remmich scheme、exit65；PR使用SearchUI，故旧PR收据不能证明dev方案存在。独立共享App scheme及实际Xcode发现检查已写待自己的CI，不混备份。父gitlink及本地子dev工作区仍a521360。
+- 下一独立备份候选59e9102从c902正常合排除/草稿恢复/精确400与RAW+JPEG775c6fc+00a2b2f；仅两份文档冲突且双方全部原行保留，代码与已审切片相同，380文件格式/diff通过。真实合成CFA DNG/JPEG18个HTTP交流、四次原片逐字节/SHA256及既有motion保留通过，独立项目/网络/6凭据已回收，详docs/remmich-raw-jpeg-http-acceptance.md。固定731镜像的OCI标签不是App Git收据，未冒称当前dev构建或Swift/Photos/SQLite通过。
+- 日期c20/104场景、Scene2dc/79场景及官方stackd5仍独立未Swift执行；Scene服务类另真实10/10，仅manifest/mock边界。长期工程估算95/60/40/50/40/0/0、暂等权约41%，核心四关口仍75%；不把已合子dev等同父pin可推广。
+- 本次父仓库仅文档，diff检查通过；无服务端/API/SDK/数据库/官方mobile/生产或父gitlink变动，不推父仓库私人历史。回退本记录/文档不改原片、日期、关联或恢复资料。
+
 ## 2026-11-25：核对手机五项全过与日期刷新完整独立切片
 
 - 来源：codex/docs-phone-pass-date-refresh-ready，父dev1c6b4d89f；官方v3.4.2基线未变，无上游同步。PR8源fedba7a/CI45530789116/job138925269150手机UI步骤成功，平板仍执行，整条CI/合入后验证未完成，子dev/父gitlink仍a521360。
