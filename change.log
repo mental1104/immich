@@ -1,3 +1,10 @@
+## 2026-11-25：AI先读取已入库结果，暂缓原生提问与写入
+
+- 来源：codex/test-ai-results-readonly-contract，从父dev769e42317隔离；官方v3.4.2不变，无上游同步。遵用户最新决定，阶段6先只读项目/版本/建议报告/已有评估及分析输入/标注/成品对照，所有提问/模型生成/上传/重试/commit/评审写入后置，不记为完成。完整长期目标保持；前五项100%、阶段6/7仍0%、总体71.4%，统一验收未完成。
+- 原客户端聊天草稿d6c072d与UI草稿283232c已本地独立保存、未推送且不进候选；新只读两路从0d5独立开发，不继承草稿。更新handoff、能力矩阵、统一验收及docs/remmich-ai-readonly-scope.md，明确GET不启动模型，analysisEnabled=false可读已有报告，files/original是最长2400px的分析输入而非图库原片，完整聊天正文与结构化评审纯读合同的缺口不由POST恢复/未合分支补造。
+- 新server/src/controllers/photo-edit-advice.readonly.spec.ts实际真实Nest GET→真实PhotoEditAdviceService→每例独立合成已存报告/文件，数据库/认证与模型为替身。Node24.22.1/Vitest5.0.5原配置定向12项全过（16:28:25，4.02s）；完整server tsc、定向严格ESLint/0warnings、Prettier通过。首轮两处require-await风格错误已修；同行发现的JPEG同字节覆盖缺口及实际media.importPhotoEdit/stacks.appendPhotoEdit禁调用断言已补并重查。每例禁止模型/版本写入/原生入库叠放且finally清临时文件。不是PG/模型/原生/生产验收。
+- 仅新增测试与记录；未改服务端产品API/数据库/官方mobile/SDK/锁文件，未新CI或生产操作，不推父库、不改父gitlink，未合新Swift候选。回退此测试/文档提交不会改变已有AI报告、版本或图库数据。
+
 ## 2026-11-25：冻结前五项开发完整候选并保留统一验收失败
 
 - 来源：codex/docs-remmich-first-five-complete，从父dev b007d14d5隔离；官方v3.4.2不变，无上游同步。本轮仅回填六份父记录，开发100/100/100/100/100/0/0、前五项100%、七阶段暂等权71.4%；阶段6原生client/UI独立启动但未计完成，阶段7范围不缩减，验收仍统一后置。
