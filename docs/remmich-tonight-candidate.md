@@ -1,5 +1,7 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**最新实证（2026-11-25 09:37）**：51e5d10的应用/联合测试包已在CI45437064970第3次编译成功；产物14982133988的内外收据、合并测试树和源码树一致，API产物14983021652记录93项/23suite通过。应用/原生重建和UI仍在后续验证，不能称完整CI或真机验收通过。详[本轮编译证据](remmich-local-live-ci-20261125.md)；以下旧“排队/编译中”是历史，用户最新已恢复并行开发、root串行集成。
+
 **最新验证（2026-11-25 09:26）**：PR8仍为51e5d1099a60f90f3111e1d69d975b33fdecb24a。CI45437064970第3次job138907981130正在联合编译；格式、离线契约和模拟器选择已实际通过，API/App/双设备UI尚未执行。前两次job138597646576和138612513833均无步骤，check注释为“The job was not acquired by Runner of type hosted even after multiple attempts”；它们不能证明源码编译成功或失败。现已按用户要求串行，仅跟进当前候选；后续独立补丁不混入本轮，dev/父gitlink仍a521，未签名安装或部署。下方00:27的queued是历史。
 
 **当前候选（2026-11-25 00:27核对）**：PR8已推`51e5d1099a60f90f3111e1d69d975b33fdecb24a`，唯一[CI45437064970](https://github.com/mental1104/Remmich/actions/runs/45437064970)已创建、核实时queued。已接实际Live Photo原生动态配对/字节证明/完整源校验/最终pair回读/查看器与音频，并包含搜索手机宿主修复、同一CI平板首次准备超时的一次有界恢复。新增真实JPEG/MOV公开PhotoKit重建和三条非nil路由测试，工厂失败不skip或伪造成功。NAS375个Swift格式、shell语法/diff及27个真实脚本桩场景通过；新编译、API/App、phone/tablet结果待此链，不复用旧收据。官方API/SDK/生产无变更，子dev/父gitlink仍a521；Mac端仍可固定a713先编译。
