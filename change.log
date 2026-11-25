@@ -1,9 +1,21 @@
+## 2026-11-25：将受测评分拒绝态补丁合入本地dev
+
+- 正常合并codex/integrate-rejected-rating-extraction的7d9b3422a，保留当前父dev597f98ca7的客户端证据与全部历史日志。两个服务端文件与受测7d9逐字节一致，本轮242测试/完整类型检查证据可绑定此源码；合并只另处理追加日志的冲突，diff检查通过。
+- 精确保留元数据重提取的合法rating=-1，不改变API/DTO、权限、迁移、官方客户端或评分清除语义；官方基线仍v3.4.2，无上游同步。生产文件完整lint仍有已记录的基线注释错误，不宣称完整lint通过。新HTTP、真实XMP/DB及客户端验收未执行。
+- 本地代码合入不部署、不推父仓库既有历史，不批量重提取或修复私人照片；子dev/父gitlink仍a521360。回退普通撤销此合并/补丁，保留历史与恢复资料。
+
 ## 2026-11-25：取得native Live候选编译及API收据并恢复并行开发
 
 - 来源：codex/docs-local-live-compiled-evidence，父dev120c93a6a；官方基线仍v3.4.2，无上游同步。用户已明确恢复子agent并行开发、root串行集成，每轮表格/百分比报告实际进展；保留旧串行记录为历史。
 - PR8固定51e5d1099a60f90f3111e1d69d975b33fdecb24a，CI45437064970第3次job138907981130实际联合编译成功。下载产物14982133988，内外compiled-only收据source/checkout/run一致；GitHub合并49fb8be的父为a521/51e5，树c4dc99d与本地51e5相同，归档含真实模拟器App及xctestrun。另下载API产物14983021652，原日志93项/23suite通过。应用/PhotoKit重建及UI尚待运行，不代表签名iPhone包或完整验收。
 - 新增docs/remmich-local-live-ci-20261125.md保存准确SHA/产物/持久证据目录与未验边界；更新交接/能力矩阵/候选/分工。长期阶段粗估80/45/40/40/35/0/0，暂等权约35%，不是验收通过率。备份/评分/堆叠分别在独立分支续做，不纳本轮CI；settings文案9087462仍本地。
 - 仅父文档，无服务端/API/SDK/数据库/CI配置/生产或gitlink变更；子dev/父gitlink仍a521360。实际文档diff检查通过；回退记录/文档不改媒体和恢复资料。父仓库不推既有私人历史。
+## 2026-11-25：在当前父dev独立集成评分拒绝态修复并复验
+
+- 来源：codex/integrate-rejected-rating-extraction，从父dev120c93a6a创建，仅择入604418015；两个服务端文件与原补丁逐字节一致。change.log唯一冲突保留双方全部记录；官方v3.4.2基线不变，无上游同步。只保留官方明确-1=rejected提取语义，不扩大评分范围或改GPS/时区；API/DTO/鉴权/迁移/官方mobile/SDK/Swift/CI均未变。
+- 本轮实际：同三文件242项全部通过（15.28秒），完整server tsc exit0/无诊断，两份TS Prettier及整个spec ESLint exit0。生产ESLint仍为基线第260行既有单条错误，真实基线与集成文件的完整messages相同；初次lintText比较工具RangeError单独保留，不算通过或产品回归。
+- 本轮脱敏证据保存在/volume2/codex-home/mental1104/tmp/remmich-rating-integration-20261125.dIChRv，详见docs/remmich-rejected-rating-extraction-fix.md；原实现/tmp日志已清理，旧c15 HTTP423断言396通过27失败保留，未将源码单测当成新HTTP/XMP/DB或客户端通过。
+- 未合父dev、推送、构建镜像、启动CI或部署生产；依赖锁文件一致，临时链接/只读lint基线工作树收尾移除。回退撤销本次提交，无迁移，不自动恢复历史评分或触发图库重扫。
 
 ## 2026-11-25：切换串行迭代并恢复本地Live候选验证
 
@@ -16,6 +28,13 @@
 - 来源：codex/docs-remmich-parallel-current，父dev17768283f；官方基线仍v3.4.2，无上游同步。更新docs/remmich-parallel-maintenance.md顶部当前表，把旧角色/运行状态明确归为历史，保留原分支与完整阶段1–7目标。
 - root已推子51e5d10并等待唯一CI45437064970；三条独立支线分别处理相簿排除账号/权限、官方-1评分重提取，以及精确400不可访问匹配候选。支线尚未纳PR8或验证，不计作用户已获得功能；iPad专项后放，既有基础回归保留。
 - 仅文档，diff检查通过；无服务端/API/SDK/CI配置/生产改动，子dev/父gitlinka521360不变。Mac提示词固定a713；不推父仓库已有私人历史。回退本记录/表即可，源码和媒体不受影响。
+
+## 2026-11-25：保留官方评分拒绝态的元数据重提取语义
+
+- 来源：独立 `codex/fix-rejected-rating-extraction`，从父本地dev `17768283f` 创建；既有官方v3.4.2基线不变，本次没有上游同步。核对官方 `5c3837380` 恢复-1=rejected/null=unrated的DTO/Web/E2E历史后，确认当前 `MetadataService` 仍因1–5提取范围把-1变null；不是把正确的null清除合同改成-1。
+- 生产仅精确保留数值Rating=-1，其余仍用原1–5 validator；不把范围扩为[-1,5]，防止小数被Math.round新写成0/1。新增11个service回归覆盖-1、非法小数/非有限/缺失，以及实际writeTags参数驱动的-1/null任务往返；mock仓库不是XMP/HTTP/DB验收。官方Null Island保护、日期/时区、API/鉴权/DTO/状态码、迁移、官方mobile/SDK及CI均不变。
+- 实跑：修复前选中15项2失败/13通过；修复后三文件242项通过，完整server tsc exit0，两个TS文件Prettier及spec ESLint通过。生产文件第260行既有文档星号lint错误仍在，固定基线与当前同路径lint诊断相同，未关闭规则或改无关注释。复用冻结私有依赖/Node24.22.1，只有本任务缓存，未接DB/生产或启动新服务。
+- 详见docs/remmich-rejected-rating-extraction-fix.md；保留旧c15 HTTP423断言396通过27失败原始观察，不声称新源码HTTP或客户端验收通过。未构建/推送/合dev/部署。回退撤销本提交即可，无迁移；不会自动恢复历史已变null的数据，不在生产批量重扫。
 
 ## 2026-11-25：整合本地Live Photo动态并启动唯一候选CI
 
