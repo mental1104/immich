@@ -1,3 +1,10 @@
+## 2026-11-25：整合两设备搜索退出修复并推送唯一新候选
+
+- 来源：codex/docs-search-dismissal-candidate，父dev7d5db7b6a；官方基线仍v3.4.2，无上游同步。子PR8从51e5正常快进并推fedba7ae83d8f0519229c7ef994c732bade21954；旧45437064970/job138907981130已核终态failure且无其他运行链后才推，新CI45530789116/job138925269150已通过格式/离线契约、正在编译。
+- 实际下载平板产物14983818510，原log5测4过1失败/137.684秒，准备正常且未触发恢复，与手机同在81行缺account但根因不同。phone原AX有Close而helper只查Cancel/close；tablet同pid53558原AX完全没有退出按钮。整合eddb/a5修复：识别phoneClose，iPad真实SearchView固定退出入口绑定原生isPresented，测试优先真实search-dismiss；不调fixture/改query/释放late，不删断言或加超时。另更正Live设置旧说明。
+- NAS工作流范围SwiftFormat373文件/diff通过，独立比较保留5个UI场景及32个XCTAssert；新源码运行待新CI，旧编译/API93/App982/native正例不能当新UI通过。备份真实排队回归已另纳59cd836，metadata45db8a与stackd5c03f仍独立，未混入此头；阶段工程估算仍约39%，核心验收75%。
+- 本次父仓库仅文档；本次子修复无API/SDK/数据库/workflow/runner/官方mobile变动，无生产部署或私人媒体操作，子dev/父gitlink仍a521360。子新候选已推，父仓库既有私人历史未推；回退文档不改代码，回退UI补丁不删除媒体、关联或恢复资料。
+
 ## 2026-11-25：核对手机UI四项通过并定位剩余原生关闭标签
 
 - 来源：codex/docs-search-ui-four-pass，父dev016cbb1f3；官方基线v3.4.2未变，无上游同步。下载产物14984001429，root实际核对log：5测4过1失败、118.661秒；唯一testAccountSwitchRejectsLateResponse在81行找不到account-button，Viewer像素、空错误、旋转keyboard和分页均通过。

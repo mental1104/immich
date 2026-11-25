@@ -1,5 +1,7 @@
 # Remmich 2026-11-24 晚间验收候选
 
+**当前验证候选（2026-11-25 10:09）**：PR8头fedba7ae83d8f0519229c7ef994c732bade21954已推，新CI45530789116/job138925269150通过格式/离线契约、正在联合编译。phone识别真实Close；tablet采用真实可达的isPresented退出入口，测试优先按search-dismiss标识点击；本机Live说明与实际功能一致，未混入后续备份/metadata/stack切片。373文件格式/diff及保留5case/32断言核查通过，后续运行待验。上一51e5的45437064970已终态failure，编译/API93/App982过、phone/tablet各4/5；不能用旧收据批准新头。[完整证据](remmich-local-live-ci-20261125.md)。
+
 **本轮手机结论**：51e5d10五项手机UI四过一失败；Viewer像素、空/错误、旋转键盘、分页重试通过，剩账号按钮81行。真实AX显示当前关闭按钮为Close，helper未识别其大写形式；独立最小修复待新CI。平板执行中，整链仍不能记通过；编译/API93/App982与native正例证据不变，详[运行报告](remmich-local-live-ci-20261125.md)。
 
 **最新运行结果（2026-11-25 09:46）**：51e5d10编译/API93/App982项均通过；原应用日志明确包含真实PhotoKit对象工厂、非nil本地Live路由最终pair正反例与静态SHA1→Controller→持久恢复→Nuke正例。应用产物14982907069已下载到持久证据目录。手机UI仍执行、平板未开始，整链/真机未验；详[本轮证据](remmich-local-live-ci-20261125.md)，旧“应用运行待验”不再作为当前状态。
