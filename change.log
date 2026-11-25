@@ -1,3 +1,14 @@
+## 2026-11-25：完成共享成员真实HTTP并发布下一串行草稿候选
+
+- 来源：codex/docs-remmich-sharing-http-and-candidates，父dev8b0fd382；官方v3.4.2未变，无上游同步。本次父仓仅文档及证据，不推私人历史。
+- 真实独立client→server完成68 HTTP/340断言，角色/权限/退出/相簿保留及41份实际投影全过；响应无ownerId、首owner但auth可第三，源码main/dev相关排序/ACL片段一致。绑定固定7310097…ca223缓存镜像，OCI base-images修订不是应用dev收据。新DB/Valkey/media/internal网络隔离，最终0容器/网络/明文秘密、20凭据文件删，156证据秘密审计无发现；首轮curl23及正常UID修正原样记录。详docs/remmich-album-sharing-http-acceptance.md，不称Swift/当前dev镜像/公开链接通过。
+- 保存搜索f791已推草稿PR10，备份e451已推草稿PR11，真实Build均SKIPPED。备份正常合入排除/双原图/前台自动/安全尾队列与423冷启动持久停止，再合b835兼容；root确认原入口唯一Media.photoBackups、保护源码及脚本不变，386文件格式过，28/36/16+24新场景未Swift运行。未提前更新gitlink。
+- 公开链接612e0c3完整管理已独立交，56声明场景及7Swift静态过但未Swift/HTTP；人物24e9另补18 fresh场景未运行，原人物18+4在fed原log4040/4050确过。纠正B21/F06已有入口的陈旧“未接”表述。伙伴accepted索引/相簿映射/随机顺序在独立推进；随机WIP c63caf7禁止集成。
+- 核心73/CI45544821063已04:57:30 UTC终态failure，编译/API93/iPad5成功，App982中MOV测试factory超时1issue，phone4/5唯一等待误报，原AX已Loaded2。phone174最小单AX查询已交，App多轨供给窄修正在整合；保留原断言/上限，下一次只推一条CI。事件监听已收failure退出，非仍运行。
+- 后续已实际整合174/fef为bda834fe并正常推现有PR9，唯一新CI45551432185/job138993272882实际IN_PROGRESS。root逐hunk复核、373全树格式/1skip、diff与保护源逐字检查通过，原断言/时限保留；2函数5夹具声明场景未Swift运行。新事件监听已建立，不持续轮询；新头不借旧收据，PR10/11仍草稿。
+- 管理工程估算55→60，七阶段95/65/40/60/40/0/0，暂等权42.9%（约43%），本地优先75%。独立代码与HTTP不替代Swift、accepted索引或设备验证；父pin/本地子dev仍a521，远端子devc902。
+- 文档diff检查通过；无服务端/API/数据库/官方mobile/生产或父gitlink变动。回退文档不改成员/链接/原片/备份恢复事实；不通过代码回退冒充服务端成员或公开链接已撤销。
+
 ## 2026-11-25：修复手机准备超时并交付前台自动备份与共享独立切片
 
 - 来源：codex/docs-remmich-progress-20261125，父dev765337873；官方基线v3.4.2未变，无上游同步。父仓库本次仅更新交接、能力矩阵及CI证据，不推父仓库私人历史。

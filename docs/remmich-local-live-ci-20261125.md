@@ -1,5 +1,13 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
+**下一独立修复链**：bda834feae5d3dc5fde748a0a84a173b65fda62f已正常合入174e623/fef1608并推PR9，唯一新CI45551432185/job138993272882核实时IN_PROGRESS。修复仅UITest精确单次查询与Tests多轨供给/诊断/5声明场景，应用、SDK、workflows、scripts和project与73逐字相同，原32断言及10秒/30秒上限保留；root全树373文件格式/1skip及diff/双方记录保持检查过。新Swift/真实writer/UI尚未验证，旧73/fed收据不代表本头；事件监听17294已实际Listening，两个后续草稿仍SKIPPED，父pina521保持。
+
+**73修复链实际终态（2026-11-25）**：CI45544821063于04:57:30 UTC completed/failure，事件监听也收到failure并退出。编译成功；API产物14991522627原log1083确认93项/23suite、1.347秒；iPad产物14992488477原log451/469确认5项0失败、210.833秒及TEST EXECUTE SUCCEEDED。手机产物14992536931已实际正常启动，五项四过，唯一分页在原log413/测试123等待Loaded2超10秒；原诊断AX实际上已Loaded2，首次远程快照7.393秒后第二次label读取耗尽预算。174e623窄修helper以单查询精确匹配，保留10秒/5测/原32断言，Swift/UI未运行。
+
+App产物14991986413在独立目录remmich-pr9-app-73dda3d-45544821063.as2Tke保留，原log1972/1973为genuineNativeObjectRequiresStableFinalPair生成MOV的Writer readiness timeout，30.774秒；7065汇总982tests/126suite/1issue。xcresult参数化计数1489/1failed/0skip与SwiftTesting函数摘要口径不同。该错误在合成fixture供给阶段，不能称产品配对断言失败；同run后续实际工厂正例1.750秒通过，Fig诊断在成功路径也存在，不能定为codec根因。App多轨供给修复正在独立收尾，不放宽30秒或删genuine对象断言；不把旧fed/888收据当下一修复验证。
+
+后续保存搜索f791/草稿PR10和备份e451/草稿PR11均已推且实际Build SKIPPED，未启动第二条macOS链。后者386文件格式过，包含冷读前手动停止持久false，28自动/恢复场景未Swift运行。共享成员真实HTTP68/340只证缓存镜像合同；公开链接612/56场景未Swift。阶段95/65/40/60/40/0/0，暂等权42.9%（约43%），核心75%，父pina521不推广。以下是独立历史证据。
+
 **当前交付门禁（2026-11-25 12:10）**：PR9首轮888e944/CI45538155086终态failure。方案发现、编译、API93项/23suite、应用测试步骤、iPad5/5均成功；手机产物14990080198的原日志只有boot、bootstatus和180秒准备超时三行，未执行任何手机UI，不能称搜索断言失败。compiled-only内外收据相同，source=888e944、checkout=37a77e9d482c32c98339510f900a05069a9ad9fa、run=45538155086；合并树与源码树均10ca98297271623c2d11d143f6d55337ef8744f9。
 
 独立修复73dda3df890057a754d7a0f6dfece379c48213a2直接基于888，已正常快进并推现有PR9；新[CI45544821063](https://github.com/mental1104/Remmich/actions/runs/45544821063)/job138971785040核实时运行。只扩原CI tablet一次恢复到本轮命名CI phone；首次脚本超时才允许同UDID shutdown/boot/status一次，原生124、其他错误、显式UDID/普通Mac、第二次准备失败与实际UI失败保持原退出码，不重试UI。37个实际CLI桩、Bash语法、diff与受保护文件审计通过，实际macOS恢复效果待验。原5测32断言、业务Swift、workflow/runner、180秒默认与测试执行块不变，418新增保存UI未混入。已启动事件监听，不持续轮询；父gitlink仍a521。
