@@ -1,14 +1,14 @@
 # 给 NAS 主导维护的工作交接提示词
 
-**最新核心候选**：phone174e623与App测试夹具fef1608已正常合为bda834feae5d3dc5fde748a0a84a173b65fda62f并推现有PR9；唯一新[CI45551432185](https://github.com/mental1104/Remmich/actions/runs/45551432185)/job138993272882实际IN_PROGRESS。root全树373文件格式通过、1既有skip，核应用/SDK/workflow/脚本/项目与73逐字相同，两份记录双方原行保留；原5UI/32断言及10秒/30秒上限保留，新2函数5个夹具场景待Swift。已另启动完成事件监听，暂不再轮询。下方73的failure为上一运行证据，不能代表bda结果；两个草稿仍SKIPPED，父pina521不动。
+**最新执行决定（2026-11-25）**：用户明确“搜索就可以当100%了，验收放到所有项目结尾统一搞”。搜索按开发完成100%记录；不再以专项验收阻断后续开发，不把该口径写成测试全部通过。已启动CI自然结束，不额外追加搜索验收轮次。完整范围和证据分离见[最终统一验收](remmich-unified-acceptance.md)。阶段2–5继续并行，iPad专项仍低优先。
 
-**本轮交付与验证（2026-11-25）**：保存面板集成f7917e6已推[草稿PR10](https://github.com/mental1104/Remmich/pull/10)，备份完整候选e45100a已推[草稿PR11](https://github.com/mental1104/Remmich/pull/11)；两者实际Build均SKIPPED，没有第二条macOS构建。备份候选正常合入选择/排除、RAW+JPEG、默认关闭前台自动、明确未尝试尾队列、冷读前停止持久关闭及相簿/目录兼容，386个Swift文件格式检查通过；新Swift28自动/恢复、36双原图、16+24相簿兼容等场景未运行。
+**搜索实际证据**：核心bda834f的[CI45551432185](https://github.com/mental1104/Remmich/actions/runs/45551432185)已05:40:58 UTC终态success，编译/API/App/iPhone/iPad步骤全过。最终保存面板候选29d5bf78e98106e90ef7a801724a977960be61c3已合入该修复并推[就绪PR10](https://github.com/mental1104/Remmich/pull/10)，唯一[CI45556521240](https://github.com/mental1104/Remmich/actions/runs/45556521240)核对时正在联合编译、无失败；双设备各8项包括新增3项面板流程，376文件lint过，新3项尚未据此称通过。PR9不单独再合，避免重复链；PR11/e451继续草稿且SKIPPED。父gitlink/本地子dev仍a521，远端子devc902。
 
-独立共享成员HTTP已由新client→server完成68请求/340断言，权限/角色/退出后fresh集合及相簿保留全部过；全部容器、网络、20份秘密文件已回收。实际响应缺ownerId、首项owner，但auth用户可以排第三，不能信“第二项总是本人”。此证据绑定精确缓存镜像7310097…ca223，OCI标签不证明当前dev应用源码；详[HTTP证据](remmich-album-sharing-http-acceptance.md)。公开链接612e0c3已有完整列表/创建/设置/撤销/主动复制及56声明场景，尚未Swift运行；人物原入口及改名/隐藏/合并早在c902/fed22场景通过，24e9daa另补18场景fresh确认未运行。伙伴共享与索引策略一致性、相簿映射增量同步、随机刷新/顺序仍在独立推进，随机WIP c63caf7禁止集成。
+**新增独立开发提交**：相簿同步首片f13f7e3（e451之上）接明确已有owner目标映射、预览/确认、持久增量恢复和服务器已有交集的metadata匹配，不读Immich/iCloud原片；12函数31声明场景未Swift。伙伴共享7562797及其accepted时间线索引策略已交、73声明场景未Swift；随机ed0fb7d与待整理co-owner修复51ccb1b已交，禁止集成旧随机WIP c63caf7；iPad真实容器resize bd30e0d依赖既有布局89fc8e5，2新场景未运行。公链0752429基于612，修只改描述隐式禁下载，新增1场景、总57未Swift；5文件lint/独立JSON/范围检查和只读peer过。各切片待总集成，不借核心CI盖章。
 
-当前核心PR9的73dda3d/CI45544821063已终态failure（04:57:30 UTC）：编译/API93项/iPad5/5通过；App982项中1issue为真实native测试的合成MOV writer readiness超时，phone4/5唯一分页等待误报，其原AX实际已Loaded2items。手机已正常启动并执行，不是上一轮准备超时。phone精确单次AX查询修复174e623已交，App多轨供给窄修正在整合；不删断言、不放宽时限，修复后只安排一轮新CI。父gitlink/本地子dev仍a521，远端子devc902，尚无签名真机验收或生产变动。
+**真实隔离HTTP**：共享成员68请求/340断言与公开链接82请求/546断言均过。公开链接确认POST隐藏元数据强制禁下载、PATCH允许保留；有效受密码保护key直读合成空相簿仍200，不能泛称所有媒体有统一密码门，原片上传/下载执法未验证。全部该轮容器/网络/凭据/DB/WAL已清理，脱敏证据保留。两轮绑定固定缓存镜像，OCI base-images标签不是当前dev应用构建收据；详[共享HTTP](remmich-album-sharing-http-acceptance.md)及[公链HTTP](remmich-album-public-link-http-acceptance.md)。未改生产或官方mobile/API/SDK。
 
-**工程估算：95/65/40/60/40/0/0，暂等权42.9%（约43%），本地优先核心75%。** 管理55→60来自公开链接源码与真实成员HTTP，未把Swift/设备待验写成通过。以下旧时间快照保留历史，以本段及最新CI修复收据为准。
+**开发工程估算：100/65/40/60/40/0/0，暂等权43.6%（约44%），本地优先核心75%。** 搜索100是用户确认的开发口径，统一验收未完成；其他值未因尚未总集成的独立提交提前上调。以下旧时间快照保留历史，以本段和统一验收安排为准。
 
 **当前进度（2026-11-25 12:10）**：PR8完整通过并合客户端devc902。PR9首轮888e944的方案发现、编译、API93项、应用测试步骤及iPad5/5通过；手机只在bootstatus准备180秒超时，未执行手机UI，整轮45538155086为failure。窄修73dda3d已推[PR9](https://github.com/mental1104/Remmich/pull/9)，唯一新[CI45544821063](https://github.com/mental1104/Remmich/actions/runs/45544821063)核实时运行；37个真实脚本桩通过，仅允许本轮命名CI设备在首次脚本准备超时后同UDID恢复一次，原UI失败不重试。已启动完成事件监听，按用户要求继续后续开发，不持续轮询。
 

@@ -1,3 +1,11 @@
+## 2026-11-25：搜索开发完成，验收统一后置并继续相簿同步与管理
+
+- 来源：codex/docs-remmich-unified-acceptance-policy，父dev4af6a3a；官方v3.4.2不变，无上游同步。用户最新明确搜索记开发100%、验收在全部项目末尾统一进行；新增docs/remmich-unified-acceptance.md保留七阶段全部范围，替代此前搜索专项验收到100%才推进的安排。不把口径变更当测试通过、不修改CI门禁。
+- 核心bda的CI45551432185已05:40:58 UTC终态success。完整保存面板29d5bf7已推就绪PR10，唯一CI45556521240核对时联合编译、无失败，已有事件监听；自然结束，不新增搜索专项验收链。PR9修复已在PR10中，不再单独合；PR11/e451仍草稿SKIPPED。父gitlink和本地子dev仍a521，远端子devc902；不提前推广，不推父库私人历史。
+- 相簿同步首片f13f7e3接明确已有目标、预览/确认、SQLite恢复、实时metadata匹配和双原图整组fresh规则，31声明场景未Swift；伙伴7562797/73场景、随机ed0fb7d、待整理51ccb1b/14场景及iPad容器bd30e0d/2场景已独立交付，尚未总集成。继续补安全创建及标签颜色，不重做已有功能。
+- root公开链接修复0752429（base612）已本地交，5Swift lint、独立JSON/范围审计、diff及只读peer过；新增1真实Store合成HTTP场景、总57未Swift。独立curl实际82请求/546断言全过，固定7310097…ca223缓存镜像、独立client/全新DB/internal网络，POST/PATCH规范化差异支撑修复。新增docs/remmich-album-public-link-http-acceptance.md，保留密码空相簿200和未验证原片执法的边界；37秘密文件和DB/WAL等均清理，187脱敏证据秘密检查0。并非当前dev镜像或Swift/设备通过。
+- 工程估算100/65/40/60/40/0/0，暂等权43.6%（约44%），本地优先75%；验收独立记账。仅本次父仓文档，未改官方mobile/API/schema/SDK/数据库/生产。撤回文档或客户端代码不撤销实际服务器链接、成员关系或已确认的恢复事实。
+
 ## 2026-11-25：完成共享成员真实HTTP并发布下一串行草稿候选
 
 - 来源：codex/docs-remmich-sharing-http-and-candidates，父dev8b0fd382；官方v3.4.2未变，无上游同步。本次父仓仅文档及证据，不推私人历史。
