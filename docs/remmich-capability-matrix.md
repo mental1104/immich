@@ -1,5 +1,7 @@
 # Remmich 能力对照与待选目标
 
+**最新验证（2026-11-25 09:26）**：改为串行迭代，先收尾本地优先/Live Photo的PR8头51e5d1099a60f90f3111e1d69d975b33fdecb24a。CI45437064970第3次job138907981130已获得runner并通过格式、离线契约与模拟器选择，正在联合编译，API/App/phone/tablet未运行。前两次无步骤结束的注释均为托管runner分配失败，不是Swift诊断。全部阶段仍未完成；a713保留普通图片/视频编译/API93/App925证据，新native不能复用旧收据。独立备份/400/评分补丁未纳受测头，iPad专项后放，子dev/父gitlinka521不变。以下旧时间状态是历史。
+
 **当前候选（2026-11-25 00:27核对）**：PR8头`51e5d1099a60f90f3111e1d69d975b33fdecb24a`已推送，唯一[CI45437064970](https://github.com/mental1104/Remmich/actions/runs/45437064970)已创建、核实时queued。普通本地优先之上已接实际Live Photo原生动态：严格远端pair、本机motion SHA1、完整源前后绑定与最终pair回读，当前合法miss才回源，取消/换号停止。真实合成native正例及最终变更拒绝、搜索宿主/手机UI和平板准备恢复已纳；NAS375文件格式/脚本语法/diff、27脚本场景通过，新Swift/PhotoKit/UI待本轮CI，不能算已验收。iPad专项继续后放，dev/父gitlink不提前更新。
 
 **上一可编译候选**：`a7138e0d581a574541d6a48f88455892606ab983`的[CI45418380493](https://github.com/mental1104/Remmich/actions/runs/45418380493)编译成功，API93项/23suite、App925项/118suite通过；手机UI5项2过3失败，平板准备180秒超时、未执行测试，整链终态failure。编译收据为模拟器compiled-only，非签名iPhone包。Mac现有SSH认证被拒绝，未执行构建/签名/安装；已交固定a713的本地编译提示词。a713不含完整原生Live动态，不能用其收据证明51e5d10。子dev/父gitlink仍a521360，无生产修改；证据与限制见[晚间候选](remmich-tonight-candidate.md)。
