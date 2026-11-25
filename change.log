@@ -1,3 +1,10 @@
+## 2026-11-25：核验真实native Live对象及本地路由运行通过
+
+- 来源：codex/docs-native-live-runtime-evidence，父dev49a3e993f；官方基线仍v3.4.2，无上游同步。本次父仓库仅文档，记录PR8源51e5d10的CI45437064970第3次：编译/API93项通过后，App982项/126suite实际通过（原SwiftTesting汇总108.826秒），手机UI进行、平板待验。
+- 下载应用产物14982907069，逐项核原日志中的publicFileRequestBuildsGenuineNativePhoto、genuineNativeObjectRequiresStableFinalPair和两种Live静态资源顺序的真实运行通过。前者用公开PhotoKit重建真实JPEG/MOV对象，路由测试有四次fresh和最终版本/摘要拒绝；不把受控边界解释为真实Photos库授权、整段设备播放/音频或整链UI通过。持久证据见docs/remmich-local-live-ci-20261125.md。
+- 另已将备份db11151/067源码整合下一独立分支e3b430d，NAS377文件格式/diff通过，Swift运行未验；官方堆叠d5c03f已独立适配/静态交叉审，46场景未验，不纳当前CI。阶段估算按实际实现/集成/运行证据更新80/55/40/45/40/0/0，暂等权约37%，非验收通过率。
+- 本次文档diff通过；无API/SDK/数据库/CI配置/生产或gitlink改变，子dev/父gitlink仍a521360。评分源修复已在上一普通合并本地dev，未部署；回退本记录/文档不改源码、原片或恢复资料。
+
 ## 2026-11-25：将受测评分拒绝态补丁合入本地dev
 
 - 正常合并codex/integrate-rejected-rating-extraction的7d9b3422a，保留当前父dev597f98ca7的客户端证据与全部历史日志。两个服务端文件与受测7d9逐字节一致，本轮242测试/完整类型检查证据可绑定此源码；合并只另处理追加日志的冲突，diff检查通过。
