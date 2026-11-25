@@ -1,6 +1,19 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
-**当前修复候选**为 `fedba7ae83d8f0519229c7ef994c732bade21954`，已推PR8，新CI45530789116/job138925269150已启动并通过格式、离线契约与模拟器选择，正在联合编译。它仅在下述51e5基线上补手机原生Close识别、平板真实退出搜索入口、测试优先点击search-dismiss以及本机Live说明；5个UI场景/32断言和全部超时保留，373文件格式及diff检查通过。新编译/运行尚无结果，不能复用下面旧收据批准新UI。
+**当前修复候选（2026-11-25 10:24核对）**为 `fedba7ae83d8f0519229c7ef994c732bade21954`，已推PR8。CI45530789116/job138925269150已通过格式、离线契约、应用与测试包联合编译及API93项/23suite；应用逻辑测试进行，双设备UI待执行。它仅在下述51e5基线上补手机原生Close识别、平板真实退出搜索入口、测试优先点击search-dismiss以及本机Live说明；5个UI场景/32断言和全部超时保留。下面51e5的运行结果不能批准新UI。
+
+本轮已实际下载并核对新源码自己的产物，保存于 `/volume2/codex-home/mental1104/tmp/remmich-pr8-fedba7a-{compiled,api}/`：
+
+| 新候选证据 | 实际结果 |
+| --- | --- |
+| 编译产物 | 14984778372，remmich-pr-compiled-products-unverified，209590037字节 |
+| 内外编译收据 | 均为compiled-only；source=fedba7a、checkout=4e6760f8c2de9a7e5a41c3b97aa8fa7732739db8、run=45530789116 |
+| 测试合并提交 | 父提交恰为a521360和fedba7a；GitHub合并树与本地fedba7a树均为37c38cc833ee6ae8075a1a764da14b2fe73c2a83 |
+| 归档形状 | 含arm64模拟器xctestrun、Remmich.app/Info.plist及执行文件；不是签名iPhone包 |
+| API产物 | 14984479270，remmich-pr-api-test-evidence，9369字节；原RemmichAPITests.log第1084行确认93项/23suite通过，1.225秒 |
+| 尚未批准 | 新应用逻辑、手机/平板UI及完整CI尚无通过结论；未更新子dev/父gitlink，不发布或部署 |
+
+## 上一51e5候选的独立证据
 
 本记录绑定客户端PR8源码 `51e5d1099a60f90f3111e1d69d975b33fdecb24a`，不是子dev或父gitlink已升级。CI45437064970第3次、job138907981130已实际编译应用和联合测试包，通过API93项及应用982项测试。真实PhotoKit对象重建和本地路由正反例均已运行通过；手机UI五项中四过一失败，平板UI在执行，真实Photos库、动画/声音、真机与整条CI仍未验证。
 

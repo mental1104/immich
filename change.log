@@ -1,3 +1,10 @@
+## 2026-11-25：核对搜索退出修复候选自己的编译与API证据
+
+- 来源：codex/docs-fedba7a-compiled-api-evidence，父devbe2771a28；官方基线v3.4.2未变，无上游同步。PR8源码fedba7ae83d8f0519229c7ef994c732bade21954的CI45530789116/job138925269150已联合编译成功，API93项/23suite通过，应用逻辑测试进行、手机/平板UI待验，不复用旧51e5收据批准新UI。
+- 实际下载产物14984778372与14984479270，内外compiled-only收据均绑定source=fedba7a/checkout=4e6760f8/run=45530789116；测试提交父为a521/fed，GitHub合并树与本地fed均37c38cc833ee6ae8075a1a764da14b2fe73c2a83。归档含真实模拟器App/xctestrun，不是签名iPhone包；API原log第1084行确认93项，1.225秒。持久证据和未验边界见docs/remmich-local-live-ci-20261125.md。
+- 日期后续1517113及真实索引消费者测试、备份59cd836、堆叠d5c03f继续独立，不混进当前受测头。RAW+JPEG只读核对确认alternatePhoto在导出前被拒，不能算双原片支持。阶段工程估算仍90/55/40/45/40/0/0，暂等权约39%，当前核心75%。
+- 本次仅更新文档，diff检查通过；无服务端/API/SDK/数据库/CI配置/官方mobile/生产或gitlink变更。子dev/父gitlink仍a521360，不推父仓库私人历史。回退文档不改变媒体、关联或恢复资料。
+
 ## 2026-11-25：整合两设备搜索退出修复并推送唯一新候选
 
 - 来源：codex/docs-search-dismissal-candidate，父dev7d5db7b6a；官方基线仍v3.4.2，无上游同步。子PR8从51e5正常快进并推fedba7ae83d8f0519229c7ef994c732bade21954；旧45437064970/job138907981130已核终态failure且无其他运行链后才推，新CI45530789116/job138925269150已通过格式/离线契约、正在编译。
