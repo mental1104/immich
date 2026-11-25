@@ -1,5 +1,11 @@
 # 给 NAS 主导维护的工作交接提示词
 
+**最新源码收口（2026-11-25 16:10）**：前五项开发100/100/100/100/100，阶段6/7仍0/0；七阶段暂等权71.4%。完整候选`0d5b4d4bea156e3da5176be5793047e75dbd2f60`已正常合入RAW既有交集、默认关闭自动相簿组织/同processing租约桥与有界网络恢复，保留搜索、iPad编辑、完整角色管理和浏览组织全部入口。已推分支`codex/feature-remmich-first-five`与[Draft PR12](https://github.com/mental1104/Remmich/pull/12)，base dev、远端head已核一致；未合dev，父pin仍a521不改。
+
+**验证独立记账**：NAS 0/459 Swift需格式修改、1既有skip，4脚本`bash -n`及diff过；[Build45573957084](https://github.com/mental1104/Remmich/actions/runs/45573957084)为Draft **SKIPPED**，无新macOS运行。新Swift/PhotoKit/后台/设备未执行。29d/45556521240已知手机保存面板2项失败根因未定，编译/API/App/iPad步骤成功与手机6/8原样保留；不称测试抖动、不用旧成功覆盖新总候选。验收按用户决定在全部项目末尾统一进行，不另加搜索专项轮次。
+
+**继续维护边界**：原地图/回忆/下载/分享/离线缓存及本地优先保留；原分享已有普通视频播放质量分支，Live组合分享不据此算通过。阶段6原生client/UI已独立启动但仍0%；另固定父b007的Copilot controller/service两文件21项实跑通过（16:12:47，5.90秒），仅真Nest HTTP+业务替身/合成文件+repo/Codex替身，不是模型/PG/Swift/真实服务验收。阶段7完整范围不缩减。详细冻结范围、静态证据与待验项见[前五项收口](remmich-first-five-development.md)及[统一验收](remmich-unified-acceptance.md)。下面各带时间段为历史，不覆盖本段。
+
 **最新执行决定（2026-11-25 15:12）**：用户要求今天17:00前前五项开发100%，所有项目最后统一验收；iPad也纳本轮开发收口。按开发口径当前100/85/100/100/100/0/0，前五项97%、总体约69%。相簿最后完整角色入口已补并合e6d521a；备份剩RAW既有交集、自动组织及网络恢复三路并行，不追加专项搜索CI。详[前五项实际整合与剩余](remmich-first-five-development.md)及[最终统一验收](remmich-unified-acceptance.md)。
 
 **搜索实际证据**：核心bda的CI45551432185全成功；29d/PR10的[CI45556521240](https://github.com/mental1104/Remmich/actions/runs/45556521240)已06:43:07 UTC终态failure。编译/API/App逻辑/iPad UI步骤成功；iPhone原5项全过、新3项1过2等待失败，合计6/8。失败是409草稿错误出现与replace确认消失的10秒等待，根因未据AX判定，不能称抖动或已修。按用户安排列入统一验收处理，不重跑/不追加搜索链。PR9修复已在29d，PR11仍草稿；父pin/物理子dev a521、远端子devc902不提前改。

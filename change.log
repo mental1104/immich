@@ -1,3 +1,12 @@
+## 2026-11-25：冻结前五项开发完整候选并保留统一验收失败
+
+- 来源：codex/docs-remmich-first-five-complete，从父dev b007d14d5隔离；官方v3.4.2不变，无上游同步。本轮仅回填六份父记录，开发100/100/100/100/100/0/0、前五项100%、七阶段暂等权71.4%；阶段6原生client/UI独立启动但未计完成，阶段7范围不缩减，验收仍统一后置。
+- 子候选固定0d5b4d4bea156e3da5176be5793047e75dbd2f60，正常merge父3e18319与0d30e95；已实际合入RAW既有交集双证明、默认关闭自动组织/同processing租约桥、有界网络恢复及完整前五项。分支codex/feature-remmich-first-five与Draft PR12已推，16:10核base dev/head exact/isDraft；未合dev。保留921/3de角色、v3恢复账本、原地图/回忆/下载/分享/离线缓存；矩阵修正F02/F06/F07已接与原有视频分享，未改历史收据。
+- NAS整树SwiftFormat0.64.5为0/459需改、1既有skip，4脚本bash-n及diff过，两owner只读字节复核过。Build45573957084明确SKIPPED，无新macOS运行；网络10/31、RAW11/44、自动组织processing12/22、角色6/32为未执行Swift的函数/声明场景，完整相簿同步46/118不是通过数。本轮六份文档diff/范围/固定SHA与父pin检查通过，不以语法或源码审查替代运行。
+- 29d/45556521240的编译/API/App/iPad步骤success、手机6/8和两项保存面板10秒等待failure保留；409草稿错误出现与replace确认消失尚未据xcresult/AX确定根因，不称抖动或已修。旧bda/fed全绿不覆盖新候选；新Swift、系统后台、真机/官方客户端共存未验，不是签名安装包。
+- 独立服务证据：固定父b007的detached clean树remmich-copilot-contract-validation，Node24.22.1+冻结Vitest5.0.5按原配置实跑Copilot controller/service，两文件21项全过，16:12:47开始、5.90秒。首次SWC缓存启动失败为0tests，按已有文档设置SWC_NATIVE_BINDING_CACHE=/dev/shm/remmich-server-build-swc-1026后成功；日志/volume2/codex-home/mental1104/tmp/remmich-copilot-service-contract-20261125.log。controller是真Nest HTTP但业务service为替身；service为合成文件+repo/Codex替身，不是模型/PG/Swift/真实服务验收，不将21项计成原生完成。
+- 父gitlink仍a521360565c5571aab997f670bd6136f5aead274；本次不推父库，不改服务端/API/鉴权/数据库/官方mobile/生成SDK或生产。回退文档不改变源码或事实；客户端回退不撤销远端资产/成员/链接，须保留v3账本读取及恢复能力。
+
 ## 2026-11-25：前五项开发收口整合与17点目标
 
 - 来源：codex/docs-remmich-first-five-development，父deva62bf619b；官方v3.4.2不变，无上游同步。本轮父仓仅记录用户17:00前前五项开发100%、全部项目末尾统一验收的最新安排；保留全部七阶段，未把测试失败或未执行项改写通过。

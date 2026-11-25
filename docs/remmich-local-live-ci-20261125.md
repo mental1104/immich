@@ -1,5 +1,11 @@
 # 本地Live Photo候选编译与API证据（2026-11-25）
 
+**16:10源码交付快照**：完整前五项候选`0d5b4d4bea156e3da5176be5793047e75dbd2f60`已推[Draft PR12](https://github.com/mental1104/Remmich/pull/12)，base dev、远端head已核一致。正常合并3e18319与0d30e95，RAW既有交集/网络恢复/自动相簿组织与processing租约桥均实际接线；开发100/100/100/100/100/0/0、七阶段71.4%，不是验收率。
+
+NAS完整459 Swift范围lint为0需改、1既有skip，4脚本`bash -n`和diff通过；[Build45573957084](https://github.com/mental1104/Remmich/actions/runs/45573957084)明确 **SKIPPED**，没有新macOS编译或测试收据，新Swift/PhotoKit/系统后台/设备未执行。下面29d手机6/8、保存面板两项10秒等待失败且根因未知的记录保留，旧bda/fed成功不覆盖本候选。父gitlink仍a521，未合客户端dev，不是签名安装包；验收最后统一，不追加搜索专项轮次。详[源码收口记录](remmich-first-five-development.md)。以下各时间/SHA为原历史快照。
+
+**独立服务合同新证据**：固定父b007、detached隔离树、Node24.22.1/Vitest5.0.5，16:12:47开始5.90秒，Copilot controller/service两文件21项全过。controller是真Nest HTTP但业务service为替身，service为合成文件+repo/Codex替身；不证明模型/PG/Swift或真实服务验收。原生client/UI已独立启动，阶段6仍0%，不能覆盖前五项Swift欠项。日志`/volume2/codex-home/mental1104/tmp/remmich-copilot-service-contract-20261125.log`。
+
 **15:12最新终态与执行决定**：源29d5bf78e98106e90ef7a801724a977960be61c3、run45556521240于06:43:07 UTC completed/failure。实际步骤Build app/test bundles、API package、App logic、iPad UI均success；iPhone UI失败。手机原5项全过；新保存面板3项1过2失败，总8项6过2失败。失败日志精确为SavedSearchPanelAcceptanceUITests:325的409错误标签exists等待超10秒，以及:339的replace确认消失等待超10秒。尚未下载本轮xcresult/AX定位根因，不称产品/夹具已归因或偶发抖动。按用户决定留最终统一验收处理，不重跑/不新增专项CI。
 
 核心bda834f的45551432185已05:40:58 UTC终态success，编译/API/App/phone/tablet步骤通过；该旧头不能覆盖29d新增面板失败或新总候选。root新总候选e6d521a已合前五项主体及最后完整角色入口，全454 Swift lint过、1既有skip，新Swift尚未编译/执行。用户要求17:00前前五项开发100%、全部项目末尾统一验收；当前100/85/100/100/100/0/0、总体约69%，备份三路开发继续，父pina521不提前推广。详[当前开发收口](remmich-first-five-development.md)。以下段落均为各自旧时间/旧SHA快照。
