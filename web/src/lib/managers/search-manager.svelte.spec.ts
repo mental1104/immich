@@ -148,3 +148,11 @@ it('keeps saved photo-note rules structured without changing temporary search', 
   expect('query' in request ? request.query : undefined).toBeUndefined();
   expect(searchManager.filter.query).toBe('temporary');
 });
+
+/** 纯条件规则不包含语义搜索键，复用结果组件时应请求metadata端点。 */
+it('omits undefined semantic keys from saved filter-only rules', () => {
+  const request = getSearchPresetQuery({ mediaType: MediaType.Image });
+  expect(request.type).toBe(AssetTypeEnum.Image);
+  expect('query' in request).toBe(false);
+  expect('queryAssetId' in request).toBe(false);
+});

@@ -491,5 +491,6 @@ export const searchManager = new SearchManager();
 export function getSearchPresetQuery(conditions: SearchPresetConditions): SearchQuery {
   const manager = new SearchManager();
   manager.applyPreset(conditions);
-  return manager.query;
+  // 与普通搜索URL序列化保持一致，省略未定义字段，避免被字段存在性判断误识别为语义搜索。
+  return Object.fromEntries(Object.entries(manager.query).filter(([, value]) => value !== undefined)) as SearchQuery;
 }
