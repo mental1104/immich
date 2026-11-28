@@ -277,6 +277,8 @@ test('drags rules between ordered positions and folders without changing conditi
   await expect.poll(() => catalog.presets.find((rule) => rule.id === first)?.folderId).toBeNull();
   await expect(one).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: '已保存搜索', exact: true }).click();
+  await page.getByRole('button', { name: '测试相机', exact: true }).click();
   await expect(one).toBeVisible();
   await expect(links).toHaveText(['拖拽规则1', '拖拽规则3', '拖拽规则2']);
   fail = true;

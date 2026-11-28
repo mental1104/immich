@@ -148,16 +148,6 @@
         >{$t('retry')}</Button
       >
     {:else}
-      {#if draggingId}
-        <button
-          type="button"
-          class="mb-1 w-full rounded-lg border border-dashed px-3 py-2 text-left"
-          class:ring-2={dropTarget?.id === 'ungrouped'}
-          class:ring-primary={dropTarget?.id === 'ungrouped'}
-          ondragover={(event) => hoverFolder(event, null)}
-          ondrop={dropRule}>{$t('saved_searches_ungrouped')}</button
-        >
-      {/if}
       {#each presets.filter((preset) => !preset.folderId) as preset (preset.id)}
         {@render ruleLink(preset)}
       {/each}
@@ -199,6 +189,16 @@
           {/if}
         </div>
       {/each}
+      {#if draggingId}
+        <button
+          type="button"
+          class="mb-1 w-full rounded-lg border border-dashed px-3 py-2 text-left"
+          class:ring-2={dropTarget?.id === 'ungrouped'}
+          class:ring-primary={dropTarget?.id === 'ungrouped'}
+          ondragover={(event) => hoverFolder(event, null)}
+          ondrop={dropRule}>{$t('saved_searches_ungrouped')}</button
+        >
+      {/if}
       <div class="mt-1 flex gap-1 px-1">
         <Button size="small" variant="ghost" leadingIcon={mdiPlus} onclick={() => create()}
           >{$t('saved_searches_new')}</Button
