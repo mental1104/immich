@@ -214,7 +214,7 @@ test('keeps the selected rules photos when a previous response arrives late', as
 });
 
 /** 在真实浏览器拖动规则，验证组内顺序、空组、移回未分组、刷新及保存失败时不显示假成功。 */
-test('drags rules between ordered positions and folders without changing conditions', async ({ page, context }) => {
+test('drags rules between ordered positions and folders without changing conditions', async ({ page, context, logger }) => {
   const first = '11111111-1111-4111-8111-111111111111';
   const second = '22222222-2222-4222-8222-222222222222';
   const third = '33333333-3333-4333-8333-333333333333';
@@ -288,4 +288,5 @@ test('drags rules between ordered positions and folders without changing conditi
   for (const rule of catalog.presets)
     expect(rule.conditions).toEqual(original.find((item) => item.id === rule.id)?.conditions);
   await expect(page).toHaveURL(Route.photos());
+  expect(logger.error).toHaveBeenCalledWith(/500/);
 });
