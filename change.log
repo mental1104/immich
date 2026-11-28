@@ -1,3 +1,10 @@
+## 2026-11-28：已保存搜索深色表单与侧栏入口对齐修复
+
+- 来源：codex/fix-saved-search-appearance，从dev 579c066da隔离，产品提交b444224a5；官方基线v3.4.2未变，没有同步上游。仅修改SavedSearchEditor.svelte与SavedSearchesSidebar.svelte，保留现有搜索与图库功能。
+- 原生条件控件原bg-surface未生效，改为明确的明暗前景/背景色；侧栏入口沿用NavbarItem的ps-5、1.375em图标及text-sm文字。没有API、数据库迁移、官方移动端或SDK修改。
+- 实际Prettier、diff检查与生产Web构建通过；部署immich-server:saved-searches-20261128-r3，仅重建Server且运行配置指纹一致。正式Chromium验收通过：深色条件选择框对比度13.33:1，入口与照片导航图标横坐标均20、尺寸22，文字横坐标均58、字号14px；规则编辑刷新、长列表滚动和235/100响应式照片高度仍通过。首次验收脚本误选页头同路径链接、将透明输入框背景当黑色，修正测量后通过；无浏览器错误或失败请求。临时验收规则、文件夹和密钥均已清理，官方客户端真机未验证。
+- 可回切上一已验收镜像saved-searches-20261128-r2，不涉及迁移回退；原数据库备份及兼容回退镜像仍保留。私有证据沿用Backup/immich/saved-searches-20261128的appearance前缀日志；未推送远端、未修改main。
+
 ## 2026-11-28：已保存搜索集成到现有生产镜像并完成部署验收
 
 - 来源：codex/release-saved-searches，合并本地 dev 05a09c2c1 与已保存搜索特性，保留本地 dev 的既有提交及 map-selection-20261128-r1 已部署的图库右键、评分、地图选区和查询缓存实现；最终产品提交 3ef353ed4。官方基线仍为 v3.4.2，本次没有同步上游，没有推送远端或修改 main。
