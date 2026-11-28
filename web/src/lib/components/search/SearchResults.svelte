@@ -87,6 +87,7 @@
   let stackAssetIds = $derived(new Set(allSearchResultAssets.map(({ id }) => id)));
   let isLoading = $state(true);
   let scrollY = $state(0);
+  let embeddedScrollTop = $state(0);
   let scrollYHistory = 0;
 
   type SearchTerms = MetadataSearchDto & Pick<SmartSearchDto, 'query' | 'queryAssetId'>;
@@ -458,7 +459,21 @@
   }
 
   onMount(() => {
-    if (!embedded) searchManager.setQuery(terms);
+    if (!embedded) {
+      searchManager.setQuery(terms);
+      return;
+    }
+    // 规则照片位于首页同款内部滚动区；虚拟网格必须读取该滚动位置，不能依赖window。
+    const scroller = searchResultsElement?.closest<HTMLElement>('.immich-scrollbar');
+    if (!scroller) return;
+    /** 同步内部容器的像素偏移，保持离屏照片和分页触发随用户滚动更新。 */
+    const updateScroll = () => {
+      embeddedScrollTop = scroller.scrollTop;
+    };
+    scroller.scrollTop = 0;
+    updateScroll();
+    scroller.addEventListener('scroll', updateScroll, { passive: true });
+    return () => scroller.removeEventListener('scroll', updateScroll);
   });
 </script>
 
@@ -534,6 +549,7 @@
         enableAssetContextMenu
         assets={searchResultAssets}
         matchTimelineSize={embedded}
+        scrollTop={embedded ? embeddedScrollTop : undefined}
         withStacked={true}
         {stackAssetIds}
         onViewerAction={handleViewerAction}

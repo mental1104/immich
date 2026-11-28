@@ -66,14 +66,14 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
       },
     ],
   };
-  const assets = Array.from({ length: 12 }, (_, index) =>
-    factory.asset({ ownerId: data.user.id, isFavorite: index < 6, originalFileName: `Sample-${index + 1}.jpg` }),
+  const assets = Array.from({ length: 60 }, (_, index) =>
+    factory.asset({ ownerId: data.user.id, isFavorite: index < 30, originalFileName: `Sample-${index + 1}.jpg` }),
   );
   data.addAssets(assets);
   api.on({
     searchAssets: ({ body }) => {
       const result = data.searchAssets({});
-      const items = assets.slice(body.city === 'Kyoto' ? 0 : 6, body.city === 'Kyoto' ? 6 : 12);
+      const items = assets.slice(body.city === 'Kyoto' ? 0 : 30, body.city === 'Kyoto' ? 30 : 60);
       return { json: { ...result, assets: { ...result.assets, items, total: items.length, count: items.length } } };
     },
   });
@@ -104,6 +104,16 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
   expect(api.searchAssets).toHaveBeenCalledWith({
     body: expect.objectContaining({ city: 'Kyoto', isFavorite: true, type: 'IMAGE' }),
   });
+  // 大于一屏的结果必须能在内部滚动容器中继续呈现，切换规则时回到顶部。
+  const scroller = page.locator('main > .immich-scrollbar');
+  await scroller.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(app.timeline.thumbnail(assets[29])).toBeVisible();
+  await scroller.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  await expect(app.timeline.thumbnail(assets[0])).toBeVisible();
   const output = process.env.SAVED_SEARCH_PREVIEW_DIR;
   if (output) {
     await mkdir(output, { recursive: true });
@@ -112,7 +122,7 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
 
   // 切换规则只替换右侧照片，原规则条件不混入下一次请求。
   await page.getByRole('link', { name: '高感光度照片', exact: true }).click();
-  await expect(app.timeline.thumbnail(assets[6])).toBeVisible();
+  await expect(app.timeline.thumbnail(assets[30])).toBeVisible();
   await expect(app.timeline.thumbnail(assets[0])).toHaveCount(0);
   expect(api.searchAssets).toHaveBeenCalledWith({
     body: expect.objectContaining({ filter: expect.objectContaining({ iso: { gte: 1600 } }) }),
