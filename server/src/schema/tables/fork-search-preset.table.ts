@@ -1,5 +1,6 @@
 import { Column, ForeignKeyColumn, PrimaryColumn, Table, Unique } from '@immich/sql-tools';
 import type { SearchPresetConditions } from 'src/dtos/search-preset.dto.js';
+import { ForkSearchPresetFolderTable } from 'src/schema/tables/fork-search-preset-folder.table.js';
 import { UserTable } from 'src/schema/tables/user.table.js';
 
 /** 用户登记的搜索条件组合；内置登记项留在Web定义中，不回填用户或官方手机同步表。 */
@@ -12,6 +13,13 @@ export class ForkSearchPresetTable {
   userId!: string;
   @Column({ type: 'text' })
   name!: string;
+  @ForeignKeyColumn(() => ForkSearchPresetFolderTable, {
+    nullable: true,
+    onDelete: 'SET NULL',
+    onUpdate: 'CASCADE',
+    index: true,
+  })
+  folderId!: string | null;
   @Column({ type: 'jsonb' })
   conditions!: SearchPresetConditions;
 }

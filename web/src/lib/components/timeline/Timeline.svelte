@@ -679,6 +679,7 @@
               )}
               {const isAssetDisabled = $derived(timelineManager.albumAssets.has(asset.id))}
               <Thumbnail
+                enableModifierSelection={enableAssetContextMenu && !isSelectionMode}
                 showStackedIcon={withStacked}
                 {showArchiveIcon}
                 {asset}

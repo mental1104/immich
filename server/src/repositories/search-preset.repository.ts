@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { InjectKysely } from 'nestjs-kysely';
 import { randomUUID } from 'node:crypto';
-import type { SearchPresetDto } from 'src/dtos/search-preset.dto.js';
+import type { SearchPresetDto, SearchPresetFolderDto } from 'src/dtos/search-preset.dto.js';
 import type { DB } from 'src/schema/index.js';
 
 /** 只在当前用户的Fork登记表中读写，名称唯一性最终由数据库约束裁决。 */
@@ -19,6 +19,60 @@ export class SearchPresetRepository {
       .where('userId', '=', userId)
       .orderBy('name')
       .execute();
+  }
+  /** @param userId 当前账号。@returns 包含文件夹位置的完整规则目录；不暴露用户字段。 */
+  async getCatalog(userId: string) {
+    const [presets, folders] = await Promise.all([
+      this.db
+        .selectFrom('fork_search_preset')
+        .select(['id', 'name', 'conditions', 'folderId'])
+        .where('userId', '=', userId)
+        .orderBy('name')
+        .execute(),
+      this.db
+        .selectFrom('fork_search_preset_folder')
+        .select(['id', 'name'])
+        .where('userId', '=', userId)
+        .orderBy('name')
+        .execute(),
+    ]);
+    return { presets, folders };
+  }
+  /** @param userId 当前账号。@param id 文件夹ID。@returns 只返回自有文件夹，否则为空。 */
+  getFolder(userId: string, id: string) {
+    return this.db
+      .selectFrom('fork_search_preset_folder')
+      .select('id')
+      .where('userId', '=', userId)
+      .where('id', '=', id)
+      .executeTakeFirst();
+  }
+  /** @param userId 当前账号。@param dto 文件夹名称。@returns 新文件夹；重名抛唯一约束异常。 */
+  createFolder(userId: string, dto: SearchPresetFolderDto) {
+    return this.db
+      .insertInto('fork_search_preset_folder')
+      .values({ id: randomUUID(), userId, name: dto.name })
+      .returning(['id', 'name'])
+      .executeTakeFirstOrThrow();
+  }
+  /** @param userId 当前账号。@param id 自有文件夹ID。@param dto 新名称。@returns 更新项或空，重名抛异常。 */
+  updateFolder(userId: string, id: string, dto: SearchPresetFolderDto) {
+    return this.db
+      .updateTable('fork_search_preset_folder')
+      .set({ name: dto.name })
+      .where('userId', '=', userId)
+      .where('id', '=', id)
+      .returning(['id', 'name'])
+      .executeTakeFirst();
+  }
+  /** @param userId 当前账号。@param id 自有文件夹ID。@returns 是否删除；外键将规则归回未分组，规则与条件不删除。 */
+  async deleteFolder(userId: string, id: string) {
+    const result = await this.db
+      .deleteFrom('fork_search_preset_folder')
+      .where('userId', '=', userId)
+      .where('id', '=', id)
+      .executeTakeFirst();
+    return result.numDeletedRows === 1n;
   }
   /** @param userId 认证账号。@param dto 已校验名称/条件。@returns 新登记项；重名返回空。 */
   create(userId: string, dto: SearchPresetDto) {
