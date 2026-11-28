@@ -64,5 +64,12 @@ export type SearchPresetConditions = z.infer<typeof SearchPresetConditionsSchema
 
 /** 当前账号新建或修改的具名登记项；条件仅用于恢复UI，搜索时仍走原鉴权。 */
 export class SearchPresetDto extends createZodDto(
-  z.object({ name: z.string().trim().min(1).max(100), conditions: SearchPresetConditionsSchema }),
+  z.object({
+    name: z.string().trim().min(1).max(100),
+    conditions: SearchPresetConditionsSchema,
+    folderId: z.uuid().nullable().optional(),
+  }),
 ) {}
+
+/** 一级文件夹只接受名称；账号来自鉴权，禁止嵌套。 */
+export class SearchPresetFolderDto extends createZodDto(z.strictObject({ name: z.string().trim().min(1).max(100) })) {}

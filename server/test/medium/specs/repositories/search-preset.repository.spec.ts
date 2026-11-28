@@ -96,4 +96,75 @@ describe('Search preset HTTP integration', () => {
       .send({ name: 'Invalid', conditions: { isFavorite: true } })
       .expect(400);
   });
+  /** 目录持久化真实分组，文件夹不能跨账号引用；删除后规则完整回到未分组。 */
+  it('organizes rules in owned one-level folders and preserves rules on folder deletion', async () => {
+    const server = app.getHttpServer();
+    const folder = await request(server).post('/fork/search-presets/folders').send({ name: ' Travel ' }).expect(201);
+    const folderId = folder.body.id as string;
+    expect(folder.body.name).toBe('Travel');
+    await request(server).post('/fork/search-presets/folders').send({ name: 'Travel' }).expect(409);
+    await request(server).post('/fork/search-presets/folders').send({ name: 'Nested', parentId: folderId }).expect(400);
+    const conditions = { city: 'Kyoto', isFavorite: true };
+    const rule = await request(server)
+      .post('/fork/search-presets')
+      .send({ name: 'Travel favorites', conditions, folderId })
+      .expect(201);
+    const id = rule.body.id as string;
+    const createdCatalog = await request(server).get('/fork/search-presets/catalog').expect(200);
+    expect(createdCatalog.body).toMatchObject({
+      folders: [{ id: folderId, name: 'Travel' }],
+      presets: expect.arrayContaining([{ id, name: 'Travel favorites', conditions, folderId }]),
+    });
+    // 新仓库读取同一个真实库，证明分组不是进程内缓存或浏览器本地状态。
+    const reloaded = await new SearchPresetRepository(db).getCatalog(first.id);
+    expect(reloaded.presets.find((item) => item.id === id)?.folderId).toBe(folderId);
+    app.authenticate.mockResolvedValue(AuthFactory.from(second).session().build());
+    await request(server).get('/fork/search-presets/catalog').expect(200, { folders: [], presets: [] });
+    await request(server)
+      .post('/fork/search-presets')
+      .send({ name: 'Foreign folder', conditions, folderId })
+      .expect(404);
+    await request(server)
+      .patch('/fork/search-presets/folders/' + folderId)
+      .send({ name: 'Stolen' })
+      .expect(404);
+    await request(server)
+      .delete('/fork/search-presets/folders/' + folderId)
+      .expect(404);
+    app.authenticate.mockResolvedValue(auth);
+    await request(server)
+      .patch('/fork/search-presets/folders/' + folderId)
+      .send({ name: 'Trips' })
+      .expect(200);
+    await request(server)
+      .delete('/fork/search-presets/folders/' + folderId)
+      .expect(204);
+    const response = await request(server).get('/fork/search-presets/catalog').expect(200);
+    const catalog = response.body;
+    expect(catalog.folders).toEqual([]);
+    expect(catalog.presets.find((item: { id: string }) => item.id === id)).toEqual({
+      id,
+      name: 'Travel favorites',
+      conditions,
+      folderId: null,
+    });
+    // 旧登记弹框没有folderId时更新名称，不应意外解除分组；显式null才移回未分组。
+    const next = await request(server).post('/fork/search-presets/folders').send({ name: 'Equipment' }).expect(201);
+    await request(server)
+      .patch('/fork/search-presets/' + id)
+      .send({ name: 'Travel favorites', conditions, folderId: next.body.id })
+      .expect(200);
+    await request(server)
+      .patch('/fork/search-presets/' + id)
+      .send({ name: 'Renamed', conditions })
+      .expect(200);
+    const renamed = await new SearchPresetRepository(db).getCatalog(first.id);
+    expect(renamed.presets.find((item) => item.id === id)?.folderId).toBe(next.body.id);
+    await request(server)
+      .patch('/fork/search-presets/' + id)
+      .send({ name: 'Renamed', conditions, folderId: null })
+      .expect(200);
+    const ungrouped = await new SearchPresetRepository(db).getCatalog(first.id);
+    expect(ungrouped.presets.find((item) => item.id === id)?.folderId).toBeNull();
+  });
 });

@@ -1,6 +1,7 @@
 <script lang="ts">
   import BottomInfo from '#lib/components/shared-components/side-bar/BottomInfo.svelte';
   import RecentAlbums from '#lib/components/shared-components/side-bar/RecentAlbums.svelte';
+  import SavedSearchesSidebar from '#lib/components/shared-components/side-bar/SavedSearchesSidebar.svelte';
   import Sidebar from '#lib/components/sidebar/Sidebar.svelte';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { createPreloadedQuery } from '#lib/queries/client.ts';
@@ -44,6 +45,7 @@
   <NavbarItem title={$t('photo_edit_advice')} href={Route.photoEditAdvice()} icon={mdiImageEditOutline} />
 
   <NavbarItem title={$t('explore')} href={Route.explore()} icon={mdiMagnify} />
+  <SavedSearchesSidebar />
 
   {#if config.map.enabled}
     <NavbarItem title={$t('map')} href={Route.map()} icon={mdiMapOutline} activeIcon={mdiMap} />

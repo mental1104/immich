@@ -2491,5 +2491,27 @@
     "faces_count": "已歸組 {completed} / {total} 張人臉",
     "remaining_count": "待處理 {pending} · 失敗 {failed} · 阻塞 {blocked}",
     "global_legend": "總量僅含適用資產。待處理排除已記錄的失敗和前置阻塞；執行/等待來自即時佇列。辨識按人臉歸組統計，未歸組可能已嘗試辨識。"
-  }
+  },
+  "saved_searches": "已儲存搜尋",
+  "saved_searches_manage": "開啟已儲存搜尋",
+  "saved_searches_new": "新增規則",
+  "saved_searches_new_folder": "新增資料夾",
+  "saved_searches_ungrouped": "未分組",
+  "saved_searches_match_all": "同時滿足以下條件",
+  "saved_searches_folder": "所屬資料夾",
+  "saved_searches_rule_name": "規則名稱",
+  "saved_searches_rule_placeholder": "例如：旅行中收藏的相片",
+  "saved_searches_add_condition": "新增條件",
+  "saved_searches_condition_value": "條件值",
+  "saved_searches_operator": "運算子",
+  "saved_searches_invalid": "請檢查條件值及日期範圍。",
+  "saved_searches_rule_required": "至少新增一個條件後才能儲存。",
+  "saved_searches_folder_delete": "刪除此資料夾？其中的規則將移至「未分組」。",
+  "saved_searches_rule_delete": "刪除此已儲存搜尋？圖庫中的相片會保留。",
+  "saved_searches_edit": "編輯規則",
+  "saved_searches_remove_condition": "移除條件",
+  "saved_searches_folder_name": "資料夾名稱",
+  "saved_searches_delete_folder": "刪除資料夾",
+  "saved_searches_rename_folder": "重新命名資料夾",
+  "saved_searches_select_rule": "從左側選擇一條搜尋規則。"
 }

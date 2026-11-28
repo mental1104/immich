@@ -13,6 +13,7 @@
   import ShortcutsModal from '#lib/modals/ShortcutsModal.svelte';
   import { Route } from '#lib/route.ts';
   import { keyboardManager } from '#lib/stores/keyboard-manager.svelte.ts';
+  import { mediaQueryManager } from '#lib/stores/media-query-manager.svelte.ts';
   import { showDeleteModal } from '#lib/stores/preferences.store.ts';
   import { handlePromiseError } from '#lib/utils.ts';
   import { deleteAssets } from '#lib/utils/actions.ts';
@@ -36,6 +37,8 @@
   /** 媒体网格与查看器的输入；默认使用整页滚动，内部容器可显式提供 scrollTop。 */
   type Props = {
     assets: AssetResponseDto[];
+    /** 已保存搜索沿用首页目标行高，禁止少量照片被拉高填满整行。 */
+    matchTimelineSize?: boolean;
     viewerAssets?: AssetResponseDto[];
     withStacked?: boolean;
     stackAssetIds?: ReadonlySet<string>;
@@ -56,6 +59,7 @@
 
   let {
     assets = $bindable(),
+    matchTimelineSize = false,
     viewerAssets,
     withStacked = false,
     stackAssetIds,
@@ -78,8 +82,9 @@
   const geometry = $derived(
     getJustifiedLayoutFromAssets(assets, {
       spacing: 2,
-      heightTolerance: 0.5,
-      rowHeight: Math.floor(viewport.width) < 850 ? 100 : 235,
+      // 首页基准为桌面235px、手机100px；该模式不允许为了凑满一行而放大。
+      heightTolerance: matchTimelineSize ? 0 : 0.5,
+      rowHeight: (matchTimelineSize ? mediaQueryManager.maxMd : Math.floor(viewport.width) < 850) ? 100 : 235,
       rowWidth: Math.floor(viewport.width),
     }),
   );

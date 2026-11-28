@@ -1,0 +1,204 @@
+import { MediaType } from '#lib/constants.ts';
+import type { SearchPresetCatalog } from '#lib/queries/search-preset.query.ts';
+import { Route } from '#lib/route.ts';
+import { factory } from '#test/common/factories.ts';
+import { test as base, expect } from '#test/medium/fixtures.ts';
+import { mkdir } from 'node:fs/promises';
+
+/** 中文截图使用独立worker上下文，不把语言脚本带入其他搜索回归用例。 */
+const test = base.extend({
+  workerContext: [
+    async ({ browser }, use, info) => {
+      const context = await browser.newContext({
+        baseURL: info.project.use.baseURL,
+        locale: 'zh-CN',
+        timezoneId: 'UTC',
+        serviceWorkers: 'block',
+        reducedMotion: 'reduce',
+      });
+      await context.addInitScript(() => {
+        if (location.protocol.startsWith('http')) localStorage.setItem('lang', 'zh-Hans');
+      });
+      await use(context);
+      await context.close();
+    },
+    { scope: 'worker' },
+  ],
+});
+
+/** 桩出既有场景分组和地名依赖，不改变待测搜索查询。 */
+test.beforeEach(async ({ context, api }) => {
+  api.on({ getForkLocalizedNames: () => ({ json: [] }) });
+  await context.route('**/api/fork/scene-stacks/query', (route) => route.fulfill({ json: { groups: [] } }));
+});
+
+/** 完整布局验证左栏展开、规则照片直达、编辑持久化与单张照片返回；仅使用合成资料。 */
+test('opens rules from the sidebar as photos and reveals conditions only in the editor', async ({
+  page,
+  context,
+  api,
+  data,
+  app,
+}) => {
+  const folderId = '44444444-4444-4444-8444-444444444444';
+  const firstId = '11111111-1111-4111-8111-111111111111';
+  const secondId = '33333333-3333-4333-8333-333333333333';
+  const catalog: SearchPresetCatalog = {
+    folders: [{ id: folderId, name: '旅行与生活' }],
+    presets: [
+      {
+        id: firstId,
+        name: '旅行中收藏的照片',
+        folderId,
+        conditions: { mediaType: MediaType.Image, isFavorite: true, city: 'Kyoto' },
+      },
+      {
+        id: '22222222-2222-4222-8222-222222222222',
+        name: '京都 · 风景记录',
+        folderId,
+        conditions: { city: 'Kyoto', mediaType: MediaType.Image },
+      },
+      {
+        id: secondId,
+        name: '高感光度照片',
+        folderId: null,
+        conditions: { mediaType: MediaType.Image, exifConditions: [{ field: 'iso', operator: 'gte', value: 1600 }] },
+      },
+    ],
+  };
+  const assets = Array.from({ length: 12 }, (_, index) =>
+    factory.asset({ ownerId: data.user.id, isFavorite: index < 6, originalFileName: `Sample-${index + 1}.jpg` }),
+  );
+  data.addAssets(assets);
+  api.on({
+    searchAssets: ({ body }) => {
+      const result = data.searchAssets({});
+      const items = assets.slice(body.city === 'Kyoto' ? 0 : 6, body.city === 'Kyoto' ? 6 : 12);
+      return { json: { ...result, assets: { ...result.assets, items, total: items.length, count: items.length } } };
+    },
+  });
+  await context.route('**/api/fork/search-presets/**', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ json: catalog });
+      return;
+    }
+    const id = new URL(route.request().url()).pathname.split('/').at(-1);
+    expect(route.request().method()).toBe('PATCH');
+    const body = route.request().postDataJSON();
+    catalog.presets = catalog.presets.map((preset) => (preset.id === id ? { ...preset, ...body } : preset));
+    await route.fulfill({ json: catalog.presets.find((preset) => preset.id === id) });
+  });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto(Route.photos());
+  await page.getByRole('button', { name: '已保存搜索', exact: true }).click();
+  await expect(page).toHaveURL(Route.photos());
+  await page.getByRole('button', { name: '旅行与生活', exact: true }).click();
+  await page.getByRole('link', { name: '旅行中收藏的照片', exact: true }).click();
+  await expect(page).toHaveURL(Route.savedSearches({ ruleId: firstId }));
+  await expect(app.timeline.thumbnail(assets[0])).toBeVisible();
+  await expect
+    .poll(async () => app.timeline.thumbnail(assets[0]).evaluate((element) => element.getBoundingClientRect().height))
+    .toBeLessThanOrEqual(235.5);
+  await expect(page.locator('#search-chips')).toHaveCount(0);
+  await expect(page.getByText('同时满足以下条件', { exact: true })).toHaveCount(0);
+  expect(api.searchAssets).toHaveBeenCalledWith({
+    body: expect.objectContaining({ city: 'Kyoto', isFavorite: true, type: 'IMAGE' }),
+  });
+  const output = process.env.SAVED_SEARCH_PREVIEW_DIR;
+  if (output) {
+    await mkdir(output, { recursive: true });
+    await page.screenshot({ path: `${output}/saved-searches-desktop.png`, fullPage: true });
+  }
+
+  // 切换规则只替换右侧照片，原规则条件不混入下一次请求。
+  await page.getByRole('link', { name: '高感光度照片', exact: true }).click();
+  await expect(app.timeline.thumbnail(assets[6])).toBeVisible();
+  await expect(app.timeline.thumbnail(assets[0])).toHaveCount(0);
+  expect(api.searchAssets).toHaveBeenCalledWith({
+    body: expect.objectContaining({ filter: expect.objectContaining({ iso: { gte: 1600 } }) }),
+  });
+  await page.getByRole('link', { name: '旅行中收藏的照片', exact: true }).click();
+  await expect(app.timeline.thumbnail(assets[0])).toBeVisible();
+  await app.timeline.thumbnail(assets[0]).click();
+  await app.viewer.waitForAsset(assets[0]);
+  await page.goBack();
+  await expect(page).toHaveURL(Route.savedSearches({ ruleId: firstId }));
+  await expect(app.timeline.thumbnail(assets[0])).toBeVisible();
+
+  await page.getByRole('button', { name: '编辑', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('城市 · Kyoto', { exact: true })).toBeVisible();
+  if (output) await page.screenshot({ path: `${output}/saved-searches-editor.png`, fullPage: true });
+  await dialog.getByRole('textbox').nth(0).fill('旅途精选');
+  await dialog.getByRole('combobox', { name: '所属文件夹' }).selectOption('');
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('link', { name: '旅途精选', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(app.timeline.thumbnail(assets[0])).toBeVisible();
+  await expect(page.locator('#search-chips')).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('button', { name: '编辑', exact: true })).toBeVisible();
+  await expect
+    .poll(async () => app.timeline.thumbnail(assets[0]).evaluate((element) => element.getBoundingClientRect().height))
+    .toBeLessThanOrEqual(100.5);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (output) await page.screenshot({ path: `${output}/saved-searches-mobile.png`, fullPage: true });
+});
+
+/** 第一条规则响应迟到，也不能覆盖第二条规则的照片或混入结果集合。 */
+test('keeps the selected rules photos when a previous response arrives late', async ({
+  page,
+  context,
+  api,
+  data,
+  app,
+}) => {
+  const firstId = '11111111-1111-4111-8111-111111111111';
+  const secondId = '22222222-2222-4222-8222-222222222222';
+  const first = factory.asset({ ownerId: data.user.id });
+  const second = factory.asset({ ownerId: data.user.id });
+  data.addAssets([first, second]);
+  const catalog: SearchPresetCatalog = {
+    folders: [],
+    presets: [
+      { id: firstId, name: 'Slow rule', conditions: { city: 'Kyoto' } },
+      { id: secondId, name: 'Current rule', conditions: { city: 'Osaka' } },
+    ],
+  };
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  api.on({
+    searchAssets: async ({ body }) => {
+      if (body.city === 'Kyoto') await gate;
+      const result = data.searchAssets({});
+      const items = [body.city === 'Kyoto' ? first : second];
+      return { json: { ...result, assets: { ...result.assets, items, count: 1, total: 1 } } };
+    },
+  });
+  await context.route('**/api/fork/search-presets/catalog', (route) => route.fulfill({ json: catalog }));
+  try {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(Route.savedSearches({ ruleId: firstId }));
+    await expect.poll(() => api.searchAssets.calls.length).toBe(1);
+    await page.getByRole('link', { name: 'Current rule', exact: true }).click();
+    await expect(app.timeline.thumbnail(second)).toBeVisible();
+    const lateResponse = page.waitForResponse(
+      (response) =>
+        response.url().includes('/api/search/metadata') && response.request().postDataJSON()?.city === 'Kyoto',
+    );
+    release();
+    await lateResponse;
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    );
+    await expect(app.timeline.thumbnail(first)).toHaveCount(0);
+    await expect(app.timeline.thumbnail(second)).toBeVisible();
+    expect(api.searchAssets).toHaveBeenCalledWith({ body: expect.objectContaining({ city: 'Osaka' }) });
+    expect(api.searchAssets).toHaveBeenCalledWith({ body: expect.objectContaining({ city: 'Kyoto' }) });
+  } finally {
+    release();
+  }
+});

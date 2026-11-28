@@ -2,6 +2,7 @@
   import { searchManager } from '#lib/managers/search-manager.svelte.ts';
   import { executeMutation, queryClient } from '#lib/queries/client.ts';
   import { getSearchPresetsQuery, searchPresetMutation, type SearchPreset } from '#lib/queries/search-preset.query.ts';
+  import { Route } from '#lib/route.ts';
   import {
     builtInSearchPresets,
     combineSearchConditions,
@@ -84,6 +85,9 @@
   <ModalBody>
     <div class="flex flex-col gap-5 p-4">
       <p class="text-sm text-immich-fg/70 dark:text-immich-dark-fg/70">{$t('search_presets_hint')}</p>
+      <a class="text-sm text-primary underline" href={Route.savedSearches()} onclick={onClose}
+        >{$t('saved_searches_manage')}</a
+      >
       <section aria-label={$t('search_preset_register')} class="rounded-xl border p-4">
         <form
           class="flex flex-col gap-3"

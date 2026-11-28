@@ -330,6 +330,11 @@ class SearchManager {
     };
   }
 
+  /** @returns 当前条件的独立API快照；不提交搜索，也不修改编辑器状态。 */
+  get query(): SearchQuery {
+    return this.#toQuery();
+  }
+
   /** 生成现有搜索 API 参数；全景开关关闭时省略字段，保留原有请求语义。 */
   #toQuery(): SearchQuery {
     const filter = this.effectiveFilter;
@@ -479,3 +484,10 @@ class SearchManager {
 }
 
 export const searchManager = new SearchManager();
+
+/** @param conditions 已保存规则的完整条件。@returns 独立搜索请求，不污染全局搜索栏或上一次临时条件。 */
+export function getSearchPresetQuery(conditions: SearchPresetConditions): SearchQuery {
+  const manager = new SearchManager();
+  manager.applyPreset(conditions);
+  return manager.query;
+}
