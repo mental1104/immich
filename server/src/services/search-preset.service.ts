@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { SearchPresetDto, SearchPresetFolderDto } from 'src/dtos/search-preset.dto.js';
+import type { SearchPresetDto, SearchPresetFolderDto, SearchPresetPositionDto } from 'src/dtos/search-preset.dto.js';
 import { SearchPresetRepository } from 'src/repositories/search-preset.repository.js';
 
 /** 处理个人条件登记的冲突和资源不存在语义；不执行搜索或绕过资产权限。 */
@@ -30,6 +30,10 @@ export class SearchPresetService {
         throw new ConflictException('Search preset name already exists');
       throw error;
     }
+  }
+  /** @param userId 当前账号。@param id 被移动的自有规则。@param dto 目标位置。@returns 原子移动完成；越权或过期锚点404，不覆盖任何条件。 */
+  async move(userId: string, id: string, dto: SearchPresetPositionDto): Promise<void> {
+    if (!(await this.repository.move(userId, id, dto))) throw new NotFoundException('Search rule position not found');
   }
   /** @param userId 当前账号。@returns 包含一级文件夹的规则目录。 */
   getCatalog(userId: string) {

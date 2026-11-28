@@ -2,8 +2,12 @@
   import { savedSearchSidebarManager as tree } from '#lib/managers/saved-search-sidebar-manager.svelte.ts';
   import SavedSearchEditor from '#lib/modals/SavedSearchEditor.svelte';
   import SavedSearchFolderEditor from '#lib/modals/SavedSearchFolderEditor.svelte';
-  import { queryClient } from '#lib/queries/client.ts';
-  import { getSearchCatalogQuery } from '#lib/queries/search-preset.query.ts';
+  import { executeMutation, queryClient } from '#lib/queries/client.ts';
+  import {
+    getSearchCatalogQuery,
+    searchPresetMoveMutation,
+    type SearchPreset,
+  } from '#lib/queries/search-preset.query.ts';
   import { Route } from '#lib/route.ts';
   import { Button, Icon, modalManager } from '@immich/ui';
   import {
@@ -36,12 +40,94 @@
     if (folderId) tree.folders.add(folderId);
   });
 
+  const dragType = 'application/x-immich-search-rule';
+  let draggingId = $state<string | null>(null);
+  let moving = $state(false);
+  /** 当前落点；空锚点代表组末尾，after只用于显示插入线。 */
+  let dropTarget = $state<{ folderId: string | null; beforeId: string | null; id: string; after: boolean } | null>(
+    null,
+  );
+  /** @param event 拖拽事件。@param rule 被拖规则。@returns 设置内部拖拽数据，保留冒泡使上传层识别内部拖动。 */
+  function startDrag(event: DragEvent, rule: SearchPreset) {
+    if (!event.dataTransfer || moving) {
+      event.preventDefault();
+      return;
+    }
+    draggingId = rule.id;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData(dragType, rule.id);
+  }
+  /** @returns 清理拖动及插入线，不导航或修改规则。 */
+  function endDrag() {
+    draggingId = null;
+    dropTarget = null;
+  }
+  /** @param event 拖拽事件。@returns 只接收当前规则树的拖动，文件及外部链接仍走原逻辑。 */
+  function acceptDrag(event: DragEvent): boolean {
+    if (!draggingId || moving || !event.dataTransfer?.types.includes(dragType)) return false;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    return true;
+  }
+  /** @param event 当前鼠标落点。@param rule 命中规则。@returns 按上下半行确定插入位置，仅显示预览线。 */
+  function hoverRule(event: DragEvent, rule: SearchPreset) {
+    if (!acceptDrag(event)) return;
+    if (rule.id === draggingId) {
+      dropTarget = null;
+      return;
+    }
+    const bounds = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const after = event.clientY > bounds.top + bounds.height / 2;
+    const folderId = rule.folderId ?? null;
+    const siblings = presets.filter((item) => (item.folderId ?? null) === folderId && item.id !== draggingId);
+    const index = siblings.findIndex((item) => item.id === rule.id);
+    dropTarget = { folderId, beforeId: after ? (siblings[index + 1]?.id ?? null) : rule.id, id: rule.id, after };
+  }
+  /** @param event 拖拽事件。@param folderId 目标文件夹，空表示未分组。@returns 设置组末落点，支持空文件夹和关闭的文件夹。 */
+  function hoverFolder(event: DragEvent, folderId: string | null) {
+    if (!acceptDrag(event)) return;
+    dropTarget = { folderId, beforeId: null, id: folderId ?? 'ungrouped', after: false };
+  }
+  /** @param event 最终释放事件。@returns 仅提交规则位置，失败保留服务器原顺序，避免覆盖并发编辑的条件。 */
+  async function dropRule(event: DragEvent) {
+    if (!acceptDrag(event) || !dropTarget || !draggingId) return;
+    const command = { id: draggingId, folderId: dropTarget.folderId, beforeId: dropTarget.beforeId };
+    endDrag();
+    moving = true;
+    try {
+      await executeMutation(searchPresetMoveMutation, [command]);
+    } finally {
+      moving = false;
+    }
+  }
+
   /** @param folderId 新建规则的默认一级文件夹，可省略。@returns 保存成功后直接打开其照片；取消不改变页面。 */
   async function create(folderId?: string) {
     const id = await modalManager.show(SavedSearchEditor, { folders, folderId });
     if (id) await goto(Route.savedSearches({ ruleId: id }));
   }
 </script>
+
+{#snippet ruleLink(preset: SearchPreset)}
+  <a
+    class="block truncate rounded-e-full px-3 py-2 hover:bg-subtle"
+    class:font-semibold={selectedId === preset.id}
+    class:text-primary={selectedId === preset.id}
+    class:opacity-40={draggingId === preset.id}
+    class:border-t-2={dropTarget?.id === preset.id && !dropTarget.after}
+    class:border-b-2={dropTarget?.id === preset.id && dropTarget.after}
+    class:border-primary={dropTarget?.id === preset.id}
+    aria-current={selectedId === preset.id ? 'page' : undefined}
+    draggable={!moving}
+    title={$t('saved_searches_drag_rule')}
+    ondragstart={(event) => startDrag(event, preset)}
+    ondragend={endDrag}
+    ondragover={(event) => hoverRule(event, preset)}
+    ondrop={dropRule}
+    href={Route.savedSearches({ ruleId: preset.id })}>{preset.name}</a
+  >
+{/snippet}
 
 <button
   type="button"
@@ -56,20 +142,24 @@
   ><Icon icon={tree.expanded ? mdiChevronDown : mdiChevronRight} size="18" />
 </button>
 {#if tree.expanded}
-  <div id="saved-search-rule-tree" class="ps-7 pb-2 text-sm" aria-label={$t('saved_searches')}>
+  <div aria-busy={moving} id="saved-search-rule-tree" class="ps-7 pb-2 text-sm" aria-label={$t('saved_searches')}>
     {#if catalog.isPending}<p role="status" class="px-3 py-2 opacity-60">{$t('loading')}</p>
     {:else if catalog.isError}<Button size="small" variant="ghost" onclick={() => catalog.refetch()}
         >{$t('retry')}</Button
       >
     {:else}
-      {#each presets.filter((preset) => !preset.folderId) as preset (preset.id)}
-        <a
-          class="block truncate rounded-e-full px-3 py-2 hover:bg-subtle"
-          class:font-semibold={selectedId === preset.id}
-          class:text-primary={selectedId === preset.id}
-          aria-current={selectedId === preset.id ? 'page' : undefined}
-          href={Route.savedSearches({ ruleId: preset.id })}>{preset.name}</a
+      {#if draggingId}
+        <button
+          type="button"
+          class="mb-1 w-full rounded-lg border border-dashed px-3 py-2 text-left"
+          class:ring-2={dropTarget?.id === 'ungrouped'}
+          class:ring-primary={dropTarget?.id === 'ungrouped'}
+          ondragover={(event) => hoverFolder(event, null)}
+          ondrop={dropRule}>{$t('saved_searches_ungrouped')}</button
         >
+      {/if}
+      {#each presets.filter((preset) => !preset.folderId) as preset (preset.id)}
+        {@render ruleLink(preset)}
       {/each}
       {#each folders as folder (folder.id)}
         <div class="group">
@@ -78,6 +168,10 @@
               type="button"
               class="flex min-w-0 grow items-center gap-2 rounded-e-full px-3 py-2 text-left hover:bg-subtle"
               aria-expanded={tree.folders.has(folder.id)}
+              class:ring-2={dropTarget?.id === folder.id}
+              class:ring-primary={dropTarget?.id === folder.id}
+              ondragover={(event) => hoverFolder(event, folder.id)}
+              ondrop={dropRule}
               onclick={() => {
                 if (tree.folders.has(folder.id)) tree.folders.delete(folder.id);
                 else tree.folders.add(folder.id);
@@ -99,13 +193,7 @@
           {#if tree.folders.has(folder.id)}
             <div class="ps-6">
               {#each presets.filter((preset) => preset.folderId === folder.id) as preset (preset.id)}
-                <a
-                  class="block truncate rounded-e-full px-3 py-2 hover:bg-subtle"
-                  class:font-semibold={selectedId === preset.id}
-                  class:text-primary={selectedId === preset.id}
-                  aria-current={selectedId === preset.id ? 'page' : undefined}
-                  href={Route.savedSearches({ ruleId: preset.id })}>{preset.name}</a
-                >
+                {@render ruleLink(preset)}
               {/each}
             </div>
           {/if}

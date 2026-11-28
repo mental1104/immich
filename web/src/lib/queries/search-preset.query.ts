@@ -105,3 +105,26 @@ export const searchFolderMutation = () =>
     },
     meta: { error: { toast: 'errors.something_went_wrong' } },
   });
+
+/** 一次移动只描述规则位置，不提交名称或搜索条件。 */
+export interface SearchPresetMove {
+  id: string;
+  folderId: string | null;
+  beforeId: string | null;
+}
+/** @param command 规则ID、目标组、插入前的规则ID；空锚点表示末尾。@returns 完成持久化；失败抛错，由统一toast显示。 */
+async function moveSearchPreset({ id, ...position }: SearchPresetMove): Promise<void> {
+  const response = await fetch(`${getBaseUrl()}/fork/search-presets/${id}/position`, {
+    method: 'PATCH',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(position),
+  });
+  if (!response.ok) throw new Error(`Search rule move failed: ${response.status}`);
+}
+/** @returns 移动成功后重新读取服务器目录，保持跨刷新、跨浏览器一致。 */
+export const searchPresetMoveMutation = () =>
+  asMutation(moveSearchPreset, {
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: searchCatalogQueryKey }),
+    meta: { error: { toast: 'errors.something_went_wrong' } },
+  });

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Kysely } from 'kysely';
 import { InjectKysely } from 'nestjs-kysely';
 import { randomUUID } from 'node:crypto';
-import type { SearchPresetDto, SearchPresetFolderDto } from 'src/dtos/search-preset.dto.js';
+import type { SearchPresetDto, SearchPresetFolderDto, SearchPresetPositionDto } from 'src/dtos/search-preset.dto.js';
 import type { DB } from 'src/schema/index.js';
 
 /** 只在当前用户的Fork登记表中读写，名称唯一性最终由数据库约束裁决。 */
@@ -27,7 +27,9 @@ export class SearchPresetRepository {
         .selectFrom('fork_search_preset')
         .select(['id', 'name', 'conditions', 'folderId'])
         .where('userId', '=', userId)
+        .orderBy('sortOrder')
         .orderBy('name')
+        .orderBy('id')
         .execute(),
       this.db
         .selectFrom('fork_search_preset_folder')
@@ -37,6 +39,47 @@ export class SearchPresetRepository {
         .execute(),
     ]);
     return { presets, folders };
+  }
+  /** @param userId 当前账号。@param id 被移动规则。@param dto 目标组及插入锚点。@returns 是否成功；不存在/跨账号/过期锚点返回false，且不修改任何规则。 */
+  async move(userId: string, id: string, dto: SearchPresetPositionDto): Promise<boolean> {
+    return this.db.transaction().execute(async (tx) => {
+      // 同账号移动串行化，避免两个拖拽交错写入序号；权限、锚点检查和更新在同一事务内完成。
+      const owner = await tx.selectFrom('user').select('id').where('id', '=', userId).forUpdate().executeTakeFirst();
+      if (!owner) return false;
+      const rules = await tx
+        .selectFrom('fork_search_preset')
+        .select(['id', 'folderId'])
+        .where('userId', '=', userId)
+        .orderBy('sortOrder')
+        .orderBy('name')
+        .orderBy('id')
+        .execute();
+      if (!rules.some((rule) => rule.id === id)) return false;
+      if (
+        dto.folderId &&
+        !(await tx
+          .selectFrom('fork_search_preset_folder')
+          .select('id')
+          .where('id', '=', dto.folderId)
+          .where('userId', '=', userId)
+          .executeTakeFirst())
+      )
+        return false;
+      const target = rules.filter((rule) => rule.folderId === dto.folderId && rule.id !== id);
+      const index = dto.beforeId === null ? target.length : target.findIndex((rule) => rule.id === dto.beforeId);
+      if (index < 0) return false;
+      target.splice(index, 0, { id, folderId: dto.folderId });
+      // 仅更新目标组的位置和归属，不覆盖可能同时编辑的名称或JSON条件。
+      for (const [sortOrder, rule] of target.entries()) {
+        await tx
+          .updateTable('fork_search_preset')
+          .set({ folderId: dto.folderId, sortOrder })
+          .where('id', '=', rule.id)
+          .where('userId', '=', userId)
+          .execute();
+      }
+      return true;
+    });
   }
   /** @param userId 当前账号。@param id 文件夹ID。@returns 只返回自有文件夹，否则为空。 */
   getFolder(userId: string, id: string) {

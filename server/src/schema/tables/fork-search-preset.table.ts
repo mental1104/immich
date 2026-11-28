@@ -1,4 +1,4 @@
-import { Column, ForeignKeyColumn, PrimaryColumn, Table, Unique } from '@immich/sql-tools';
+import { Column, ForeignKeyColumn, PrimaryColumn, Table, Unique, type Generated } from '@immich/sql-tools';
 import type { SearchPresetConditions } from 'src/dtos/search-preset.dto.js';
 import { ForkSearchPresetFolderTable } from 'src/schema/tables/fork-search-preset-folder.table.js';
 import { UserTable } from 'src/schema/tables/user.table.js';
@@ -20,6 +20,9 @@ export class ForkSearchPresetTable {
     index: true,
   })
   folderId!: string | null;
+  /** 同组显示顺序；旧规则默认0，目录以名称和ID稳定打破并列。 */
+  @Column({ type: 'integer', default: 0 })
+  sortOrder!: Generated<number>;
   @Column({ type: 'jsonb' })
   conditions!: SearchPresetConditions;
 }

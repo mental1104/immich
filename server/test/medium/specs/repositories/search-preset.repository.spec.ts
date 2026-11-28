@@ -194,4 +194,80 @@ describe('Search preset HTTP integration', () => {
     const ungrouped = await new SearchPresetRepository(db).getCatalog(first.id);
     expect(ungrouped.presets.find((item) => item.id === id)?.folderId).toBeNull();
   });
+  /** 排序只更新位置，不覆盖JSON；跨账号和过期/跨组锚点必须整体拒绝。 */
+  it('persists atomic moves, isolates owners and serializes concurrent moves', async () => {
+    const server = app.getHttpServer();
+    const folderA = (await request(server).post('/fork/search-presets/folders').send({ name: 'Move A' }).expect(201))
+      .body.id;
+    const folderB = (await request(server).post('/fork/search-presets/folders').send({ name: 'Move B' }).expect(201))
+      .body.id;
+    const rules = [];
+    for (const name of ['Move one', 'Move two', 'Move three']) {
+      const response = await request(server)
+        .post('/fork/search-presets')
+        .send({ name, folderId: folderA, conditions: { model: name } })
+        .expect(201);
+      rules.push(response.body as { id: string; name: string; conditions: { model: string } });
+    }
+    const [one, two, three] = rules;
+    await request(server)
+      .patch('/fork/search-presets/' + three.id + '/position')
+      .send({ folderId: folderA, beforeId: one.id })
+      .expect(204);
+    let catalog = await new SearchPresetRepository(db).getCatalog(first.id);
+    expect(catalog.presets.filter((rule) => rule.folderId === folderA).map((rule) => rule.id)).toEqual([
+      three.id,
+      one.id,
+      two.id,
+    ]);
+    await request(server)
+      .patch('/fork/search-presets/' + one.id + '/position')
+      .send({ folderId: folderB, beforeId: null })
+      .expect(204);
+    // 锚点不在目标组，或同一请求夹带条件时，原目录必须保持原样。
+    const before = await new SearchPresetRepository(db).getCatalog(first.id);
+    await request(server)
+      .patch('/fork/search-presets/' + two.id + '/position')
+      .send({ folderId: folderB, beforeId: three.id })
+      .expect(404);
+    await request(server)
+      .patch('/fork/search-presets/' + two.id + '/position')
+      .send({ folderId: null, beforeId: null, conditions: { isFavorite: true } })
+      .expect(400);
+    app.authenticate.mockResolvedValue(AuthFactory.from(second).session().build());
+    await request(server)
+      .patch('/fork/search-presets/' + one.id + '/position')
+      .send({ folderId: null, beforeId: null })
+      .expect(404);
+    const outsider = (
+      await request(server)
+        .post('/fork/search-presets')
+        .send({ name: 'Outsider', conditions: { isFavorite: true } })
+        .expect(201)
+    ).body;
+    await request(server)
+      .patch('/fork/search-presets/' + outsider.id + '/position')
+      .send({ folderId: folderA, beforeId: null })
+      .expect(404);
+    expect(await new SearchPresetRepository(db).getCatalog(first.id)).toEqual(before);
+    app.authenticate.mockResolvedValue(auth);
+    await Promise.all([
+      request(server)
+        .patch('/fork/search-presets/' + three.id + '/position')
+        .send({ folderId: folderB, beforeId: null })
+        .expect(204),
+      request(server)
+        .patch('/fork/search-presets/' + two.id + '/position')
+        .send({ folderId: null, beforeId: null })
+        .expect(204),
+    ]);
+    catalog = await new SearchPresetRepository(db).getCatalog(first.id);
+    for (const rule of rules)
+      expect(catalog.presets.find((item) => item.id === rule.id)?.conditions).toEqual(rule.conditions);
+    expect(catalog.presets.filter((rule) => rule.folderId === folderB).map((rule) => rule.id)).toEqual([
+      one.id,
+      three.id,
+    ]);
+    expect(catalog.presets.find((rule) => rule.id === two.id)?.folderId).toBeNull();
+  });
 });

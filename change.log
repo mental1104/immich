@@ -1,3 +1,10 @@
+## 2026-11-28：搜索规则拖拽排序及跨文件夹移动
+
+- 来源codex/feature-saved-search-drag，从dev467335491隔离；官方v3.4.2不变，无上游同步。左侧规则可拖到其他规则前后、文件夹名称或拖动时出现的未分组落点；成功保存后刷新目录，失败保留原顺序。
+- 单独新增sortOrder整数默认0，不写入conditions JSONB。旧规则按原名称顺序稳定排列；位置专用PATCH /fork/search-presets/:id/position只接收folderId和beforeId，不提交名称/条件。目标组重排和改归属在同一事务内，按账号锁串行化移动并验证来源/目标/锚点所有权。旧列表与catalog响应字段不变，新增迁移1795795200001-ForkSearchPresetOrder，未改旧迁移、官方mobile或SDK。
+- server/Web TypeScript、Svelte零错误零警告及Web生产构建通过；已补真实PG/HTTP排序、跨账号、跨组锚点、并发及浏览器拖拽/刷新/失败场景。隔离镜像HTTP与完整浏览器验收仍在执行，本条尚未记录为正式部署；触屏原生拖拽与官方客户端真机未验证。
+- 回退需保留新增迁移定义以兼容账本；停止使用排序不影响分组、条件或照片。down仅丢弃显示顺序，不恢复历史顺序；原有全库备份与分组资料继续保留。
+
 ## 2026-11-28：已保存搜索深色表单与侧栏入口对齐修复
 
 - 来源：codex/fix-saved-search-appearance，从dev 579c066da隔离，产品提交b444224a5；官方基线v3.4.2未变，没有同步上游。仅修改SavedSearchEditor.svelte与SavedSearchesSidebar.svelte，保留现有搜索与图库功能。

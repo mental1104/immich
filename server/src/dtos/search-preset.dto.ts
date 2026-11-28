@@ -73,3 +73,8 @@ export class SearchPresetDto extends createZodDto(
 
 /** 一级文件夹只接受名称；账号来自鉴权，禁止嵌套。 */
 export class SearchPresetFolderDto extends createZodDto(z.strictObject({ name: z.string().trim().min(1).max(100) })) {}
+
+/** 单条规则的目标位置；null文件夹代表未分组，null锚点代表组末尾，不允许写入名称或条件。 */
+export class SearchPresetPositionDto extends createZodDto(
+  z.strictObject({ folderId: z.uuid().nullable(), beforeId: z.uuid().nullable() }),
+) {}
