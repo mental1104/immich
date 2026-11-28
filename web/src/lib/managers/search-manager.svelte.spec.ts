@@ -1,5 +1,5 @@
-import { MediaType } from '#lib/constants.ts';
-import { searchManager } from '#lib/managers/search-manager.svelte.ts';
+import { MediaType, QueryType } from '#lib/constants.ts';
+import { getSearchPresetQuery, searchManager } from '#lib/managers/search-manager.svelte.ts';
 import { AssetTypeEnum } from '@immich/sdk';
 import { goto } from '$app/navigation';
 
@@ -134,4 +134,14 @@ describe('SearchManager', () => {
     expect(query.make).toBeUndefined();
     expect(query.lensModel).toBeUndefined();
   });
+});
+
+/** 已保存的备注文字明确使用结构化匹配，不被旧description地址的画面搜索迁移影响。 */
+it('keeps saved photo-note rules structured without changing temporary search', () => {
+  searchManager.filter.query = 'temporary';
+  const request = getSearchPresetQuery({ query: { type: QueryType.DESCRIPTION, value: 'harbor notes' }, mediaType: MediaType.Image });
+  expect(request.filter).toMatchObject({ description: { like: 'harbor notes' }, type: { eq: AssetTypeEnum.Image } });
+  expect('description' in request).toBe(false);
+  expect(request.query).toBeUndefined();
+  expect(searchManager.filter.query).toBe('temporary');
 });

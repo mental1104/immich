@@ -426,12 +426,12 @@ class SearchManager {
       } as SearchQuery;
     }
 
+    // 备注文字模式已在结构化分支返回；这里保留其余平铺搜索合同。
     return {
       query: filter.queryType === 'smart' ? query : undefined,
       queryAssetId: filter.queryAssetId || undefined,
       ocr: filter.queryType === 'ocr' ? query : undefined,
       originalFileName: filter.queryType === 'metadata' ? query : undefined,
-      description: filter.queryType === 'description' ? query : undefined,
       originalPath: filter.queryType === 'fullPath' ? filter.query.trim() || undefined : undefined,
       country: this.#emptyStringToNull(filter.location.country),
       state: this.#emptyStringToNull(filter.location.state),
