@@ -66,14 +66,14 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
       },
     ],
   };
-  const assets = Array.from({ length: 60 }, (_, index) =>
-    factory.asset({ ownerId: data.user.id, isFavorite: index < 30, originalFileName: `Sample-${index + 1}.jpg` }),
+  const assets = Array.from({ length: 160 }, (_, index) =>
+    factory.asset({ ownerId: data.user.id, isFavorite: index < 80, originalFileName: `Sample-${index + 1}.jpg` }),
   );
   data.addAssets(assets);
   api.on({
     searchAssets: ({ body }) => {
       const result = data.searchAssets({});
-      const items = assets.slice(body.city === 'Kyoto' ? 0 : 30, body.city === 'Kyoto' ? 30 : 60);
+      const items = assets.slice(body.city === 'Kyoto' ? 0 : 80, body.city === 'Kyoto' ? 80 : 160);
       return { json: { ...result, assets: { ...result.assets, items, total: items.length, count: items.length } } };
     },
   });
@@ -109,7 +109,7 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
   await scroller.evaluate((element) => {
     element.scrollTop = element.scrollHeight;
   });
-  await expect(app.timeline.thumbnail(assets[29])).toBeVisible();
+  await expect(app.timeline.thumbnail(assets[79])).toBeVisible();
   await scroller.evaluate((element) => {
     element.scrollTop = 0;
   });
@@ -122,7 +122,7 @@ test('opens rules from the sidebar as photos and reveals conditions only in the 
 
   // 切换规则只替换右侧照片，原规则条件不混入下一次请求。
   await page.getByRole('link', { name: '高感光度照片', exact: true }).click();
-  await expect(app.timeline.thumbnail(assets[30])).toBeVisible();
+  await expect(app.timeline.thumbnail(assets[80])).toBeVisible();
   await expect(app.timeline.thumbnail(assets[0])).toHaveCount(0);
   expect(api.searchAssets).toHaveBeenCalledWith({
     body: expect.objectContaining({ filter: expect.objectContaining({ iso: { gte: 1600 } }) }),
