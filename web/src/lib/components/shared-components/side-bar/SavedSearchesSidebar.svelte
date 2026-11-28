@@ -45,15 +45,15 @@
 
 <button
   type="button"
-  class="flex w-full items-center gap-4 rounded-e-full px-6 py-3 text-left text-sm font-medium hover:bg-subtle"
+  class="flex w-full items-center gap-4 rounded-e-full py-3 ps-5 pe-4 text-left hover:bg-subtle hover:text-primary"
   aria-expanded={tree.expanded}
   aria-controls="saved-search-rule-tree"
   onclick={() => (tree.expanded = !tree.expanded)}
 >
-  <Icon icon={mdiBookmarkMultipleOutline} size="24" /><span class="grow">{$t('saved_searches')}</span><Icon
-    icon={tree.expanded ? mdiChevronDown : mdiChevronRight}
-    size="18"
-  />
+  <!-- 与NavbarItem保持相同左边距、图标尺寸及文字样式。 -->
+  <Icon icon={mdiBookmarkMultipleOutline} size="1.375em" class="shrink-0" /><span class="grow text-sm font-medium"
+    >{$t('saved_searches')}</span
+  ><Icon icon={tree.expanded ? mdiChevronDown : mdiChevronRight} size="18" />
 </button>
 {#if tree.expanded}
   <div id="saved-search-rule-tree" class="ps-7 pb-2 text-sm" aria-label={$t('saved_searches')}>

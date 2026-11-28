@@ -116,6 +116,7 @@
   }}
 >
   <ModalBody>
+    <!-- 原生select和input同时指定前景/背景，展开的option沿用相同配色。 -->
     <fieldset disabled={busy} class="flex flex-col gap-5 p-5">
       <div class="grid gap-4 sm:grid-cols-2">
         <Field label={$t('saved_searches_rule_name')}
@@ -128,7 +129,11 @@
         >
         <label class="flex flex-col gap-2 text-sm"
           >{$t('saved_searches_folder')}
-          <select class="bg-surface rounded-lg border p-3" bind:value={folder} disabled={busy}>
+          <select
+            class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-lg border p-3"
+            bind:value={folder}
+            disabled={busy}
+          >
             <option value="">{$t('saved_searches_ungrouped')}</option>
             {#each folders as item (item.id)}<option value={item.id}>{item.name}</option>{/each}
           </select>
@@ -160,7 +165,7 @@
         <div class="flex flex-wrap items-end gap-2">
           <select
             id="search-rule-field"
-            class="bg-surface min-w-32 rounded-lg border p-2.5"
+            class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 min-w-32 rounded-lg border p-2.5"
             bind:value={field}
             onchange={() => {
               value = field === 'mediaType' ? 'image' : field === 'rating' ? '5' : '';
@@ -170,7 +175,11 @@
             {#each fields as [id, label] (id)}<option value={id}>{$t(label)}</option>{/each}
           </select>
           {#if field === 'query'}
-            <select class="bg-surface rounded-lg border p-2.5" bind:value={queryType} aria-label={$t('search_type')}>
+            <select
+              class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-lg border p-2.5"
+              bind:value={queryType}
+              aria-label={$t('search_type')}
+            >
               <option value={QueryType.SMART}>{$t('context')}</option>
               <option value={QueryType.METADATA}>{$t('filename')}</option>
               <option value={QueryType.DESCRIPTION}>{$t('description')}</option>
@@ -180,7 +189,7 @@
           {/if}
           {#if numeric}
             <select
-              class="bg-surface rounded-lg border p-2.5"
+              class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-lg border p-2.5"
               bind:value={operator}
               aria-label={$t('saved_searches_operator')}
             >
@@ -191,7 +200,7 @@
           {/if}
           {#if field === 'mediaType'}
             <select
-              class="bg-surface rounded-lg border p-2.5"
+              class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-lg border p-2.5"
               bind:value
               aria-label={$t('saved_searches_condition_value')}
             >
@@ -201,7 +210,7 @@
             </select>
           {:else if field === 'rating'}
             <select
-              class="bg-surface rounded-lg border p-2.5"
+              class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 rounded-lg border p-2.5"
               bind:value
               aria-label={$t('saved_searches_condition_value')}
             >
@@ -210,7 +219,7 @@
             </select>
           {:else if !boolean}
             <input
-              class="bg-surface min-w-0 flex-1 rounded-lg border p-2.5"
+              class="bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-100 min-w-0 flex-1 rounded-lg border p-2.5"
               type={date ? 'date' : 'text'}
               inputmode={numeric ? 'decimal' : 'text'}
               bind:value
