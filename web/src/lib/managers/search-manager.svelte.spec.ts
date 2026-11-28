@@ -139,9 +139,12 @@ describe('SearchManager', () => {
 /** 已保存的备注文字明确使用结构化匹配，不被旧description地址的画面搜索迁移影响。 */
 it('keeps saved photo-note rules structured without changing temporary search', () => {
   searchManager.filter.query = 'temporary';
-  const request = getSearchPresetQuery({ query: { type: QueryType.DESCRIPTION, value: 'harbor notes' }, mediaType: MediaType.Image });
+  const request = getSearchPresetQuery({
+    query: { type: QueryType.DESCRIPTION, value: 'harbor notes' },
+    mediaType: MediaType.Image,
+  });
   expect(request.filter).toMatchObject({ description: { like: 'harbor notes' }, type: { eq: AssetTypeEnum.Image } });
   expect('description' in request).toBe(false);
-  expect(request.query).toBeUndefined();
+  expect('query' in request ? request.query : undefined).toBeUndefined();
   expect(searchManager.filter.query).toBe('temporary');
 });
