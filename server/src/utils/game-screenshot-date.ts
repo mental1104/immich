@@ -22,7 +22,7 @@ export function getGameScreenshotCaptureDate(
   let fields: number[];
   let milliseconds = 0;
   const steam =
-    /^(?:(?:IMG_|Screenshot[-_]))?(?:\d{1,19}_)?(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:_\d+)+(?: \(\d+\))?-?\.(?:png|jpe?g)$/i.exec(
+    /^(?:IMG_|Screenshot[-_]|[^/\\\r\n]+-)?(?:\d{1,19}_)?(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:_\d+)+(?: \(\d+\)| \d+)?-?\.(?:png|jpe?g)$/i.exec(
       name,
     );
   const nintendo = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})-[a-f\d]{32}(?: \(\d+\))?\.(?:png|jpe?g)$/i.exec(
@@ -37,7 +37,7 @@ export function getGameScreenshotCaptureDate(
       name,
     );
   const compact =
-    /^(?:Screenshot|ScreenShot|ffxiv)[_-]?(\d{4})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})(?:_\d+)?(?: \(\d+\))?\.(?:bmp|png|jpe?g)$/i.exec(
+    /^(?:Screenshot|ScreenShot|ffxiv|IMG|photomode)[_-]?(\d{4})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})(?:_\d+)?(?: \(\d+\))?\.(?:bmp|png|jpe?g)$/i.exec(
       name,
     );
   if (steam) {

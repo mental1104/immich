@@ -17,6 +17,10 @@ describe(getGameScreenshotCaptureDate.name, () => {
     ['Screenshot_20240225-201335.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
     ['1234567890123456789_20240225201335_1.png', 'steam_filename', '2024-02-25T20:13:35.000'],
     ['Screenshot-20240225201335_1-.jpg', 'steam_filename', '2024-02-25T20:13:35.000'],
+    ['Synthetic Game-20240225201335_1-.jpg', 'steam_filename', '2024-02-25T20:13:35.000'],
+    ['1234567_20240225201335_1 2.jpg', 'steam_filename', '2024-02-25T20:13:35.000'],
+    ['IMG_20240225_201335.jpg', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
+    ['photomode_20240225_201335.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
   ])('reads %s without using filesystem dates', (name, source, localIso) => {
     expect(getGameScreenshotCaptureDate(name)).toMatchObject({ source, localIso });
   });
