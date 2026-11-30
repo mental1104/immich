@@ -37,9 +37,9 @@ import {
 import { clamp, isEqual } from 'lodash-es';
 import { SvelteDate, SvelteSet } from 'svelte/reactivity';
 import { isMismatched, updateObject } from './internal/utils.svelte';
+import { SceneStackSupport } from './scene-stacks.ts';
 import { TimelineDay } from './timeline-day.svelte';
 import { TimelineMonth } from './timeline-month.svelte';
-import { SceneStackSupport } from './scene-stacks.ts';
 import type {
   AssetDescriptor,
   Direction,
@@ -125,6 +125,14 @@ export class TimelineManager extends VirtualScrollManager {
 
     this.#unsubscribes.push(
       eventManager.on({
+        PanoramaThumbnailLayout: (userId) => {
+          if (!authManager.authenticated || authManager.user.id !== userId || authManager.isSharedLink) return;
+          // 原生时间线的几何不是derived状态；异步识别完成后同步重排已加载月份，避免卡片缩窄但留下空洞。
+          for (const month of this.months) {
+            if (month.isLoaded) updateGeometry(this, month, { invalidateHeight: true });
+          }
+          this.updateViewportProximities();
+        },
         AssetUpdate: (asset: AssetResponseDto) => {
           const timelineAsset = toTimelineAsset(asset);
           if (this.#options.albumId || this.#options.personId) {

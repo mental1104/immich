@@ -1,4 +1,5 @@
 import { isPanoramaImage } from '#lib/components/asset-viewer/x5/x5-jpg.ts';
+import { registerPanoramaLayoutIds } from '#lib/managers/panorama-layout.svelte.ts';
 import { AssetTypeEnum, AssetVisibility, searchAssets, searchRandom } from '@immich/sdk';
 import { queryOptions } from '@tanstack/svelte-query';
 
@@ -34,6 +35,7 @@ export const getX5PanoramaIdsQuery = (userId: string) =>
         ids.push(...result.assets.items.filter(isPanoramaImage).map((asset) => asset.id));
         if (!result.assets.nextPage) break;
       }
+      registerPanoramaLayoutIds(userId, ids);
       return ids;
     },
   });
