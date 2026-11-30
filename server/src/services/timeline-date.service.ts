@@ -18,6 +18,7 @@ import { getGameScreenshotCaptureDate } from 'src/utils/game-screenshot-date.js'
 import { materializeIphoneBackupImage } from 'src/utils/iphone-backup-image.js';
 import {
   prepareTimelineFile,
+  readOptionalTimelineSidecar,
   timelineFileChecksum,
   timelineFileSignature,
   type TimelineFilePlan,
@@ -391,7 +392,8 @@ export class TimelineDateService {
         .where('assetId', '=', id)
         .where('type', '=', AssetFileType.Sidecar)
         .executeTakeFirst();
-      if (sidecar && hasEmbeddedCaptureDate(await this.metadata.readTimelineDateTags(sidecar.path))) return 'skipped';
+      const sidecarTags = sidecar ? await readOptionalTimelineSidecar(sidecar.path, this.metadata) : undefined;
+      if (sidecarTags && hasEmbeddedCaptureDate(sidecarTags)) return 'skipped';
     }
     if (!record) {
       const locked = asset.lockedProperties?.includes('dateTimeOriginal');

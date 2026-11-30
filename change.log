@@ -1,3 +1,11 @@
+## 2026-11-30：日期节点兼容失效的旁车引用
+
+- 来源 codex/fix-timeline-missing-sidecar，从 dev 15208d108 隔离；官方基线 v3.4.2 不变，无上游同步。原片日期缺失时，节点会读取 asset_file 登记的旁车；历史失效引用触发 File not found 并被归为通用处理失败。只读诊断范围中 4768 条旁车路径均 ENOENT，原片 stat 全部可读，重试前完整资产/EXIF/任务行与原片签名已保存在私有目录。
+- 在 timeline-date-file.ts 增加可选旁车读取，先确认文件存在；读取失败时重新 stat，仅确切 ENOENT 允许回退，包含检查后文件被移动的竞态。现存但不可读或非文件的路径以 TIMELINE_SIDECAR_READ_FAILED 保留，解析警告以 TIMELINE_SIDECAR_METADATA_WARNING 保留；有效旁车日期仍优先。timeline-date.service.ts 仅接入此读取器，四并发、日期选择、原片发布锁和备份身份保护保持，不删除数据库引用、不创建 .xmp 文件。
+- TypeScript、相关 ESLint、完整 Nest 构建及 74 项日期/真实 ExifTool 回归通过，其中 9 项新增断言覆盖缺失、有效日期、读取期间消失、权限/IO 错误、破损 XML 和分组警告。隔离真实应用先复现旧版失败，再通过 9 个修复场景，核验同一失败记录重试、旁车日期优先级、无日期旁车、破损/目录拒绝、只读时日期锁、备份身份、无新旁车及四并发上限。
+- 完整产物核对 1688 个后端文件，运行模块仅日期服务和日期文件工具改变；6756 个 Web 文件逐字节一致。123 条迁移原名内容校验通过，无 API 合同、数据库结构、SDK、mobile、Web 或 CI 改动；官方手机真机未验证，不作性能提升结论，不推远端、不改 main。部署及定向批次结果另记。
+- 回退此前四并发镜像可保留队列、日期锁和文件备份；回切不会撤销已登记日期或文件内嵌，数据恢复仍须逐项核对版本，不能清队列或覆盖旧数据库快照。Snipaste 当前挂载只读，修复失效引用后仍保留文件写入限制。私有逐项证据在 Backup/immich/saved-searches-20261128/timeline-missing-sidecar-20261130。
+
 ## 2026-11-30：日期固化队列提高至四并发
 
 - 来源 codex/fix-timeline-date-concurrency，从 dev 77e822d43 隔离；官方基线 v3.4.2 不变，无上游同步。只修改 server/src/services/timeline-date.service.ts 的全局及 worker 并发上限，共用常量 4；读取、备份和暂存可并行，原片发布仍持有 ForkIphoneBackup 数据库锁。固定资产 jobId、三次重试、文件版本检查、备份身份保护、暂停及恢复规则保持。

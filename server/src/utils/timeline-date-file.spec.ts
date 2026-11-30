@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { LoggingRepository } from 'src/repositories/logging.repository.js';
 import { MetadataRepository } from 'src/repositories/metadata.repository.js';
-import { prepareTimelineFile } from 'src/utils/timeline-date-file.js';
-import { readEmbeddedTimelineDate, type TimelineDate } from 'src/utils/timeline-date.js';
+import { prepareTimelineFile, readOptionalTimelineSidecar } from 'src/utils/timeline-date-file.js';
+import { hasEmbeddedCaptureDate, readEmbeddedTimelineDate, type TimelineDate } from 'src/utils/timeline-date.js';
 
 /**
 构造只有 IFD1 缩略图的真实 JPEG，补日期时 TIFF 指针必然重排，不使用私人测试图片。
@@ -85,6 +85,67 @@ describe('timeline file preparation', () => {
     await metadata.teardown();
     await rm(root, { recursive: true, force: true });
   });
+
+  it('ignores a missing registered sidecar without creating it or calling ExifTool', async () => {
+    const path = join(root, 'missing.xmp');
+    const reader = { readTimelineDateTags: vi.fn() };
+    await expect(readOptionalTimelineSidecar(path, reader)).resolves.toBeUndefined();
+    expect(reader.readTimelineDateTags).not.toHaveBeenCalled();
+    expect(await readdir(root)).toEqual([]);
+  });
+
+  it('retains the capture date in an existing sidecar without changing its bytes', async () => {
+    const path = join(root, 'existing.xmp');
+    const bytes = Buffer.from(
+      '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description xmlns:exif="http://ns.adobe.com/exif/1.0/" exif:DateTimeOriginal="2019-08-15T13:21:00+08:00"/></rdf:RDF></x:xmpmeta>',
+    );
+    await writeFile(path, bytes);
+    expect(hasEmbeddedCaptureDate((await readOptionalTimelineSidecar(path, metadata))!)).toBe(true);
+    expect(await readFile(path)).toEqual(bytes);
+  });
+
+  it('allows a sidecar removed between stat and ExifTool to fall back', async () => {
+    const path = join(root, 'removed.xmp');
+    await writeFile(path, 'temporary');
+    const reader = {
+      /** @returns 模拟先通过存在检查，随后由外部移动导致读取缺失。 */
+      readTimelineDateTags: async () => {
+        await rm(path);
+        throw new Error('File not found');
+      },
+    };
+    await expect(readOptionalTimelineSidecar(path, reader)).resolves.toBeUndefined();
+  });
+
+  it.each(['EACCES', 'EPERM', 'EIO'])(
+    'preserves a sidecar read failure %s while the file remains present',
+    async (code) => {
+      const path = join(root, 'unreadable.xmp');
+      await writeFile(path, 'existing bytes');
+      const reader = {
+        /** @returns 注入非缺失读取错误，验证存在的文件不能被当成缺失忽略。 */
+        readTimelineDateTags: vi.fn().mockRejectedValue(Object.assign(new Error('Cannot read sidecar'), { code })),
+      };
+      await expect(readOptionalTimelineSidecar(path, reader)).rejects.toThrow('TIMELINE_SIDECAR_READ_FAILED');
+      expect(await readFile(path)).toEqual(Buffer.from('existing bytes'));
+    },
+  );
+
+  it('keeps malformed existing XMP warnings as a failure', async () => {
+    const path = join(root, 'malformed.xmp');
+    await writeFile(path, '<x:xmpmeta><broken');
+    await expect(readOptionalTimelineSidecar(path, metadata)).rejects.toThrow('TIMELINE_SIDECAR_METADATA_WARNING');
+  });
+
+  it.each([{ warnings: ['Invalid XMP'] }, { 'ExifTool:Warning': 'Invalid XMP' }])(
+    'retains sidecar metadata warnings from %j',
+    async (tags) => {
+      const path = join(root, 'warning.xmp');
+      await writeFile(path, 'existing bytes');
+      const reader = { readTimelineDateTags: vi.fn().mockResolvedValue(tags) };
+      await expect(readOptionalTimelineSidecar(path, reader)).rejects.toThrow('TIMELINE_SIDECAR_METADATA_WARNING');
+    },
+  );
 
   it.each(['jpeg', 'png'] as const)(
     'backs up %s without re-encoding pixels or modifying the original',

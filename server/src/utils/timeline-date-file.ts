@@ -2,7 +2,7 @@ import { DateTime } from 'luxon';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { chmod, copyFile, lstat, mkdir, open, readFile, realpath, rm } from 'node:fs/promises';
+import { chmod, copyFile, lstat, mkdir, open, readFile, realpath, rm, stat } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import type { MetadataRepository } from 'src/repositories/metadata.repository.js';
@@ -18,6 +18,45 @@ export interface TimelineFilePlan {
   signature: string;
   image: string;
   afterSize: number;
+}
+
+/**
+读取登记的可选旁车；失效引用和读取期间消失均按无旁车处理，不创建文件或删除数据库引用。
+@param path 资产登记的旁车路径，只用于读取。
+@param metadata 严格日期读取器；现存文件读取失败及元数据警告必须继续上报。
+@returns 文件确认 ENOENT 时为 undefined，其余返回日期标签；权限等失败保留 cause 并抛出固定错误码。
+*/
+export async function readOptionalTimelineSidecar(
+  path: string,
+  metadata: Pick<MetadataRepository, 'readTimelineDateTags'>,
+): Promise<Record<string, unknown> | undefined> {
+  let tags: Record<string, unknown>;
+  try {
+    const info = await stat(path);
+    if (!info.isFile()) throw new Error('INVALID_TIMELINE_SIDECAR');
+    tags = await metadata.readTimelineDateTags(path);
+  } catch (error) {
+    // ExifTool 不保留文件系统错误码，重新核对路径，只允许确切的缺失回退，不能吞掉权限或损坏。
+    try {
+      await stat(path);
+    } catch (statusError) {
+      if ((statusError as NodeJS.ErrnoException).code === 'ENOENT') return undefined;
+      throw new Error('TIMELINE_SIDECAR_READ_FAILED', { cause: statusError });
+    }
+    throw new Error('TIMELINE_SIDECAR_READ_FAILED', { cause: error });
+  }
+  const warnings = [
+    tags.errors,
+    tags.warnings,
+    ...Object.entries(tags)
+      .filter(([key]) => /(?:^|:)(?:Error|Warning)$/.test(key))
+      .map(([, value]) => value),
+  ];
+  if (
+    warnings.some((value) => (Array.isArray(value) ? value.length > 0 : typeof value === 'string' && value.length > 0))
+  )
+    throw new Error('TIMELINE_SIDECAR_METADATA_WARNING');
+  return tags;
 }
 
 /** @param path 待验证的普通文件。@returns 不依赖秒级时间戳的稳定签名，拒绝符号链接。 */
