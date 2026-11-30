@@ -74,6 +74,13 @@ describe('timeline date provenance', () => {
     expect(preservesTimelineMetadata(before, { ...before, 'EXIF:GPS:GPSLatitude': 32 })).toBe(false);
     expect(preservesTimelineMetadata(before, { ...before, 'XMP:XMP-dc:Identifier': 'new' })).toBe(false);
   });
+  it('allows only an empty OtherImage pointer to move without binary evidence', () => {
+    const before = { 'EXIF:ExifIFD:OtherImageStart': 160, 'EXIF:ExifIFD:OtherImageLength': 0 };
+    expect(preservesTimelineMetadata(before, { ...before, 'EXIF:ExifIFD:OtherImageStart': 384 })).toBe(true);
+    expect(preservesTimelineMetadata(before, { ...before, 'EXIF:ExifIFD:OtherImageLength': 1 })).toBe(false);
+    const nonempty = { ...before, 'EXIF:ExifIFD:OtherImageLength': 1 };
+    expect(preservesTimelineMetadata(nonempty, { ...nonempty, 'EXIF:ExifIFD:OtherImageStart': 384 })).toBe(false);
+  });
   it.each(['Composite:GPSDateTime', 'MakerNotes:Sony:SonyDateTime2', 'XMP:XMP-photoshop:SourceImageCreateTime'])(
     'preserves the upstream capture-date source %s',
     (key) => {

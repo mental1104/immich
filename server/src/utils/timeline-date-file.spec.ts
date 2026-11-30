@@ -10,25 +10,48 @@ import { readEmbeddedTimelineDate, type TimelineDate } from 'src/utils/timeline-
 /**
 构造只有 IFD1 缩略图的真实 JPEG，补日期时 TIFF 指针必然重排，不使用私人测试图片。
 @param path 合成测试图片路径。@returns 内嵌缩略图原始 JPEG 字节，供独立提取比对。
+@param emptyOtherImage 是否同时构造一个长度为零、没有实际预览数据的 ExifIFD 指针。
 */
-async function createThumbnailFixture(path: string): Promise<Buffer> {
-  const image = await sharp({ create: { width: 32, height: 16, channels: 3, background: 'red' } }).jpeg().toBuffer();
+async function createThumbnailFixture(path: string, emptyOtherImage = false): Promise<Buffer> {
+  const image = await sharp({ create: { width: 32, height: 16, channels: 3, background: 'red' } })
+    .jpeg()
+    .toBuffer();
   const thumbnail = await sharp({ create: { width: 8, height: 4, channels: 3, background: 'blue' } })
     .jpeg()
     .toBuffer();
-  const tiff = Buffer.alloc(56);
+  const ifd1 = emptyOtherImage ? 56 : 14;
+  const thumbnailOffset = ifd1 + 42;
+  const tiff = Buffer.alloc(thumbnailOffset);
   tiff.write('MM');
   tiff.writeUInt16BE(42, 2);
   tiff.writeUInt32BE(8, 4);
-  tiff.writeUInt32BE(14, 10);
-  tiff.writeUInt16BE(3, 14);
+  if (emptyOtherImage) {
+    tiff.writeUInt16BE(1, 8);
+    tiff.writeUInt16BE(0x87_69, 10);
+    tiff.writeUInt16BE(4, 12);
+    tiff.writeUInt32BE(1, 14);
+    tiff.writeUInt32BE(26, 18);
+    tiff.writeUInt32BE(ifd1, 22);
+    tiff.writeUInt16BE(2, 26);
+    for (const [index, tag, value] of [
+      [0, 0x02_01, thumbnailOffset],
+      [1, 0x02_02, 0],
+    ]) {
+      const offset = 28 + index * 12;
+      tiff.writeUInt16BE(tag, offset);
+      tiff.writeUInt16BE(4, offset + 2);
+      tiff.writeUInt32BE(1, offset + 4);
+      tiff.writeUInt32BE(value, offset + 8);
+    }
+  } else tiff.writeUInt32BE(ifd1, 10);
+  tiff.writeUInt16BE(3, ifd1);
   // Compression、ThumbnailOffset、ThumbnailLength 均为规范 TIFF IFD1 项。
   for (const [index, tag, type, value] of [
     [0, 0x01_03, 3, 6],
-    [1, 0x02_01, 4, 56],
+    [1, 0x02_01, 4, thumbnailOffset],
     [2, 0x02_02, 4, thumbnail.length],
   ]) {
-    const offset = 16 + index * 12;
+    const offset = ifd1 + 2 + index * 12;
     tiff.writeUInt16BE(tag, offset);
     tiff.writeUInt16BE(type, offset + 2);
     tiff.writeUInt32BE(1, offset + 4);
@@ -114,19 +137,23 @@ describe('timeline file preparation', () => {
     expect(names.some((name) => name.startsWith('.immich-timeline-'))).toBe(false);
   }, 30_000);
 
-  it('allows a moved TIFF thumbnail only when its complete encoded bytes are preserved', async () => {
-    const path = join(root, 'thumbnail.jpg');
-    const thumbnail = await createThumbnailFixture(path);
-    const original = await readFile(path);
-    const before = await metadata.readBackupTags(path);
-    const plan = await prepareTimelineFile(path, 'asset', date, metadata, join(root, 'backups'));
-    const after = await metadata.readBackupTags(plan.stage);
-    expect(after['EXIF:IFD1:ThumbnailOffset']).not.toBe(before['EXIF:IFD1:ThumbnailOffset']);
-    expect(await metadata.extractBinaryTag(plan.stage, 'ThumbnailImage')).toEqual(thumbnail);
-    expect(await readFile(path)).toEqual(original);
-    expect(await readFile(plan.backup)).toEqual(original);
-    expect(await sharp(plan.stage).raw().toBuffer()).toEqual(await sharp(path).raw().toBuffer());
-  }, 30_000);
+  it.each([false, true])(
+    'preserves moved TIFF thumbnail bytes with empty OtherImage=%s',
+    async (emptyOtherImage) => {
+      const path = join(root, 'thumbnail.jpg');
+      const thumbnail = await createThumbnailFixture(path, emptyOtherImage);
+      const original = await readFile(path);
+      const before = await metadata.readBackupTags(path);
+      const plan = await prepareTimelineFile(path, 'asset', date, metadata, join(root, 'backups'));
+      const after = await metadata.readBackupTags(plan.stage);
+      expect(after['EXIF:IFD1:ThumbnailOffset']).not.toBe(before['EXIF:IFD1:ThumbnailOffset']);
+      expect(await metadata.extractBinaryTag(plan.stage, 'ThumbnailImage')).toEqual(thumbnail);
+      expect(await readFile(path)).toEqual(original);
+      expect(await readFile(plan.backup)).toEqual(original);
+      expect(await sharp(plan.stage).raw().toBuffer()).toEqual(await sharp(path).raw().toBuffer());
+    },
+    30_000,
+  );
 
   it('rejects changed embedded thumbnail bytes even when the main image is unchanged', async () => {
     const path = join(root, 'thumbnail.jpg');

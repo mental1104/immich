@@ -167,6 +167,13 @@ export function preservesTimelineMetadata(
     if (/(?:DateTimeOriginal|OffsetTimeOriginal)$/.test(key) || key === 'XMP:XMP-x:XMPToolkit') return true;
     if (/^MPF:.*:MPImageStart$/.test(key)) return true;
     if (key === 'EXIF:IFD1:ThumbnailOffset') return verifiedThumbnail;
+    // 长度为零的预览并不存在图像数据，ExifTool 可重排其空指针；非空预览继续严格拒绝。
+    if (
+      key === 'EXIF:ExifIFD:OtherImageStart' &&
+      before['EXIF:ExifIFD:OtherImageLength'] === 0 &&
+      after['EXIF:ExifIFD:OtherImageLength'] === 0
+    )
+      return true;
     if (key === 'XMP:XMP-dc:Identifier') {
       const oldValues = Array.isArray(value) ? value : [value];
       const newValues = Array.isArray(after[key]) ? after[key] : [after[key]];
