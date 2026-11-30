@@ -2433,6 +2433,21 @@ describe(MetadataService.name, () => {
   });
 
   describe('handleSidecarWrite', () => {
+    /** 边车成功写入后仍保留截图日期锁，避免并行提取拿旧文件列表覆盖手动日期。 */
+    it('retains screenshot date locks after successful sidecar writing', async () => {
+      const asset = AssetFactory.from({ originalFileName: '123456_20240225201335_1.png' })
+        .exif({ make: null, model: null, dateTimeOriginal: new Date('2021-03-04T05:06:07Z') })
+        .build();
+      mocks.assetJob.getForSidecarWriteJob.mockResolvedValue(getForSidecarWrite(asset));
+      mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue([
+        'dateTimeOriginal',
+        'timeZone',
+        'description',
+      ]);
+      mocks.asset.getById.mockResolvedValue(getForAsset(asset));
+      await expect(sut.handleSidecarWrite({ id: asset.id })).resolves.toBe(JobStatus.Success);
+      expect(mocks.asset.unlockProperties).toHaveBeenCalledWith(asset.id, ['description']);
+    });
     /** 保留线上已有的只读写失败保护，避免替换日期提取服务时回退。 */
     it('retains edit locks and file records when sidecar writing fails', async () => {
       const asset = AssetFactory.from().exif({ rating: 4 }).build();

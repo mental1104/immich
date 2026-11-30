@@ -614,7 +614,23 @@ export class MetadataService extends BaseService {
       await this.assetRepository.upsertFile({ assetId: id, type: AssetFileType.Sidecar, path: sidecarPath });
     }
 
-    await this.assetRepository.unlockProperties(asset.id, lockedProperties);
+    let propertiesToUnlock = lockedProperties;
+    if (lockedProperties.includes('dateTimeOriginal')) {
+      const source = await this.assetRepository.getById(asset.id);
+      if (
+        source &&
+        getGameScreenshotCaptureDate(source.originalFileName || source.originalPath, {
+          make: asset.exifInfo.make ?? undefined,
+          model: asset.exifInfo.model ?? undefined,
+        })
+      ) {
+        // 截图日期是用户固化值；并行提取可能仍持有边车写入前的文件列表，不能在这里提前解锁。
+        propertiesToUnlock = lockedProperties.filter(
+          (property) => !['dateTimeOriginal', 'timeZone'].includes(property),
+        );
+      }
+    }
+    await this.assetRepository.unlockProperties(asset.id, propertiesToUnlock);
 
     return JobStatus.Success;
   }
