@@ -35,6 +35,8 @@ import {
 } from 'src/utils/timeline-date.js';
 
 const QUEUE = 'fork-timeline-date-freeze';
+// 原片读取与暂存准备最多并行四份；最终发布仍沿用备份身份共用的数据库锁。
+const CONCURRENCY = 4;
 
 /** 图片原片归档记录；prepared 可在文件替换后、数据库提交前崩溃时继续恢复。 */
 interface FreezeRecord extends Record<string, unknown> {
@@ -78,7 +80,7 @@ export class TimelineDateService {
     this.logger.setContext(TimelineDateService.name);
   }
 
-  /** 创建独立队列；首启仅接收启用以后新增图片，存量需明确 start，重启保持暂停及回填状态。 */
+  /** 创建四并发独立队列；全局上限约束所有副本，重启保持暂停、回填和原片发布锁。 */
   @OnEvent({ name: 'AppBootstrap' })
   async onBootstrap(): Promise<void> {
     if (process.env.IMMICH_FORK_TIMELINE_DATE_FREEZE_ENABLED === 'false') return;
@@ -102,8 +104,12 @@ export class TimelineDateService {
     });
     await redis.runCommand('timelineDateActivate', [this.queue.toKey('control'), new Date().toISOString()]);
     if (this.role !== ImmichWorker.Microservices) return;
-    await this.queue.setGlobalConcurrency(1);
-    this.worker = new Worker(QUEUE, (job) => this.run(job), { ...options, concurrency: 1, maxStalledCount: 1 });
+    await this.queue.setGlobalConcurrency(CONCURRENCY);
+    this.worker = new Worker(QUEUE, (job) => this.run(job), {
+      ...options,
+      concurrency: CONCURRENCY,
+      maxStalledCount: 1,
+    });
     this.worker.on('error', () => this.logger.error('Timeline worker connection failed'));
     this.timer = setInterval(() => this.requestReconciliation(), 5000);
     this.requestReconciliation();
