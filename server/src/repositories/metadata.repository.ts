@@ -139,13 +139,59 @@ export class MetadataRepository {
   }
 
   /**
-   * 严格读取备份等价校验所需的分组元数据和图像 SHA-256，不写入任何标签。
-   * @param path 已限制在目标库内的 JPEG/PNG 原片路径。
-   * @returns 原始分组字段；读取失败直接抛错，不能以空标签误判两份文件等价。
-   */
+  严格读取备份等价校验所需的分组元数据和图像 SHA-256，不写入任何标签。
+  @param path 已限制在目标库内的 JPEG/PNG 原片路径。
+  @returns 原始分组字段；读取失败直接抛错，不能以空标签误判两份文件等价。
+  */
   async readBackupTags(path: string): Promise<Record<string, unknown>> {
     return this.backupExiftool.readRaw(path, {
       readArgs: ['-G0:1', '-a', '-s', '-n', '-struct', '-api', 'ImageHashType=SHA256', '-ImageDataHash', '-all'],
+    });
+  }
+
+  /**
+  只向隔离暂存原片写入归档日期；异常向上传递，不将写失败伪装成空元数据。
+  @param path 同目录暂存 JPEG/PNG，调用者负责校验后原子替换。
+  @param date 含时区偏移的 EXIF 本地日期。
+  @param offset 对应 UTC 偏移，避免跨时区重新导入时移日。
+  @param identifiers 已保留旧值并追加归档来源的标准 XMP Identifier 列表。
+  */
+  async writeTimelineTags(path: string, date: string, offset: string, identifiers: string[]): Promise<void> {
+    // 分组写入名属于 ExifTool 的稳定接口，vendored 类型尚未列出所有分组前缀。
+    const tags: Partial<Tags> = {};
+    Object.assign(tags, {
+      'EXIF:DateTimeOriginal': date,
+      'EXIF:OffsetTimeOriginal': offset,
+      'XMP-exif:DateTimeOriginal': date + offset,
+      'XMP-dc:Identifier': identifiers,
+    });
+    await this.backupExiftool.write(path, tags, ['-overwrite_original']);
+  }
+
+  /** @param path 原片或既有旁车路径。@returns 严格读取日期和归档标记；审计时不计算整张图像哈希。 */
+  async readTimelineDateTags(path: string): Promise<Record<string, unknown>> {
+    return this.backupExiftool.readRaw(path, {
+      readArgs: [
+        '-G0:1',
+        '-a',
+        '-s',
+        '-n',
+        '-XMP-dc:Identifier',
+        '-DateTimeOriginal',
+        '-SubSecDateTimeOriginal',
+        '-CreateDate',
+        '-SubSecCreateDate',
+        '-CreationDate',
+        '-MediaCreateDate',
+        '-DateCreated',
+        '-DateTimeCreated',
+        '-DateTimeUTC',
+        '-GPSDateTime',
+        '-CreationTime',
+        '-FileType',
+        '-Error',
+        '-Warning',
+      ],
     });
   }
 

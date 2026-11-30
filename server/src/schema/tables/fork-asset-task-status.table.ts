@@ -2,12 +2,12 @@ import {
   Column,
   CreateDateColumn,
   ForeignKeyColumn,
-  type Generated,
   Index,
   PrimaryColumn,
   Table,
   Timestamp,
   UpdateDateColumn,
+  type Generated,
 } from '@immich/sql-tools';
 import { AssetTable } from 'src/schema/tables/asset.table.js';
 
@@ -21,6 +21,7 @@ export const ForkAssetTask = {
   DuplicateDetection: 'duplicate-detection',
   RawPairing: 'raw-pairing',
   VideoEncoding: 'video-encoding',
+  TimelineDateFreeze: 'timeline-date-freeze',
 } as const;
 export type ForkAssetTaskName = (typeof ForkAssetTask)[keyof typeof ForkAssetTask];
 export const ForkAssetTaskState = {

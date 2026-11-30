@@ -33,6 +33,7 @@
   import { t, type Translations } from 'svelte-i18n';
   import IphoneBackupPanel from './IphoneBackupPanel.svelte';
   import QueuePanel from './QueuePanel.svelte';
+  import TimelineDatePanel from './TimelineDatePanel.svelte';
 
   let { queues }: { queues: QueueResponseDto[] } = $props();
   let selected = $state<PipelineQueue>(QueueName.MetadataExtraction);
@@ -73,7 +74,9 @@
   const selectedTask = $derived(asset?.taskStatuses?.find(({ taskName }) => taskName === selectedNode.taskName));
   const ancestors = $derived(getPipelineAncestors(selected));
   const recorded = $derived(
-    asset?.taskStatuses?.filter(({ taskName }) => pipelineNodes.some((node) => node.taskName === taskName)) ?? [],
+    asset?.taskStatuses?.filter(
+      ({ taskName }) => taskName === 'timeline-date-freeze' || pipelineNodes.some((node) => node.taskName === taskName),
+    ) ?? [],
   );
   const completed = $derived(recorded.filter(({ status }) => status === 'completed').length);
   const isInsv = $derived(asset?.originalFileName.toLowerCase().endsWith('.insv') ?? false);
@@ -252,7 +255,7 @@
       </div>
       <span class="rounded-full bg-immich-primary/10 px-3 py-1 text-sm text-immich-primary"
         >{$t('pipeline.node_count', {
-          values: { count: pipelineNodes.length + (!asset && fingerprints?.enabled ? 1 : 0) },
+          values: { count: pipelineNodes.length + 1 + (!asset && fingerprints?.enabled ? 1 : 0) },
         })}</span
       >
     </div>
@@ -357,6 +360,15 @@
                 marker-end="url(#pipeline-arrow)"
               />
             {/each}
+            <!-- 日期固化是元数据完成后触发的终端分支，不阻塞缩略图和 AI 任务。 -->
+            <path
+              d="M 329 370 L 329 595 L 1169 595 L 1169 555"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              class="text-immich-primary"
+              marker-end="url(#pipeline-arrow)"
+            />
             {#if !asset && fingerprints?.enabled}
               <path
                 d="M 119 220 L 119 195"
@@ -369,6 +381,7 @@
               />
             {/if}
           </svg>
+          <TimelineDatePanel {asset} />
           {#if !asset && fingerprints?.enabled}
             <button
               type="button"

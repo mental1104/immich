@@ -3,6 +3,7 @@ import type { Kysely } from 'kysely';
 import request from 'supertest';
 import { ForkSearchController } from 'src/controllers/fork-search.controller.js';
 import { SearchController } from 'src/controllers/search.controller.js';
+import { defaults } from 'src/dtos/config.dto.js';
 import { AlbumUserRole, AssetVisibility, Permission } from 'src/enum.js';
 import { AccessRepository } from 'src/repositories/access.repository.js';
 import { AlbumRepository } from 'src/repositories/album.repository.js';
@@ -122,6 +123,52 @@ describe('Fork smart search HTTP integration', () => {
   afterAll(async () => {
     await app?.close();
     await db?.destroy();
+  });
+
+  /** query选择向量/中文/EXIF实际分支；每次仅使用上页响应的独立Fork游标。 */
+  it('paginates Chinese hybrid search with the production multilingual switches and reuses the vector cache', async () => {
+    vi.stubEnv('IMMICH_FORK_MULTILINGUAL_SMART_SEARCH', 'true');
+    vi.stubEnv('IMMICH_FORK_HYBRID_SEARCH', 'true');
+    const fixture = newTestService(SearchService, {
+      search: new SearchRepository(db),
+      album: new AlbumRepository(db),
+      access: new AccessRepository(db),
+    });
+    vi.spyOn(fixture.sut, 'getConfig').mockResolvedValue({
+      ...defaults,
+      machineLearning: {
+        ...defaults.machineLearning,
+        clip: { ...defaults.machineLearning.clip, modelName: 'nllb-clip-base-siglip__v1' },
+      },
+    });
+    fixture.mocks.partner.getAll.mockResolvedValue([]);
+    fixture.mocks.machineLearning.encodeText.mockResolvedValue(embedding);
+    const multilingual = await controllerSetup(
+      [ForkSearchController, SearchController],
+      [{ provide: SearchService, useValue: fixture.sut }],
+    );
+    multilingual.authenticate.mockResolvedValue(auth);
+    try {
+      const body = { query: '合成查询', filter, size: 2 };
+      const first = await request(multilingual.getHttpServer()).post('/fork/search/smart').send(body).expect(200);
+      const last = await request(multilingual.getHttpServer())
+        .post('/fork/search/smart')
+        .send({ ...body, cursor: first.body.assets.nextCursor })
+        .expect(200);
+      expect(first.body.assets.items).toHaveLength(2);
+      expect(last.body.assets.items).toHaveLength(1);
+      expect(last.body.assets.nextCursor).toBeNull();
+      expect(
+        [...first.body.assets.items, ...last.body.assets.items].map((asset: { id: string }) => asset.id).toSorted(),
+      ).toEqual(expectedIds.toSorted());
+      expect(fixture.mocks.machineLearning.encodeText).toHaveBeenCalledExactlyOnceWith('合成查询', {
+        modelName: 'nllb-clip-base-siglip__v1',
+        language: undefined,
+      });
+    } finally {
+      await multilingual.close();
+      vi.unstubAllEnvs();
+    }
   });
 
   /** query选择向量/中文/EXIF实际分支；每次仅使用上页响应的独立Fork游标。 */

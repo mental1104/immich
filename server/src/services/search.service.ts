@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { LRUMap } from 'mnemonist';
 import { createHash, randomUUID } from 'node:crypto';
+import { OnEvent } from 'src/decorators.js';
 import { AssetMapOptions, AssetResponseDto, MapAsset, mapAsset } from 'src/dtos/asset-response.dto.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
 import { SystemConfig } from 'src/dtos/config.dto.js';
@@ -24,15 +24,16 @@ import {
   isNewShapeRequest,
   mapPlaces,
 } from 'src/dtos/search.dto.js';
-import { AssetOrder, AssetVisibility, Permission } from 'src/enum.js';
+import { AssetOrder, AssetVisibility, ImmichWorker, Permission } from 'src/enum.js';
 import { AssetSearchScope } from 'src/repositories/search.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import { requireElevatedPermission } from 'src/utils/access.js';
 import { getMyPartnerIds } from 'src/utils/asset.util.js';
-import { isSmartSearchEnabled } from 'src/utils/misc.js';
 import { decodeForkSmartCursor, encodeForkSmartCursor } from 'src/utils/fork-smart-search-cursor.js';
+import { isSmartSearchEnabled } from 'src/utils/misc.js';
 import { decodeSearchCursor, encodeSearchCursor } from 'src/utils/search-cursor.js';
 import { applyLockedVisibilityPolicy, collectFilterIds } from 'src/utils/search-filter.js';
+import { TextEmbeddingCache } from 'src/utils/text-embedding-cache.js';
 
 /** 记录被相簿名/分组/大组匹配消费的单一搜索词，其他显式文本条件仍须保留。 */
 type AlbumSearchText =
@@ -48,7 +49,62 @@ type AlbumSearchText =
 /** 搜索服务复用官方权限与仓库查询；Fork独立入口只扩展其明确声明的分页契约。 */
 @Injectable()
 export class SearchService extends BaseService {
-  private embeddingCache = new LRUMap<string, string>(100);
+  private readonly embeddingCache = new TextEmbeddingCache(
+    100,
+    process.env.IMMICH_FORK_TEXT_EMBEDDING_CACHE_REVISION ?? 'clip-text-v1',
+  );
+  private readonly persistEmbeddingCache = process.env.IMMICH_FORK_TEXT_EMBEDDING_CACHE_PERSISTENCE === 'true';
+  private readonly multilingualSmartSearch = process.env.IMMICH_FORK_MULTILINGUAL_SMART_SEARCH === 'true';
+  private embeddingCacheTimer?: NodeJS.Timeout;
+  private embeddingCacheFlush?: Promise<void>;
+
+  /** 启动时一次性恢复；数据库不可用时退化为内存缓存，不影响搜索。 */
+  @OnEvent({ name: 'AppBootstrap', workers: [ImmichWorker.Api] })
+  async restoreEmbeddingCache(): Promise<void> {
+    if (!this.persistEmbeddingCache || this.embeddingCacheTimer) {
+      return;
+    }
+    try {
+      this.embeddingCache.restore(
+        await this.searchRepository.getTextEmbeddingCache(this.embeddingCache.revision, this.embeddingCache.capacity),
+      );
+    } catch {
+      this.logger.warn('Text embedding cache restore failed; continuing with memory cache');
+    }
+    this.embeddingCacheTimer = setInterval(() => void this.flushEmbeddingCache(), 5 * 60_000);
+    this.embeddingCacheTimer.unref();
+  }
+
+  /** 退出时停止定时器并尽力保存；缓存丢失只影响下一次编码开销。 */
+  @OnEvent({ name: 'AppShutdown', workers: [ImmichWorker.Api] })
+  async stopEmbeddingCache(): Promise<void> {
+    clearInterval(this.embeddingCacheTimer);
+    this.embeddingCacheTimer = undefined;
+    await this.embeddingCacheFlush;
+    await this.flushEmbeddingCache();
+  }
+
+  /** @returns 合并重叠刷新后的保存任务；所有数据库操作均发生在查询路径之外。 */
+  async flushEmbeddingCache(): Promise<void> {
+    if (!this.persistEmbeddingCache) {
+      return;
+    }
+    if (this.embeddingCacheFlush) {
+      return this.embeddingCacheFlush;
+    }
+    const rows = this.embeddingCache.snapshot();
+    if (rows.length === 0) {
+      return;
+    }
+    this.embeddingCacheFlush = this.searchRepository.saveTextEmbeddingCache(rows).catch(() => {
+      this.logger.warn('Text embedding cache snapshot failed; retaining memory cache');
+    });
+    try {
+      await this.embeddingCacheFlush;
+    } finally {
+      this.embeddingCacheFlush = undefined;
+    }
+  }
 
   async searchPerson(auth: AuthDto, dto: SearchPeopleDto): Promise<PersonResponseDto[]> {
     const people = await this.personRepository.getByName(auth.user.id, dto.name, { withHidden: dto.withHidden });
@@ -247,6 +303,12 @@ export class SearchService extends BaseService {
     rankedPagination = false,
   ): Promise<SearchResponseDto> {
     dto = this.applyExifNumericSearch(dto);
+    const { machineLearning } = await this.getConfig({ withCache: false });
+    // 仅在明确启用且当前为已验收的多语言模型时，让描述词进入向量检索；旧模型保留原分流。
+    const useMultilingualVectors =
+      this.multilingualSmartSearch &&
+      machineLearning.clip.modelName === 'nllb-clip-base-siglip__v1' &&
+      isSmartSearchEnabled(machineLearning);
     const searchTraceId = dto.query ? randomUUID() : undefined;
     if (searchTraceId) {
       this.logger.log(
@@ -254,7 +316,14 @@ export class SearchService extends BaseService {
       );
     }
 
-    if (dto.query && !dto.queryAssetId && !auth.sharedLink && !dto.albumIds?.length && !dto.filter?.albumIds) {
+    if (
+      !useMultilingualVectors &&
+      dto.query &&
+      !dto.queryAssetId &&
+      !auth.sharedLink &&
+      !dto.albumIds?.length &&
+      !dto.filter?.albumIds
+    ) {
       const albumIds = await this.albumRepository.searchIdsByText(auth.user.id, dto.query);
       if (searchTraceId) {
         this.logger.log(`[GlobalSearch:${searchTraceId}] album-match count=${albumIds.length}`);
@@ -275,8 +344,8 @@ export class SearchService extends BaseService {
       }
     }
 
-    // CLIP 的中文文本编码效果有限；中文描述优先按资产描述字段做文本匹配。
-    if (dto.query && /\p{Script=Han}/u.test(dto.query) && !dto.queryAssetId) {
+    // 旧模型继续使用文字描述回退；多语言模式直接编码原始中文，不经翻译或相册名抢占。
+    if (!useMultilingualVectors && dto.query && /\p{Script=Han}/u.test(dto.query) && !dto.queryAssetId) {
       const response = await this.searchRandomMetadataV3(
         auth,
         {
@@ -312,7 +381,6 @@ export class SearchService extends BaseService {
       requireElevatedPermission(auth);
     }
 
-    const { machineLearning } = await this.getConfig({ withCache: false });
     if (!isSmartSearchEnabled(machineLearning)) {
       if (searchTraceId) {
         this.logger.warn(`[GlobalSearch:${searchTraceId}] rejected reason=smart-search-disabled`);
@@ -331,6 +399,7 @@ export class SearchService extends BaseService {
         userIds: await userIds,
         viewingUserId: auth.user.id,
         embedding,
+        textQuery: dto.query,
         visibility: dto.visibility ?? (auth.session?.hasElevatedPermission ? undefined : 'not-locked'),
       },
     );
@@ -527,12 +596,14 @@ export class SearchService extends BaseService {
         viewingUserId: auth.user.id,
       },
       seed,
+      true,
     );
 
     const page = dto.page ?? 1;
     return this.mapResponse(items, { auth }, { nextPage: hasNextPage ? (page + 1).toString() : null });
   }
 
+  /** @param auth 查询身份。@param dto 原分页请求。@param filter 已组合筛选。@param seed 稳定排序种子。@returns 普通搜索全部评级的匹配项；推荐评级过滤不适用于显式查询。 */
   private async searchRandomMetadataV3(
     auth: AuthDto,
     dto: MetadataSearchDto,
@@ -553,6 +624,7 @@ export class SearchService extends BaseService {
       },
       scope,
       seed,
+      true,
     );
 
     return this.mapResponse(
@@ -672,7 +744,7 @@ export class SearchService extends BaseService {
     const offset = rankedPagination ? decodeSearchCursor(dto.cursor).offset : 0;
     const { items, hasNextPage } = await this.searchRepository.searchSmartV3(
       { take: dto.size, ...(rankedPagination && { skip: offset }) },
-      { filter, withExif: dto.withExif, embedding },
+      { filter, withExif: dto.withExif, embedding, textQuery: dto.query },
       scope,
     );
 
@@ -714,14 +786,14 @@ export class SearchService extends BaseService {
     machineLearning: SystemConfig['machineLearning'],
   ): Promise<string> {
     if (dto.query) {
-      const key = machineLearning.clip.modelName + dto.query + dto.language;
-      let embedding = this.embeddingCache.get(key);
+      const request = { modelName: machineLearning.clip.modelName, query: dto.query, language: dto.language };
+      let embedding = this.embeddingCache.get(request);
       if (!embedding) {
         embedding = await this.machineLearningRepository.encodeText(dto.query, {
           modelName: machineLearning.clip.modelName,
           language: dto.language,
         });
-        this.embeddingCache.set(key, embedding);
+        this.embeddingCache.set(request, embedding);
       }
       return embedding;
     }

@@ -16,6 +16,7 @@ import { DatabaseBackupController } from 'src/controllers/database-backup.contro
 import { DownloadController } from 'src/controllers/download.controller.js';
 import { DuplicateController } from 'src/controllers/duplicate.controller.js';
 import { FaceController } from 'src/controllers/face.controller.js';
+import { ForkSearchController } from 'src/controllers/fork-search.controller.js';
 import { IntegrityAdminController } from 'src/controllers/integrity-admin.controller.js';
 import { IphoneBackupController } from 'src/controllers/iphone-backup.controller.js';
 import { JobController } from 'src/controllers/job.controller.js';
@@ -37,7 +38,6 @@ import { PluginController } from 'src/controllers/plugin.controller.js';
 import { QueueController } from 'src/controllers/queue.controller.js';
 import { SceneStackController } from 'src/controllers/scene-stack.controller.js';
 import { SearchPresetController } from 'src/controllers/search-preset.controller.js';
-import { ForkSearchController } from 'src/controllers/fork-search.controller.js';
 import { SearchController } from 'src/controllers/search.controller.js';
 import { ServerController } from 'src/controllers/server.controller.js';
 import { SessionController } from 'src/controllers/session.controller.js';
@@ -47,6 +47,7 @@ import { SyncController } from 'src/controllers/sync.controller.js';
 import { SystemConfigController } from 'src/controllers/system-config.controller.js';
 import { SystemMetadataController } from 'src/controllers/system-metadata.controller.js';
 import { TagController } from 'src/controllers/tag.controller.js';
+import { TimelineDateController } from 'src/controllers/timeline-date.controller.js';
 import { TimelineController } from 'src/controllers/timeline.controller.js';
 import { TrashController } from 'src/controllers/trash.controller.js';
 import { UserAdminController } from 'src/controllers/user-admin.controller.js';
@@ -94,6 +95,7 @@ export const controllers = [
   PluginController,
   QueueController,
   PipelineController,
+  TimelineDateController,
   SearchController,
   SearchPresetController,
   ForkSearchController,
