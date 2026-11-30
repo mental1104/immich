@@ -57,7 +57,7 @@ describe('timeline date provenance', () => {
     expect(
       hasEmbeddedCaptureDate({
         'System:FileModifyDate': '2026:11:30 15:00:00+08:00',
-        'Composite:GPSDateTime': '2026:11:30 15:00:00Z',
+        'Composite:FileCreateDate': '2026:11:30 15:00:00Z',
       }),
     ).toBe(false);
   });
@@ -74,4 +74,10 @@ describe('timeline date provenance', () => {
     expect(preservesTimelineMetadata(before, { ...before, 'EXIF:GPS:GPSLatitude': 32 })).toBe(false);
     expect(preservesTimelineMetadata(before, { ...before, 'XMP:XMP-dc:Identifier': 'new' })).toBe(false);
   });
+  it.each(['Composite:GPSDateTime', 'MakerNotes:Sony:SonyDateTime2', 'XMP:XMP-photoshop:SourceImageCreateTime'])(
+    'preserves the upstream capture-date source %s',
+    (key) => {
+      expect(hasEmbeddedCaptureDate({ [key]: '2018:08:15 15:00:00Z' })).toBe(true);
+    },
+  );
 });

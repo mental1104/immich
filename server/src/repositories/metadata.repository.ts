@@ -187,6 +187,8 @@ export class MetadataRepository {
         '-DateTimeCreated',
         '-DateTimeUTC',
         '-GPSDateTime',
+        '-SonyDateTime2',
+        '-SourceImageCreateTime',
         '-CreationTime',
         '-FileType',
         '-Error',

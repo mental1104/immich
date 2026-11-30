@@ -127,14 +127,19 @@ export function sameTimelineDate(left: TimelineDate, right: TimelineDate): boole
 
 /**
 判断原片或现有旁车是否已有可用日期；文件系统时间绝不作为拍摄证据。
-@param tags 严格分组标签；排除 File/System/Composite 派生日期。
+@param tags 严格分组标签；排除文件系统派生日期，保留实际 GPS 组合时间。
 @returns 任一真实元数据日期有效时为 true；遇到 0000 年或非法日历日期不会跳过整改。
 */
 export function hasEmbeddedCaptureDate(tags: Record<string, unknown>): boolean {
   return Object.entries(tags).some(([key, value]) => {
-    if (/^(File|System|Composite|ExifTool):/.test(key) || typeof value !== 'string') return false;
     if (
-      !/(?:DateTimeOriginal|CreateDate|CreationDate|CreationTime|DateCreated|DateTimeCreated|DateTimeUTC|GPSDateTime)$/.test(
+      /^(File|System|ExifTool):/.test(key) ||
+      (key.startsWith('Composite:') && key !== 'Composite:GPSDateTime') ||
+      typeof value !== 'string'
+    )
+      return false;
+    if (
+      !/(?:DateTimeOriginal|CreateDate|CreationDate|CreationTime|DateCreated|DateTimeCreated|DateTimeUTC|GPSDateTime|SonyDateTime2|SourceImageCreateTime)$/.test(
         key,
       )
     )
