@@ -11,6 +11,12 @@ describe(getGameScreenshotCaptureDate.name, () => {
     ['Game Title 2024_2_25 0_3_5 (1).png', 'gamebar_filename', '2024-02-25T00:03:05.000'],
     ['2024022520133599-0123456789abcdef0123456789abcdef.jpg', 'switch_filename', '2024-02-25T20:13:35.990'],
     ['20240229235959_1.jpg', 'steam_filename', '2024-02-29T23:59:59.000'],
+    ['2024-02-25_20-13-35.123_Synthetic.bmp', 'desktop_screenshot_filename', '2024-02-25T20:13:35.123'],
+    ['Synthetic - 2024-02-25T201335.123.jpg', 'desktop_screenshot_filename', '2024-02-25T20:13:35.123'],
+    ['Screenshot_20240225_201335_01.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
+    ['Screenshot_20240225-201335.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
+    ['1234567890123456789_20240225201335_1.png', 'steam_filename', '2024-02-25T20:13:35.000'],
+    ['Screenshot-20240225201335_1-.jpg', 'steam_filename', '2024-02-25T20:13:35.000'],
   ])('reads %s without using filesystem dates', (name, source, localIso) => {
     expect(getGameScreenshotCaptureDate(name)).toMatchObject({ source, localIso });
   });
@@ -26,6 +32,10 @@ describe(getGameScreenshotCaptureDate.name, () => {
     'photo.png',
     '1700000000.png',
     '20240225201335_1.mp4',
+    '2024-02-30_20-13-35.123_Test.bmp',
+    'Screenshot_20240225_251335.png',
+    '2024-02-25_20-13.png',
+    '2024-02-25_20-13-35.123_Test.mp4',
   ])('does not invent a date for %s', (name) => {
     expect(getGameScreenshotCaptureDate(name)).toBeUndefined();
   });

@@ -2,7 +2,7 @@ import { basename } from 'node:path';
 
 /** 文件名中的本地拍摄时刻，没有时区时不推断设备所在时区。 */
 export interface GameScreenshotCaptureDate {
-  source: 'steam_filename' | 'switch_filename' | 'gamebar_filename';
+  source: 'steam_filename' | 'switch_filename' | 'gamebar_filename' | 'desktop_screenshot_filename';
   exifDateTime: string;
   localIso: string;
 }
@@ -22,7 +22,7 @@ export function getGameScreenshotCaptureDate(
   let fields: number[];
   let milliseconds = 0;
   const steam =
-    /^(?:IMG_)?(?:\d{1,10}_)?(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:_\d+)+(?: \(\d+\))?\.(?:png|jpe?g)$/i.exec(
+    /^(?:(?:IMG_|Screenshot[-_]))?(?:\d{1,19}_)?(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:_\d+)+(?: \(\d+\))?-?\.(?:png|jpe?g)$/i.exec(
       name,
     );
   const nintendo = /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})-[a-f\d]{32}(?: \(\d+\))?\.(?:png|jpe?g)$/i.exec(
@@ -31,6 +31,15 @@ export function getGameScreenshotCaptureDate(
   const gamebar = /^.+ (\d{4})_(\d{1,2})_(\d{1,2}) (\d{1,2})_(\d{1,2})_(\d{1,2})(?: \(\d+\))?\.(?:png|jpe?g)$/i.exec(
     name,
   );
+  // 桌面截图的完整日期、秒与可选毫秒是拍摄依据；不解析只有序号或不完整日期的名称。
+  const desktop =
+    /^(?:.+[ _-])?(\d{4})-(\d{2})-(\d{2})[ _T](\d{2})[-:]?(\d{2})[-:]?(\d{2})(?:\.(\d{3}))?(?:_[^/\\]+)?(?: \(\d+\))?\.(?:bmp|png|jpe?g)$/i.exec(
+      name,
+    );
+  const compact =
+    /^(?:Screenshot|ScreenShot|ffxiv)[_-]?(\d{4})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})(?:_\d+)?(?: \(\d+\))?\.(?:bmp|png|jpe?g)$/i.exec(
+      name,
+    );
   if (steam) {
     source = 'steam_filename';
     fields = steam.slice(1, 7).map(Number);
@@ -41,6 +50,11 @@ export function getGameScreenshotCaptureDate(
   } else if (gamebar) {
     source = 'gamebar_filename';
     fields = gamebar.slice(1, 7).map(Number);
+  } else if (desktop || compact) {
+    source = 'desktop_screenshot_filename';
+    const match = desktop ?? compact!;
+    fields = match.slice(1, 7).map(Number);
+    milliseconds = desktop?.[7] ? Number(desktop[7]) : 0;
   } else return;
   const [year, month, day, hour, minute, second] = fields;
   if (year < 1970 || year > 2100) return;
