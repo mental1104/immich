@@ -301,7 +301,10 @@ export class MetadataService extends BaseService {
     this.logger.verbose('Exif Tags', exifTags);
 
     let dates = this.getDates(asset, exifTags, stats);
+    // 只有日期的3DS名称不自动生成时刻，但用户固化的日期/时区仍须约束时间线字段。
+    const isDateOnlyNintendo = /^Nintendo 3DS-\d{4}-\d{2}-\d{2}-/i.test(asset.originalFileName);
     if (
+      isDateOnlyNintendo ||
       getGameScreenshotCaptureDate(asset.originalFileName || asset.originalPath, {
         make: exifTags.Make,
         model: exifTags.Model,

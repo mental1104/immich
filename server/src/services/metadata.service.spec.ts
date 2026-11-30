@@ -2389,6 +2389,24 @@ describe(MetadataService.name, () => {
         }),
       );
     });
+    /** 3DS只有日期的命名不触发自动时刻推断；显式日期锁仍保持用户约定的15点与时区。 */
+    it('preserves a manually assigned Nintendo date-only wall time during re-extraction', async () => {
+      const asset = AssetFactory.from({ originalFileName: 'Nintendo 3DS-2024-02-25-.jpg' })
+        .exif({ dateTimeOriginal: new Date('2024-02-25T07:00:00Z'), timeZone: 'UTC+8' })
+        .build();
+      mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
+      mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue(['dateTimeOriginal', 'timeZone']);
+      mocks.asset.getById.mockResolvedValue(getForAsset(asset));
+      mockReadTags();
+      await sut.handleMetadataExtraction({ id: asset.id, assetType: asset.type });
+      expect(mocks.asset.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: asset.id,
+          fileCreatedAt: new Date('2024-02-25T07:00:00Z'),
+          localDateTime: new Date('2024-02-25T15:00:00Z'),
+        }),
+      );
+    });
     /** 有可信时区时保留文件名墙钟，不把晚间截图漂移到下一天。 */
     it('preserves filename wall time in the existing metadata timezone', async () => {
       const asset = AssetFactory.create({ originalFileName: '123456_20240225201335_1.png' });
