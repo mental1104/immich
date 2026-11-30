@@ -153,14 +153,20 @@ export function hasEmbeddedCaptureDate(tags: Record<string, unknown>): boolean {
 /**
 比较写入前已存在的非日期标签；ExifTool 补充的默认结构字段不应掩盖旧字段丢失。
 @param before 原片标签。@param after 暂存文件标签。
+@param verifiedThumbnail 已独立验证内嵌缩略图的完整字节相同，才允许 TIFF 指针重排。
 @returns 所有既有业务标签均保留时为 true；只允许新增归档日期及 Identifier 列表项。
 */
-export function preservesTimelineMetadata(before: Record<string, unknown>, after: Record<string, unknown>): boolean {
+export function preservesTimelineMetadata(
+  before: Record<string, unknown>,
+  after: Record<string, unknown>,
+  verifiedThumbnail = false,
+): boolean {
   return Object.entries(before).every(([key, value]) => {
     if (/^(File|System|Composite|ExifTool)(:|$)/.test(key) || ['SourceFile', 'errors', 'warnings'].includes(key))
       return true;
     if (/(?:DateTimeOriginal|OffsetTimeOriginal)$/.test(key) || key === 'XMP:XMP-x:XMPToolkit') return true;
     if (/^MPF:.*:MPImageStart$/.test(key)) return true;
+    if (key === 'EXIF:IFD1:ThumbnailOffset') return verifiedThumbnail;
     if (key === 'XMP:XMP-dc:Identifier') {
       const oldValues = Array.isArray(value) ? value : [value];
       const newValues = Array.isArray(after[key]) ? after[key] : [after[key]];

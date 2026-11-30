@@ -59,7 +59,7 @@ export async function prepareTimelineFile(
   path: string,
   assetId: string,
   date: TimelineDate,
-  metadata: Pick<MetadataRepository, 'readBackupTags' | 'writeTimelineTags'>,
+  metadata: Pick<MetadataRepository, 'readBackupTags' | 'writeTimelineTags' | 'extractBinaryTag'>,
   backupRoot: string,
 ): Promise<TimelineFilePlan> {
   const info = await lstat(path);
@@ -94,7 +94,17 @@ export async function prepareTimelineFile(
     ]);
     const after = await readIphoneBackupImage(stage, metadata);
     const written = await metadata.readBackupTags(stage);
-    if (before.image !== after.image || !preservesTimelineMetadata(tags, written))
+    // 新增 EXIF 会重排 TIFF 内嵌缩略图位置；只允许指针变化，缩略图本身仍须逐字节相同。
+    let verifiedThumbnail = false;
+    if (tags['EXIF:IFD1:ThumbnailOffset'] !== undefined) {
+      const [oldThumbnail, newThumbnail] = await Promise.all([
+        metadata.extractBinaryTag(path, 'ThumbnailImage'),
+        metadata.extractBinaryTag(stage, 'ThumbnailImage'),
+      ]);
+      verifiedThumbnail = oldThumbnail.length > 0 && oldThumbnail.equals(newThumbnail);
+      if (!verifiedThumbnail) throw new Error('TIMELINE_CONTENT_CHANGED');
+    }
+    if (before.image !== after.image || !preservesTimelineMetadata(tags, written, verifiedThumbnail))
       throw new Error('TIMELINE_CONTENT_CHANGED');
     const embedded = String(written['EXIF:ExifIFD:DateTimeOriginal'] ?? '');
     if (

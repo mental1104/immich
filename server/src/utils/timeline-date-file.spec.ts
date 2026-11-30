@@ -1,4 +1,4 @@
-import { link, lstat, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises';
+import { link, lstat, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -6,6 +6,42 @@ import { LoggingRepository } from 'src/repositories/logging.repository.js';
 import { MetadataRepository } from 'src/repositories/metadata.repository.js';
 import { prepareTimelineFile } from 'src/utils/timeline-date-file.js';
 import { readEmbeddedTimelineDate, type TimelineDate } from 'src/utils/timeline-date.js';
+
+/**
+构造只有 IFD1 缩略图的真实 JPEG，补日期时 TIFF 指针必然重排，不使用私人测试图片。
+@param path 合成测试图片路径。@returns 内嵌缩略图原始 JPEG 字节，供独立提取比对。
+*/
+async function createThumbnailFixture(path: string): Promise<Buffer> {
+  const image = await sharp({ create: { width: 32, height: 16, channels: 3, background: 'red' } }).jpeg().toBuffer();
+  const thumbnail = await sharp({ create: { width: 8, height: 4, channels: 3, background: 'blue' } })
+    .jpeg()
+    .toBuffer();
+  const tiff = Buffer.alloc(56);
+  tiff.write('MM');
+  tiff.writeUInt16BE(42, 2);
+  tiff.writeUInt32BE(8, 4);
+  tiff.writeUInt32BE(14, 10);
+  tiff.writeUInt16BE(3, 14);
+  // Compression、ThumbnailOffset、ThumbnailLength 均为规范 TIFF IFD1 项。
+  for (const [index, tag, type, value] of [
+    [0, 0x01_03, 3, 6],
+    [1, 0x02_01, 4, 56],
+    [2, 0x02_02, 4, thumbnail.length],
+  ]) {
+    const offset = 16 + index * 12;
+    tiff.writeUInt16BE(tag, offset);
+    tiff.writeUInt16BE(type, offset + 2);
+    tiff.writeUInt32BE(1, offset + 4);
+    if (type === 3) tiff.writeUInt16BE(value, offset + 8);
+    else tiff.writeUInt32BE(value, offset + 8);
+  }
+  const payload = Buffer.concat([Buffer.from('Exif\0\0'), tiff, thumbnail]);
+  const marker = Buffer.alloc(4);
+  marker.writeUInt16BE(0xff_e1);
+  marker.writeUInt16BE(payload.length + 2, 2);
+  await writeFile(path, Buffer.concat([image.subarray(0, 2), marker, payload, image.subarray(2)]));
+  return thumbnail;
+}
 
 /** 使用合成像素和真实 ExifTool 验证写入协议，不读取私人图库或连接数据库。 */
 describe('timeline file preparation', () => {
@@ -62,6 +98,7 @@ describe('timeline file preparation', () => {
     const before = await readFile(path);
     const writer = {
       readBackupTags: metadata.readBackupTags.bind(metadata),
+      extractBinaryTag: metadata.extractBinaryTag.bind(metadata),
       /** @param stage 暂存副本；模拟工具误重编码，必须被严格编码指纹拒绝。 */
       writeTimelineTags: async (stage: string) => {
         await sharp({ create: { width: 8, height: 8, channels: 3, background: 'blue' } })
@@ -75,6 +112,40 @@ describe('timeline file preparation', () => {
     expect(await readFile(path)).toEqual(before);
     const names = await readdir(root);
     expect(names.some((name) => name.startsWith('.immich-timeline-'))).toBe(false);
+  }, 30_000);
+
+  it('allows a moved TIFF thumbnail only when its complete encoded bytes are preserved', async () => {
+    const path = join(root, 'thumbnail.jpg');
+    const thumbnail = await createThumbnailFixture(path);
+    const original = await readFile(path);
+    const before = await metadata.readBackupTags(path);
+    const plan = await prepareTimelineFile(path, 'asset', date, metadata, join(root, 'backups'));
+    const after = await metadata.readBackupTags(plan.stage);
+    expect(after['EXIF:IFD1:ThumbnailOffset']).not.toBe(before['EXIF:IFD1:ThumbnailOffset']);
+    expect(await metadata.extractBinaryTag(plan.stage, 'ThumbnailImage')).toEqual(thumbnail);
+    expect(await readFile(path)).toEqual(original);
+    expect(await readFile(plan.backup)).toEqual(original);
+    expect(await sharp(plan.stage).raw().toBuffer()).toEqual(await sharp(path).raw().toBuffer());
+  }, 30_000);
+
+  it('rejects changed embedded thumbnail bytes even when the main image is unchanged', async () => {
+    const path = join(root, 'thumbnail.jpg');
+    await createThumbnailFixture(path);
+    const original = await readFile(path);
+    const writer = {
+      readBackupTags: metadata.readBackupTags.bind(metadata),
+      writeTimelineTags: metadata.writeTimelineTags.bind(metadata),
+      /** @param file 原片或暂存文件。@param tag 二进制标签。@returns 模拟暂存文件缩略图损坏的实际提取字节。 */
+      extractBinaryTag: async (file: string, tag: string) => {
+        const bytes = await metadata.extractBinaryTag(file, tag);
+        if (file !== path) bytes[bytes.length - 1] ^= 1;
+        return bytes;
+      },
+    };
+    await expect(prepareTimelineFile(path, 'asset', date, writer, join(root, 'backups'))).rejects.toThrow(
+      'TIMELINE_CONTENT_CHANGED',
+    );
+    expect(await readFile(path)).toEqual(original);
   }, 30_000);
 
   it('rejects symlinks and multiply linked files before writing', async () => {
