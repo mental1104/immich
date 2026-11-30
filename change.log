@@ -3,7 +3,7 @@
 - 来源codex/fix-panorama-square-layout，从dev ac7836d10隔离；官方基线仍为v3.4.2，没有同步上游。复用原有图库WASM/JavaScript布局，在layout-utils引入独立显示比例，新增panorama-layout管理账号内已确认全景集合；原生时间线收到查询结果后重新排版，搜索/相册布局读取相同状态。
 - 已确认的完整2:1全景以1:1卡片显示，保留首页既有行高；普通2:1照片、视频、其他投影和未确认候选保留原比例。原始ratio及图片尺寸不变，继续供球面纹理识别和详情查看器使用。目录按账号隔离；分享链接沿用显式投影边界。
 - 仅修改Web布局、事件、查询及相关测试；不修改Server、API、数据库、SDK或官方mobile，保留此前日期固化和球形缓存功能。17项Chromium单测、3项生产Web路由验收通过，覆盖WASM/JS、三类全景、普通宽图、Ctrl选择、右键、窄屏及SPA缓存返回；Svelte零错误零警告、TypeScript、生产Web构建通过。JavaScript场景首次因复用上一场景窄屏而无法点击隐藏侧栏，恢复测试初始视口后通过；测试DTO时长类型已改为SDK规定的数字。
-- 正式部署与真机此时未验证；私有证据在Backup/immich/saved-searches-20261128/panorama-square-20261130。无需数据恢复，回退此Web提交或切回panorama-sphere-20261130-r1即可。
+- 已汇入本地dev并部署产品提交e711169c6，镜像immich-server:panorama-square-20261130-r1（sha256:79be4bac822dc1e38172f1439d829765d5d220014fac39e921b1dacb9061b9f2）。1649个后端文件与此前线上逐字节一致，1656个本次Web构建文件与镜像一致；仅重建Server，业务配置指纹保留，HTTP和Docker健康检查通过，迁移账本仍123项。本轮相关文件ESLint零警告通过。正式Chromium只读验收12张全景卡片均为正方形且不重叠，桌面235×235、390宽视口100×100，选择、右键、详情球形查看、深色模式和缓存返回均通过，浏览器错误与失败请求均为0；临时密钥已清理。Safari与手机真机未验证，未推远端或修改main。私有证据在Backup/immich/saved-searches-20261128/panorama-square-20261130；回切panorama-sphere-20261130-r1即可，无需数据恢复。
 
 ## 2026-11-30：球形缩略预览正式部署与验收
 
