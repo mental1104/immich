@@ -2343,6 +2343,10 @@
   "support_ensure_latest": "Before reaching out through official Immich support channels, please ensure you are using the <link>latest version</link> of Immich.",
   "support_third_party_description": "Your Immich installation was packaged by a third-party. Issues you experience may be caused by that package, so please raise issues with them in the first instance using the links below.",
   "supporter": "Supporter",
+  "svg_preview": {
+    "background": "SVG background",
+    "checkerboard": "Checkerboard"
+  },
   "swap_merge_direction": "Swap merge direction",
   "switch_screenshots": "Switch screenshots",
   "switch_screenshots_description": "Landscape images: 1280 × 720 or 1920 × 1080, with Nintendo co., ltd device metadata. Lens metadata is not required.",

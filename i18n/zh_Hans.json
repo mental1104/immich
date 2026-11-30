@@ -2321,6 +2321,10 @@
   "support_and_feedback": "支持和反馈",
   "support_third_party_description": "您的 Immich 安装程序由第三方打包。当前问题可能由该软件包引起，因此请优先通过下方链接向对应作者提交 Issue。",
   "supporter": "赞助者",
+  "svg_preview": {
+    "background": "SVG 背景",
+    "checkerboard": "棋盘格"
+  },
   "swap_merge_direction": "互换合并方向",
   "switch_screenshots": "Switch游戏机截图",
   "switch_screenshots_description": "按 1280 × 720 或 1920 × 1080 的横向图片及 Nintendo co., ltd 设备信息识别，不限制镜头。",
