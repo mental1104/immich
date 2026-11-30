@@ -1,4 +1,4 @@
-import { link, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises';
+import { link, lstat, mkdtemp, readFile, readdir, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -35,7 +35,13 @@ describe('timeline file preparation', () => {
         .toFormat(format)
         .toFile(path);
       const before = await readFile(path);
+      const originalStat = await lstat(path, { bigint: true });
       const plan = await prepareTimelineFile(path, 'asset', date, metadata, join(root, 'backups'));
+      const stagedStat = await lstat(plan.stage, { bigint: true });
+      expect(stagedStat.mtimeNs).toBe(originalStat.mtimeNs);
+      expect(stagedStat.mode).toBe(originalStat.mode);
+      expect(stagedStat.uid).toBe(originalStat.uid);
+      expect(stagedStat.gid).toBe(originalStat.gid);
       expect(await readFile(path)).toEqual(before);
       expect(await readFile(plan.backup)).toEqual(before);
       expect(readEmbeddedTimelineDate(await metadata.readBackupTags(plan.stage))).toEqual(date);

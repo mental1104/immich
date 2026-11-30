@@ -2,7 +2,7 @@ import { DateTime } from 'luxon';
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { chmod, copyFile, lstat, mkdir, open, readFile, realpath, rm, utimes } from 'node:fs/promises';
+import { chmod, copyFile, lstat, mkdir, open, readFile, realpath, rm } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import type { MetadataRepository } from 'src/repositories/metadata.repository.js';
@@ -107,7 +107,6 @@ export async function prepareTimelineFile(
     // 在替换前复制 ACL、扩展属性、属主和权限；Node copyFile 本身不会保留这些属性。
     // GNU cp 已是运行镜像依赖，只复制属性，不覆盖已经校验的图片字节；ctime 仍反映实际改写。
     await promisify(execFile)('cp', ['--attributes-only', '--preserve=all', '--', path, stage]);
-    await utimes(stage, info.atime, info.mtime);
     await syncFile(stage);
     return {
       stage,

@@ -7,7 +7,7 @@ import { open, rename, rm } from 'node:fs/promises';
 import { dirname, extname, join, resolve } from 'node:path';
 import { IWorker } from 'src/constants.js';
 import { OnEvent } from 'src/decorators.js';
-import { AssetFileType, AssetType, DatabaseLock, ImmichWorker } from 'src/enum.js';
+import { AssetFileType, AssetType, ChecksumAlgorithm, DatabaseLock, ImmichWorker } from 'src/enum.js';
 import { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import type { ArgOf } from 'src/repositories/event.repository.js';
@@ -480,7 +480,19 @@ export class TimelineDateService {
       )
       .limit(1)
       .executeTakeFirst();
-    if (!asset.isExternal || asset.backupChecksum || asset.backupSourceId || references)
+    const uploadOrigin = await this.db
+      .selectFrom('fork_iphone_upload_origin')
+      .select('assetId')
+      .where('assetId', '=', id)
+      .executeTakeFirst();
+    if (
+      !asset.isExternal ||
+      asset.checksumAlgorithm !== ChecksumAlgorithm.sha1Path ||
+      asset.backupChecksum ||
+      asset.backupSourceId ||
+      references ||
+      uploadOrigin
+    )
       throw new Error('TIMELINE_PROTECTED_IDENTITY');
     if (
       record.phase === 'prepared' &&
@@ -554,8 +566,14 @@ export class TimelineDateService {
           )
           .limit(1)
           .executeTakeFirst();
+        const upload = await tx
+          .selectFrom('fork_iphone_upload_origin')
+          .select('assetId')
+          .where('assetId', '=', id)
+          .executeTakeFirst();
         if (
           reference ||
+          upload ||
           current.originalPath !== asset.originalPath ||
           current.deletedAt ||
           current.isOffline ||
