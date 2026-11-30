@@ -21,6 +21,9 @@ describe(getGameScreenshotCaptureDate.name, () => {
     ['1234567_20240225201335_1 2.jpg', 'steam_filename', '2024-02-25T20:13:35.000'],
     ['IMG_20240225_201335.jpg', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
     ['photomode_20240225_201335.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
+    ['photomode_25022024_201335.png', 'desktop_screenshot_filename', '2024-02-25T20:13:35.000'],
+    ['photomode_29022024_000001 (2).PNG', 'desktop_screenshot_filename', '2024-02-29T00:00:01.000'],
+    ['photomode_01022024_201335_1.jpg', 'desktop_screenshot_filename', '2024-02-01T20:13:35.000'],
   ])('reads %s without using filesystem dates', (name, source, localIso) => {
     expect(getGameScreenshotCaptureDate(name)).toMatchObject({ source, localIso });
   });
@@ -40,6 +43,12 @@ describe(getGameScreenshotCaptureDate.name, () => {
     'Screenshot_20240225_251335.png',
     '2024-02-25_20-13.png',
     '2024-02-25_20-13-35.123_Test.mp4',
+    'photomode_29022023_201335.png',
+    'photomode_31042024_201335.png',
+    'photomode_25022024_241335.png',
+    'photomode_25022024_201360.png',
+    'photomode_25022024_201335.mp4',
+    'Nintendo 3DS-2024-02-25-.jpg',
   ])('does not invent a date for %s', (name) => {
     expect(getGameScreenshotCaptureDate(name)).toBeUndefined();
   });

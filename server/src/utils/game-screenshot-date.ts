@@ -40,6 +40,11 @@ export function getGameScreenshotCaptureDate(
     /^(?:Screenshot|ScreenShot|ffxiv|IMG|photomode)[_-]?(\d{4})(\d{2})(\d{2})[_-](\d{2})(\d{2})(\d{2})(?:_\d+)?(?: \(\d+\))?\.(?:bmp|png|jpe?g)$/i.exec(
       name,
     );
+  // 部分游戏照片模式使用日月年；末四位限定合法年份，避免抢占既有年月日格式。
+  const photoModeDayFirst =
+    /^photomode_(\d{2})(\d{2})(19\d{2}|20\d{2}|2100)_(\d{2})(\d{2})(\d{2})(?:_\d+)?(?: \(\d+\))?\.(?:png|jpe?g)$/i.exec(
+      name,
+    );
   if (steam) {
     source = 'steam_filename';
     fields = steam.slice(1, 7).map(Number);
@@ -50,6 +55,10 @@ export function getGameScreenshotCaptureDate(
   } else if (gamebar) {
     source = 'gamebar_filename';
     fields = gamebar.slice(1, 7).map(Number);
+  } else if (photoModeDayFirst) {
+    source = 'desktop_screenshot_filename';
+    const [, day, month, year, hour, minute, second] = photoModeDayFirst;
+    fields = [year, month, day, hour, minute, second].map(Number);
   } else if (desktop || compact) {
     source = 'desktop_screenshot_filename';
     const match = desktop ?? compact!;

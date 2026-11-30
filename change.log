@@ -1,3 +1,9 @@
+## 2026-11-30：未决截图按手机原始记录与文件名日期补充恢复
+
+- 来源codex/fix-screenshot-date-recovery，从dev 114f4970d隔离；官方基线仍为v3.4.2，没有同步上游。仅扩展server/src/utils/game-screenshot-date.ts的photomode日月年格式，继续拒绝无效日期、不完整时刻、视频及真实相机照片；年月日格式和已有手动日期锁保持原语义。
+- 日期解析与元数据服务205项单测、服务端TypeScript及差异检查通过。私有只读补查2600份目标及副本，结合既有严格图像指纹、上传原始快照和完整解码像素核验建立恢复计划；不凭mtime、文件编号或游戏内日期猜测。计划99项：36项从同内容手机副本找回原始创建时间、39项保留已正确的手机时间并加锁、2项来自photomode完整时间、22项仅有日期并按用户指定的Asia/Shanghai当天15:00归档。手机创建时间表示手机图库记录，不承诺为下载素材的最初创作时间；15:00为归档约定。
+- 当前尚未正式部署或写入恢复计划。无API、数据库迁移、SDK、mobile或Web变更，保留已部署正方形全景预览。恢复仅拟更新既有日期与手动锁列，不写原片或XMP；计划、完整记录和像素核验保存在Backup/immich/saved-searches-20261128/game-screenshot-dates-20261130/coverage-release/recovery-20261130及相邻preview-review。代码可回退此提交；数据恢复需依据逐项快照和版本保护，不能只回切镜像。
+
 ## 2026-11-30：球形全景缩略图使用正方形卡片
 
 - 来源codex/fix-panorama-square-layout，从dev ac7836d10隔离；官方基线仍为v3.4.2，没有同步上游。复用原有图库WASM/JavaScript布局，在layout-utils引入独立显示比例，新增panorama-layout管理账号内已确认全景集合；原生时间线收到查询结果后重新排版，搜索/相册布局读取相同状态。
