@@ -1,3 +1,15 @@
+## 2026-11-30 — 修复 Remmich 外部备份旧路径键占位与失败清理竞态
+
+- 来源：codex/fix-remmich-upload-path-conflict，基于本地 dev 34a0362eb 隔离开发；未同步上游（main 中既有约束处理也只识别 UQ_assets_owner_checksum）。核对时 origin/dev 为 57a1f1005；原工作区与其未提交修改未覆盖，未将本分支合入 dev/main。
+- 真实故障：iPad 上传返回 HTTP 500，生产 PostgreSQL 拒绝 asset_ownerId_libraryId_checksum_idx；只读证据显示冲突资产的原片仍存在，但当前 originalPath 的 SHA1(path:) 与保存键不同。不能把路径冲突当作内容已备份。
+- AssetRepository 增加限定 owner/library/checksum 的路径占用查询，保留离线和软删除记录的占位含义。AssetMediaService 在既有 ForkIphoneBackup 发布锁内跳过数据库占用的路径，并继续使用原有独占发布与有界后缀规则；不改写旧资产或旧 checksum。
+- 约束恢复同时识别旧/当前唯一键名称，仍须按当前用户传入内容 checksum 重新查重，找不到内容时绝不返回 duplicate。上传失败时已发布文件在锁释放前同步撤销，不再同时加入异步 FileDelete，避免后来复用同路径的新文件被旧任务误删；暂存上传副本仍按原有机制清理。
+- API/数据库/客户端：官方请求/响应、鉴权、共享上传、原片下载、Live Photo 字段保持不变；没有新增迁移、数据库修复脚本或原片覆盖行为。普通非外部库上传不调用新路径查询。客户端仍按原有上传/去重响应工作，无需改 DTO 或 SDK。
+- 实际验证：隔离容器复用现有镜像运行时依赖和只读开发测试依赖，上传服务既有 149 项与新 14 项单测全部通过（163 项）；另在 network=none 的临时 PostgreSQL 17 中，4 项真实仓库/唯一索引测试通过（隔离随机 schema，临时库位于 tmpfs，无生产端口/数据挂载）。覆盖旧键改名占位、owner/library 边界、离线/软删除占位、真实 23505、同秒文件 EEXIST、ENOSPC、后缀耗尽、只清理新文件、内容匹配及无匹配恢复、已有上传重试。
+- 类型检查：修正新增谓词的 undefined 类型后，同依赖/同生产入口基线与补丁均只剩既有 archiver/ZipArchive 类型不匹配（TS2724），无新增诊断；新测试文件的定向检查也未新增诊断。不能宣称完整类型检查通过。共享开发依赖与当前运行镜像版本不同，未自动更新依赖；仓库格式插件缺失，使用既有 Prettier 按相同基础选项排版，未宣称完整插件/lint 检查通过。
+- 三个变更生产文件已隔离转译成功；不代表完整服务构建或生产验收。证据保留于 Mac outputs/nas-upload-path-{unit-validation,postgres-validation,type-comparison}-20261130.*。生产服务、数据库及媒体未改动；iPad 队列继续保留暂停状态，33 项当前候选尚未实机闭环。完整图库、iPhone、真实新增上传/配对原片和正式部署均未在本轮验收。
+- 回退：当前只需撤销本特性提交；没有数据迁移。若后续部署，使用部署前镜像引用回退代码；已经合法新增的原片/资产需保留，不能通过删图库来回退。
+
 ## 2026-11-30：截图日期全月份筛选与命名覆盖补充
 
 - 来源codex/fix-screenshot-date-coverage，从dev d5b25df41隔离；官方v3.4.2不变，无上游同步。此前164张仅覆盖10月旧日期子集，不能代表全库修正完成。

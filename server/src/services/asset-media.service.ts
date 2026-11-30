@@ -396,7 +396,9 @@ export class AssetMediaService extends BaseService {
         );
       }
 
-      const originalPath = backup ? await this.publishIphoneBackup(backup, dto, file, published) : file.originalPath;
+      const originalPath = backup
+        ? await this.publishIphoneBackup(auth.user.id, backup, dto, file, published)
+        : file.originalPath;
       let sidecarPath = sidecarFile?.originalPath;
       if (backup && sidecarFile) {
         sidecarPath = `${originalPath}.xmp`;
@@ -482,7 +484,8 @@ export class AssetMediaService extends BaseService {
       // clean up files
       await this.jobRepository.queue({
         name: JobName.FileDelete,
-        data: { files: [file.originalPath, sidecarFile?.originalPath, ...published] },
+        // 发布文件在锁释放前同步撤销；不能再排异步删除，否则会删除后来复用该路径的新请求文件。
+        data: { files: [file.originalPath, sidecarFile?.originalPath] },
       });
 
       // 发布锁释放前撤销本次文件，避免后台扫描把建档失败的副本重新导入。
@@ -536,6 +539,7 @@ export class AssetMediaService extends BaseService {
 
   /**
    * 按拍摄时间原子发布原片；显式配置时将门槛前照片写入独立暂存根，同秒文件仍不覆盖。
+   * @param ownerId 已鉴权上传用户 UUID，只在该用户和目标库内检查路径占用。
    * @param backup 已验证的根目录、库 ID 及排除规则。
    * @param dto 手机上传时间信息和可选原始文件名。
    * @param file 服务端完整暂存的原片，仅进行读取。
@@ -543,6 +547,7 @@ export class AssetMediaService extends BaseService {
    * @returns 最终原片路径；超过冲突上限或违反库规则时抛错。
    */
   private async publishIphoneBackup(
+    ownerId: string,
     backup: IphoneBackupTarget,
     dto: AssetMediaCreateDto,
     file: UploadFile,
@@ -577,6 +582,17 @@ export class AssetMediaService extends BaseService {
       const destination = index === 0 ? target : `${base}+${index}${extension}`;
       if (backup.exclusionPatterns.some((pattern) => picomatch.isMatch(destination, pattern, { nocase: true }))) {
         throw new BadRequestException('iPhone backup destination is excluded from the library');
+      }
+      // 文件改名后旧路径键仍可能占用唯一索引；即使目标文件不存在也不能复用该键。
+      // 仅换用后缀，不修改旧资产、不声明内容重复；文件系统的独占发布检查仍必须执行。
+      const reserved = await this.assetRepository.isUploadPathReserved(
+        ownerId,
+        backup.libraryId,
+        this.cryptoRepository.hashSha1(`path:${destination}`),
+      );
+      if (reserved) {
+        logIphoneBackupAudit(this.logger, { event: 'filename_collision', uploadId: file.uuid, nextSuffix: index + 1 });
+        continue;
       }
       try {
         await this.storageRepository.publishFile(file.originalPath, destination);
