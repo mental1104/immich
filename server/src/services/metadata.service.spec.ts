@@ -95,6 +95,8 @@ describe(MetadataService.name, () => {
 
     mocks.assetJob.queueMetadataTasks.mockImplementation((ids) => Promise.resolve(ids));
     mocks.assetJob.completeMetadataTask.mockResolvedValue();
+    // 普通资产默认没有人工日期锁，各日期保护场景再显式覆盖。
+    mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue([]);
 
     mockReadTags();
 
@@ -2407,6 +2409,27 @@ describe(MetadataService.name, () => {
         }),
       );
     });
+    /** 任意文件名的人工日期均保持本地15点，不能被原片日期或后来文件时间覆盖。 */
+    it.each(['IMG_1234.PNG', 'IMG20190102030405.jpg'])(
+      'preserves a manually assigned wall time for %s',
+      async (originalFileName) => {
+        const asset = AssetFactory.from({ originalFileName })
+          .exif({ dateTimeOriginal: new Date('2020-02-03T07:00:00Z'), timeZone: 'UTC+8' })
+          .build();
+        mocks.assetJob.getForMetadataExtraction.mockResolvedValue(getForMetadataExtraction(asset));
+        mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue(['dateTimeOriginal', 'timeZone']);
+        mocks.asset.getById.mockResolvedValue(getForAsset(asset));
+        mockReadTags({ DateTimeOriginal: ExifDateTime.fromEXIF('2019:01:02 03:04:05')! });
+        await sut.handleMetadataExtraction({ id: asset.id, assetType: asset.type });
+        expect(mocks.asset.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            id: asset.id,
+            fileCreatedAt: new Date('2020-02-03T07:00:00Z'),
+            localDateTime: new Date('2020-02-03T15:00:00Z'),
+          }),
+        );
+      },
+    );
     /** 有可信时区时保留文件名墙钟，不把晚间截图漂移到下一天。 */
     it('preserves filename wall time in the existing metadata timezone', async () => {
       const asset = AssetFactory.create({ originalFileName: '123456_20240225201335_1.png' });

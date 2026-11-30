@@ -301,30 +301,21 @@ export class MetadataService extends BaseService {
     this.logger.verbose('Exif Tags', exifTags);
 
     let dates = this.getDates(asset, exifTags, stats);
-    // 只有日期的3DS名称不自动生成时刻，但用户固化的日期/时区仍须约束时间线字段。
-    const isDateOnlyNintendo = /^Nintendo 3DS-\d{4}-\d{2}-\d{2}-/i.test(asset.originalFileName);
-    if (
-      isDateOnlyNintendo ||
-      getGameScreenshotCaptureDate(asset.originalFileName || asset.originalPath, {
-        make: exifTags.Make,
-        model: exifTags.Model,
-      })
-    ) {
-      const locked = await this.assetJobRepository.getLockedPropertiesForMetadataExtraction(asset.id);
-      if (locked?.includes('dateTimeOriginal')) {
-        const saved = await this.assetRepository.getById(asset.id, { exifInfo: true });
-        if (saved?.exifInfo?.dateTimeOriginal) {
-          // 用户在数据库固化的日期同样约束时间线字段，不能只保留EXIF列却重新分桶。
-          const dateTimeOriginal = DateTime.fromISO(saved.exifInfo.dateTimeOriginal, {
-            zone: saved.exifInfo.timeZone ?? 'UTC',
-          });
-          if (dateTimeOriginal.isValid)
-            dates = {
-              dateTimeOriginal: dateTimeOriginal.toJSDate(),
-              localDateTime: dateTimeOriginal.setZone('UTC', { keepLocalTime: true }).toJSDate(),
-              timeZone: saved.exifInfo.timeZone,
-            };
-        }
+    // 人工日期锁与文件名无关：IMG编号、拍屏及相机照片都必须沿用已保存的日期和时区。
+    const locked = await this.assetJobRepository.getLockedPropertiesForMetadataExtraction(asset.id);
+    if (locked?.includes('dateTimeOriginal')) {
+      const saved = await this.assetRepository.getById(asset.id, { exifInfo: true });
+      if (saved?.exifInfo?.dateTimeOriginal) {
+        // 同时保护时间线字段，避免只保留EXIF日期却按文件修改时间重新分桶。
+        const dateTimeOriginal = DateTime.fromISO(saved.exifInfo.dateTimeOriginal, {
+          zone: saved.exifInfo.timeZone ?? 'UTC',
+        });
+        if (dateTimeOriginal.isValid)
+          dates = {
+            dateTimeOriginal: dateTimeOriginal.toJSDate(),
+            localDateTime: dateTimeOriginal.setZone('UTC', { keepLocalTime: true }).toJSDate(),
+            timeZone: saved.exifInfo.timeZone,
+          };
       }
     }
 
