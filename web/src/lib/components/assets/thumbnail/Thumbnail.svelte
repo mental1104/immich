@@ -28,6 +28,7 @@
   import type { ClassValue } from 'svelte/elements';
   import { fade } from 'svelte/transition';
   import ImageThumbnail from './ImageThumbnail.svelte';
+  import PanoramaThumbnail from './PanoramaThumbnail.svelte';
   import VideoThumbnail from './VideoThumbnail.svelte';
 
   interface Props {
@@ -89,6 +90,22 @@
   let loaded = $state(false);
   let thumbError = $state(false);
   let skipFade = $state(false);
+
+  // 2:1只筛选候选，组件还需投影元数据或受限相机规格确认；GIF与显式其他投影维持原显示。
+  const panoramaCandidate = $derived(
+    asset.isImage &&
+      !asset.duration &&
+      Math.abs(asset.ratio - 2) < 0.02 &&
+      (!asset.projectionType || asset.projectionType === ProjectionType.EQUIRECTANGULAR),
+  );
+
+  /** @param errored 原缩略图是否读取失败；保留Thumbhash淡出与离屏跳过动画的原有语义。 */
+  const completeThumbnail = (errored: boolean) => {
+    const rect = element?.getBoundingClientRect();
+    skipFade = !rect || rect.bottom < 0 || rect.top > window.innerHeight;
+    loaded = true;
+    thumbError = errored;
+  };
 
   let width = $derived(thumbnailSize || thumbnailWidth || 235);
   let height = $derived(thumbnailSize || thumbnailHeight || 235);
@@ -261,21 +278,30 @@
 >
   <div class="group absolute inset-y-0" style:width="inherit" style:height="inherit">
     <div class={['absolute size-full bg-transparent transition-transform select-none', { 'scale-[0.85]': selected }]}>
-      <ImageThumbnail
-        class={['absolute group-focus-visible:rounded-lg', imageClass]}
-        brokenAssetClass={['z-1 absolute group-focus-visible:rounded-lg', brokenAssetClass]}
-        url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Thumbnail, cacheKey: asset.thumbhash })}
-        altText={$getAltText(asset)}
-        widthStyle="{width}px"
-        heightStyle="{height}px"
-        curve={selected}
-        onComplete={(errored) => {
-          const rect = element?.getBoundingClientRect();
-          skipFade = !rect || rect.bottom < 0 || rect.top > window.innerHeight;
-          loaded = true;
-          thumbError = errored;
-        }}
-      />
+      {#if panoramaCandidate}
+        <PanoramaThumbnail
+          {asset}
+          class={['absolute group-focus-visible:rounded-lg', imageClass]}
+          brokenAssetClass={['z-1 absolute group-focus-visible:rounded-lg', brokenAssetClass]}
+          url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Thumbnail, cacheKey: asset.thumbhash })}
+          altText={$getAltText(asset)}
+          widthStyle="{width}px"
+          heightStyle="{height}px"
+          curve={selected}
+          onComplete={completeThumbnail}
+        />
+      {:else}
+        <ImageThumbnail
+          class={['absolute group-focus-visible:rounded-lg', imageClass]}
+          brokenAssetClass={['z-1 absolute group-focus-visible:rounded-lg', brokenAssetClass]}
+          url={getAssetMediaUrl({ id: asset.id, size: AssetMediaSize.Thumbnail, cacheKey: asset.thumbhash })}
+          altText={$getAltText(asset)}
+          widthStyle="{width}px"
+          heightStyle="{height}px"
+          curve={selected}
+          onComplete={completeThumbnail}
+        />
+      {/if}
       {#if asset.isVideo}
         <div class="pointer-events-none absolute size-full group-focus-visible:rounded-lg">
           <VideoThumbnail

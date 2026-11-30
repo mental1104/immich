@@ -1,7 +1,42 @@
-import { AssetTypeEnum, AssetVisibility, searchRandom } from '@immich/sdk';
+import { isPanoramaImage } from '#lib/components/asset-viewer/x5/x5-jpg.ts';
+import { AssetTypeEnum, AssetVisibility, searchAssets, searchRandom } from '@immich/sdk';
 import { queryOptions } from '@tanstack/svelte-query';
 
 export const searchQueryKey = ['search'] as const;
+
+/**
+@param userId 当前登录账号，仅用于隔离查询缓存；服务端仍按正常鉴权限定资产范围。
+@returns 通过投影标记或已验证X5规格识别的照片ID集合，最多读取10页并缓存5分钟。
+可见的2:1候选共用此查询，不逐张获取详情；分享链接不调用此私人图库查询。
+*/
+export const getX5PanoramaIdsQuery = (userId: string) =>
+  queryOptions({
+    queryKey: [...searchQueryKey, 'x5-panorama-thumbnails', userId],
+    staleTime: 5 * 60_000,
+    gcTime: 5 * 60_000,
+    queryFn: async ({ signal }) => {
+      const ids: string[] = [];
+      for (let page = 1; page <= 10; page++) {
+        const result = await searchAssets(
+          {
+            metadataSearchDto: {
+              type: AssetTypeEnum.Image,
+              make: 'Arashi Vision',
+              model: 'Insta360 X5',
+              withExif: true,
+              withDeleted: false,
+              size: 1000,
+              page,
+            },
+          },
+          { signal },
+        );
+        ids.push(...result.assets.items.filter(isPanoramaImage).map((asset) => asset.id));
+        if (!result.assets.nextPage) break;
+      }
+      return ids;
+    },
+  });
 
 /** 无参数；返回最多 60 张可见照片的随机查询，排除视频、归档、锁定和垃圾箱资产。 */
 export const getRandomPhotosQuery = () =>
