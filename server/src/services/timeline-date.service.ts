@@ -174,7 +174,15 @@ export class TimelineDateService {
       .limit(budget)
       .execute();
     for (const row of rows) {
-      if (await queue.getJob(row.id)) continue;
+      const existing = await queue.getJob(row.id);
+      if (existing) {
+        // stalled 超限等错误发生在处理函数外；用原生终态修复账本，避免永久显示 running。
+        if ((await existing.getState()) === 'failed') {
+          const reason = /^[A-Z_]+$/.test(existing.failedReason) ? existing.failedReason : 'TIMELINE_QUEUE_FAILED';
+          await this.tasks.failAssetTask(row.id, TIMELINE_DATE_TASK, reason);
+        }
+        continue;
+      }
       if (!row.status) await this.tasks.queueAssetTasks(TIMELINE_DATE_TASK, [row.id]);
       await queue.add('freeze-date', { id: row.id }, { jobId: row.id });
     }
