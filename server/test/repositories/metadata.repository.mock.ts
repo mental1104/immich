@@ -8,7 +8,7 @@ export const newMetadataRepositoryMock = (): Mocked<RepositoryInterface<Metadata
     teardown: vitest.fn(),
     readTags: vitest.fn(),
     readBackupTags: vitest.fn(),
-    writeTags: vitest.fn(),
+    writeTags: vitest.fn().mockResolvedValue(true),
     extractBinaryTag: vitest.fn(),
   };
 };

@@ -37,6 +37,7 @@ import { isAssetChecksumConstraint } from 'src/utils/database.js';
 import { mergeTimeZone } from 'src/utils/date.js';
 import { materializeIphoneBackupImage } from 'src/utils/iphone-backup-image.js';
 import { mimeTypes } from 'src/utils/mime-types.js';
+import { getGameScreenshotCaptureDate } from 'src/utils/game-screenshot-date.js';
 import { batched, isFaceImportEnabled } from 'src/utils/misc.js';
 import { upsertTags } from 'src/utils/tag.js';
 import { Tasks } from 'src/utils/tasks.js';
@@ -299,7 +300,30 @@ export class MetadataService extends BaseService {
     const { tags: exifTags, audio, video, packets, format } = exifResult;
     this.logger.verbose('Exif Tags', exifTags);
 
-    const dates = this.getDates(asset, exifTags, stats);
+    let dates = this.getDates(asset, exifTags, stats);
+    if (
+      getGameScreenshotCaptureDate(asset.originalFileName || asset.originalPath, {
+        make: exifTags.Make,
+        model: exifTags.Model,
+      })
+    ) {
+      const locked = await this.assetJobRepository.getLockedPropertiesForMetadataExtraction(asset.id);
+      if (locked?.includes('dateTimeOriginal')) {
+        const saved = await this.assetRepository.getById(asset.id, { exifInfo: true });
+        if (saved?.exifInfo?.dateTimeOriginal) {
+          // 用户在数据库固化的日期同样约束时间线字段，不能只保留EXIF列却重新分桶。
+          const dateTimeOriginal = DateTime.fromISO(saved.exifInfo.dateTimeOriginal, {
+            zone: saved.exifInfo.timeZone ?? 'UTC',
+          });
+          if (dateTimeOriginal.isValid)
+            dates = {
+              dateTimeOriginal: dateTimeOriginal.toJSDate(),
+              localDateTime: dateTimeOriginal.setZone('UTC', { keepLocalTime: true }).toJSDate(),
+              timeZone: saved.exifInfo.timeZone,
+            };
+        }
+      }
+    }
 
     const { width, height } = this.getImageDimensions(exifTags);
     let geo: ReverseGeocodeResult = { country: null, state: null, city: null },
@@ -581,7 +605,10 @@ export class MetadataService extends BaseService {
       return JobStatus.Skipped;
     }
 
-    await this.metadataRepository.writeTags(sidecarPath, exif);
+    // 只读图库写入失败时数据库仍是用户编辑的权威值，不能解锁后被旧原片覆盖。
+    if (!(await this.metadataRepository.writeTags(sidecarPath, exif))) {
+      return JobStatus.Skipped;
+    }
 
     if (asset.files.length === 0) {
       await this.assetRepository.upsertFile({ assetId: id, type: AssetFileType.Sidecar, path: sidecarPath });
@@ -1071,11 +1098,27 @@ export class MetadataService extends BaseService {
   }
 
   private getDates(
-    asset: { id: string; originalPath: string; fileCreatedAt: Date },
+    asset: { id: string; originalPath: string; originalFileName?: string; fileCreatedAt: Date },
     exifTags: ImmichTags,
     stats: Stats,
   ) {
-    const result = firstDateTime(exifTags);
+    let result = firstDateTime(exifTags);
+    // 截图命名时间优先于通用创建时间，但不能覆盖原片或旁车里明确的拍摄时间。
+    const capture = getGameScreenshotCaptureDate(asset.originalFileName || asset.originalPath, {
+      make: exifTags.Make,
+      model: exifTags.Model,
+    });
+    if (capture) {
+      const authoritative = firstDateTime({
+        SubSecDateTimeOriginal: exifTags.SubSecDateTimeOriginal,
+        DateTimeOriginal: exifTags.DateTimeOriginal,
+        GPSDateTime: exifTags.GPSDateTime,
+        DateTimeUTC: exifTags.DateTimeUTC,
+      });
+      const dateTime = ExifDateTime.fromEXIF(capture.exifDateTime, exifTags.zone);
+      if (authoritative) result = authoritative;
+      else if (dateTime) result = { tag: 'DateTimeOriginal', dateTime };
+    }
     const tag = result?.tag;
     const dateTime = result?.dateTime;
     if (dateTime) {
