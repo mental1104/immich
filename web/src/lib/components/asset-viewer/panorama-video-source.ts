@@ -3,6 +3,8 @@ import Hls from 'hls.js';
 /** 查看器独占的媒体和释放入口，不把 HLS 会话或视频元素跨查看器共享。 */
 export interface PanoramaVideoSource {
   readonly video: HTMLVideoElement;
+  /** @returns 等待真实视频尺寸；音频占位、加载失败、关闭或十五秒未就绪时拒绝。 */
+  waitForDimensions(): Promise<void>;
   dispose(): void;
 }
 
@@ -23,6 +25,12 @@ export function createPanoramaVideoSource(
   video.setAttribute('playsinline', '');
   video.preload = 'auto';
   video.muted = true;
+  // iPhone 的媒体生命周期与 DOM 关联；保留一个不接收交互的内联元素供纹理读取。
+  video.className = 'panorama-video-source';
+  video.setAttribute('aria-hidden', 'true');
+  video.tabIndex = -1;
+  video.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  document.body.append(video);
   let stream: Hls | undefined;
   let disposed = false;
   const events = new AbortController();
@@ -40,11 +48,57 @@ export function createPanoramaVideoSource(
     stream?.destroy();
     video.pause();
     video.removeAttribute('src');
+    for (const source of video.querySelectorAll('source')) source.remove();
     video.load();
+    video.remove();
   };
+  /** @returns 只等待浏览器真正公布尺寸，不模拟元数据或帧；释放媒体时同步取消等待。 */
+  const waitForDimensions = (): Promise<void> =>
+    new Promise((resolve, reject) => {
+      let settled = false;
+      /** @param error 可选失败原因。@returns 每次等待只完成一次并移除临时事件。 */
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timeout);
+        for (const name of ['loadeddata', 'canplay', 'resize']) video.removeEventListener(name, check);
+        video.removeEventListener('error', failure);
+        events.signal.removeEventListener('abort', aborted);
+        if (error) reject(error);
+        else resolve();
+      };
+      /** @returns 尺寸有效即可继续；已解码仍没有画面轨道时拒绝音频占位。 */
+      const check = () => {
+        if (video.videoWidth > 0 && video.videoHeight > 0) finish();
+        else if (video.readyState >= video.HAVE_CURRENT_DATA) finish(new Error('Video stream has no picture'));
+      };
+      /** @returns 转交实际媒体加载失败，不回退原始鱼眼。 */
+      const failure = () => finish(new Error('Video stream cannot be decoded'));
+      /** @returns 关闭查看器后立即终止这次就绪等待。 */
+      const aborted = () => finish(new Error('Video loading aborted'));
+      const timeout = setTimeout(() => finish(new Error('Video dimensions timed out')), 15_000);
+      for (const name of ['loadeddata', 'canplay', 'resize']) video.addEventListener(name, check);
+      video.addEventListener('error', failure);
+      events.signal.addEventListener('abort', aborted, { once: true });
+      if (disposed) aborted();
+      else if (video.error) failure();
+      else {
+        check();
+        if (!settled && video.readyState === video.HAVE_METADATA && video.paused) {
+          // iPhone 原生 HLS 可能等到播放才公布画面尺寸；静音请求真实解码，暂停状态由查看器恢复。
+          video.muted = true;
+          void video.play().catch(() => {
+            /* 系统仍拒绝时保留有界等待，不产生未处理的 Promise。 */
+          });
+        }
+      }
+    });
   if (/\.m3u8(?:[?#]|$)/i.test(source)) {
-    // Chromium 的原生 HLS 对增长中的 EVENT 清单可能跳片，MSE 可用时优先 hls.js。
-    if (Hls.isSupported()) {
+    const nativeHls = video.canPlayType('application/vnd.apple.mpegurl');
+    // Safari 使用系统 HLS；Chromium 的原生 EVENT 曾跳片，继续保留 hls.js 路径。
+    if (nativeHls && navigator.vendor === 'Apple Computer, Inc.') {
+      video.src = source;
+    } else if (Hls.isSupported()) {
       stream = new Hls({
         startLevel: 0,
         startPosition: 0,
@@ -83,5 +137,5 @@ export function createPanoramaVideoSource(
       throw new Error('HLS playback is unavailable');
     }
   } else video.src = source;
-  return { video, dispose };
+  return { video, waitForDimensions, dispose };
 }

@@ -202,6 +202,121 @@ test.describe('panorama video', () => {
     });
   }
 
+  for (const software of [false, true]) {
+    /** 元数据先于真实画面尺寸时仍须等到解码数据；两条渲染路径都不能提前报加载失败。 */
+    test(`waits for dimensions after early metadata (software=${software})`, async ({ page, data }) => {
+      const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'early-metadata.insv', exifInfo: {} });
+      await page.addInitScript(
+        ({ id, software }) => {
+          if (location.pathname !== `/photos/${id}`) return;
+          for (const name of ['videoWidth', 'videoHeight']) {
+            const getter = Object.getOwnPropertyDescriptor(HTMLVideoElement.prototype, name)!.get!;
+            Object.defineProperty(HTMLVideoElement.prototype, name, {
+              /** @returns 首帧前模拟 Safari 尚未公布尺寸，解码后转交真实属性。 */
+              get(this: HTMLVideoElement) {
+                if (this.readyState === 1) {
+                  document.documentElement.dataset.panoramaEarlyMetadata = 'true';
+                  return 0;
+                }
+                return Number(getter.call(this));
+              },
+              configurable: true,
+            });
+          }
+          if (software) {
+            const getContext = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+              /** @param target 原方法。@param receiver 当前画布。@param args 上下文类型。@returns 只保留真实 Canvas 2D。 */
+              apply(target, receiver, args) {
+                return args[0] === 'webgl2' || args[0] === 'webgl' ? null : Reflect.apply(target, receiver, args);
+              },
+            });
+          }
+        },
+        { id: asset.id, software },
+      );
+      await page.route('**/api/fork/insta360-preview/**', async (route) => {
+        if (route.request().url().endsWith('/master.m3u8'))
+          await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
+        else if (route.request().url().endsWith('.bin'))
+          await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+        else await route.fulfill({ json: { state: 'ready', complete: true } });
+      });
+      data.addAssets(asset);
+      await page.goto(Route.viewAsset({ id: asset.id }));
+      await page.getByRole('button', { name: 'play', exact: true }).click();
+      const canvas = page.locator(software ? '.panorama-software-canvas' : '.psv-canvas');
+      await expect.poll(() => colorfulPixels(page, canvas)).toBeGreaterThan(0.05);
+      await expect(page.locator('html')).toHaveAttribute('data-panorama-early-metadata', 'true');
+      await expect(page.locator('video.panorama-video-source')).toHaveCount(1);
+      await page.goto(Route.photos());
+      await expect(page.locator('video.panorama-video-source')).toHaveCount(0);
+    });
+  }
+
+  /** iPhone 可拒绝异步准备后的有声播放；必须接住 Promise 并使用真实静音播放恢复。 */
+  test('recovers when the browser rejects unmuted automatic playback', async ({ page, data }) => {
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'gesture-policy.insv', exifInfo: {} });
+    await page.addInitScript((id) => {
+      if (location.pathname !== `/photos/${id}`) return;
+      const play = HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play = new Proxy(play, {
+        /** @param target 原生播放。@param receiver 当前媒体。@param args 原始参数。@returns 只拒绝有声播放，静音转交真实解码器。 */
+        apply(target, receiver: HTMLMediaElement, args) {
+          if (!receiver.muted) {
+            document.documentElement.dataset.panoramaMutedRetry = 'true';
+            return Promise.reject(new DOMException('User interaction required', 'NotAllowedError'));
+          }
+          return Reflect.apply(target, receiver, args);
+        },
+      });
+    }, asset.id);
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      if (route.request().url().endsWith('/master.m3u8'))
+        await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
+      else if (route.request().url().endsWith('.bin'))
+        await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+      else await route.fulfill({ json: { state: 'ready', complete: true } });
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    await expect(page.locator('html')).toHaveAttribute('data-panorama-muted-retry', 'true');
+    const media = page.locator('video.panorama-video-source');
+    await expect
+      .poll(() => media.evaluate((video: HTMLVideoElement) => video.muted && video.currentTime > 0.1))
+      .toBe(true);
+    await expect.poll(() => colorfulPixels(page, page.locator('.psv-canvas'))).toBeGreaterThan(0.05);
+  });
+
+  /** Safari 的系统 HLS 可用时直接加载清单，Chromium 的既有 MSE 路径另有回归覆盖。 */
+  test('selects native HLS when the Apple browser supports it', async ({ page, data }) => {
+    const nativeSupported = await page.evaluate(
+      () => !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl'),
+    );
+    test.skip(!nativeSupported, 'This engine build has no native HLS decoder');
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'native-hls.insv', exifInfo: {} });
+    await page.addInitScript((id) => {
+      if (location.pathname !== `/photos/${id}`) return;
+      Object.defineProperty(navigator, 'vendor', { get: () => 'Apple Computer, Inc.' });
+    }, asset.id);
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      if (route.request().url().endsWith('/master.m3u8'))
+        await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
+      else if (route.request().url().endsWith('.bin'))
+        await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+      else await route.fulfill({ json: { state: 'ready', complete: true } });
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    const media = page.locator('video.panorama-video-source');
+    await expect(media).toHaveAttribute('src', /master\.m3u8$/);
+    await expect
+      .poll(() => media.evaluate((video: HTMLVideoElement) => video.videoWidth > 0 && video.currentTime > 0.1))
+      .toBe(true);
+  });
+
   /** 容量忙碌后由当前点击自动等待，不要求再次点击。 */
   test('automatically waits for a busy renderer after one play click', async ({ page, data, logger }) => {
     const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'waiting.insv', exifInfo: {} });

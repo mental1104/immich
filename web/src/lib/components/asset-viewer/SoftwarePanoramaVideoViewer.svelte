@@ -174,11 +174,13 @@
     video.addEventListener(
       'loadedmetadata',
       () => {
-        if (video.videoWidth) {
-          update();
-        } else {
-          error();
-        }
+        void owned
+          .waitForDimensions()
+          .then(() => {
+            if (!autoPlay && media === owned) video.pause();
+            update();
+          })
+          .catch(error);
       },
       options,
     );

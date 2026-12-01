@@ -1,5 +1,8 @@
-import { createPanoramaVideoSource } from '#lib/components/asset-viewer/panorama-video-source.ts';
-import { type Viewer } from '@photo-sphere-viewer/core';
+import {
+  createPanoramaVideoSource,
+  type PanoramaVideoSource,
+} from '#lib/components/asset-viewer/panorama-video-source.ts';
+import { utils, type Viewer } from '@photo-sphere-viewer/core';
 import {
   EquirectangularVideoAdapter,
   type EquirectangularVideoAdapterConfig,
@@ -16,6 +19,7 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   private readonly fallbackSource: string;
   private readonly onProgress?: (seconds: number, playing: boolean) => void;
   private readonly streams = new Map<HTMLVideoElement, () => void>();
+  private currentVideo?: HTMLVideoElement;
 
   /**
   创建仅在初次加载失败时启用原片回退的适配器。
@@ -59,9 +63,11 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   ): ReturnType<EquirectangularVideoAdapter['loadTexture']> {
     let source = args[0];
     let streamingVideo: HTMLVideoElement | undefined;
-    if (typeof source.source === 'string' && /\.m3u8(?:[?#]|$)/i.test(source.source)) {
-      const media = createPanoramaVideoSource(source.source, undefined, this.onProgress);
+    let media: PanoramaVideoSource | undefined;
+    if (typeof source.source === 'string') {
+      media = createPanoramaVideoSource(source.source, undefined, this.onProgress);
       const video = media.video;
+      video.loop = !/\.m3u8(?:[?#]|$)/i.test(source.source);
       streamingVideo = video;
       this.streams.set(video, media.dispose);
       source = { ...source, source: video };
@@ -69,6 +75,7 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
     let data: Awaited<ReturnType<EquirectangularVideoAdapter['loadTexture']>>;
     try {
       data = await super.loadTexture(source, args[1], args[2]);
+      await media?.waitForDimensions();
     } catch (error) {
       if (streamingVideo) this.releaseStream(streamingVideo);
       throw error;
@@ -82,9 +89,46 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
       video.load();
       throw new Error('Video stream cannot be decoded');
     }
+    if (data.panoData.croppedWidth === 0 || data.panoData.croppedHeight === 0) {
+      // 原生 HLS 可能先派发元数据、稍后才公布尺寸；按真实尺寸补全投影数据。
+      data.panoData = utils.mergePanoData(video.videoWidth, video.videoHeight, {
+        ...data.panoData,
+        fullWidth: data.panoData.fullWidth || undefined,
+        fullHeight: data.panoData.fullHeight || undefined,
+        croppedWidth: video.videoWidth,
+        croppedHeight: video.videoHeight,
+      });
+    }
     this.keepVideoTextureUpdating(data.texture);
     // PSV 以描述对象身份丢弃过期加载；使用外部 video 元素也仍属于同一次请求。
     return { ...data, panorama: args[0] };
+  }
+
+  /**
+  保留切换时的时钟、暂停和音量；异步准备之后的播放被 iPhone 拒绝时允许静音起播。
+  @param texture 已加载的实际视频纹理，所有权仍由查看器持有。
+  @returns 切换当前媒体并接住自动播放拒绝；两次均被拒绝时保留手动播放按钮。
+  */
+  protected override switchVideo(texture: Parameters<EquirectangularVideoAdapter['setTexture']>[1]['texture']): void {
+    const video: HTMLVideoElement = texture.image;
+    const previous = this.currentVideo;
+    const paused = previous?.paused ?? !this.config.autoplay;
+    const time = previous?.duration === video.duration ? previous.currentTime : 0;
+    video.muted = previous?.muted ?? this.config.muted ?? false;
+    video.volume = previous?.volume ?? 1;
+    previous?.pause();
+    previous?.remove();
+    this.currentVideo = video;
+    if (time > 0) video.currentTime = time;
+    if (paused) video.pause();
+    else
+      void video.play().catch(() => {
+        if (this.currentVideo !== video) return;
+        video.muted = true;
+        return video.play().catch(() => {
+          /* 系统仍拒绝时，由原有播放按钮接收下一次用户手势。 */
+        });
+      });
   }
 
   /**
@@ -137,6 +181,9 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
 
   /** @returns 查看器销毁时终止全部分片请求，避免后台持续下载。 */
   override destroy(): void {
+    this.currentVideo?.pause();
+    this.currentVideo?.remove();
+    this.currentVideo = undefined;
     for (const video of this.streams.keys()) this.releaseStream(video);
     super.destroy();
   }

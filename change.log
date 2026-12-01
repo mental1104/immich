@@ -1,3 +1,14 @@
+2026-12-01 iPhone Safari 全景视频加载与异步起播兼容
+
+- 来源 codex/feature-insta360-sdk，基于本地 dev 7643050da；官方基线仍为 v3.4.2，无上游同步。用户在 iPhone Safari 遇到 The panorama cannot be loaded，系统版本未知。Linux WebKit 实际可以播放原有同类流，尚未直接连接原手机，因此没有把其表现视为用户设备唯一根因的证明。
+- panorama-video-source.ts 在 Apple 浏览器明确支持系统 HLS 时优先使用原生播放；Chromium 保留 hls.js，避免此前原生 EVENT 跳片问题。自有视频使用 playsinline 并挂载到 DOM 的无交互小元素，销毁时移除元素、source 子节点、请求和监听。系统 HLS 的档位由浏览器管理，不宣称沿用 hls.js 的软件视口限档。
+- 元数据早于真实尺寸时，最多等待十五秒的实际 loadeddata/resize/canplay；必要时静音请求解码以取得尺寸，不模拟媒体帧或时钟。音频占位、媒体失败及关闭有明确释放路径。PanoramaVideoAdapter 在尺寸就绪后修正零尺寸投影数据；SoftwarePanoramaVideoViewer 复用同一等待，非自动播放仍恢复暂停。
+- PanoramaVideoAdapter 接管上游视频切换入口的媒体状态，保留切换时的时钟、暂停、静音与音量。异步准备结束后的有声 play() 被拒绝时捕获 Promise 并静音重试，两次均被拒绝则保留手动播放控件。针对的是 WebKit 官方说明的用户手势及静音播放规则：https://webkit.org/blog/6784/new-video-policies-for-ios/ 。首次可能静音，用户可用原有音量控件开启声音；不修改账号偏好。
+- Chromium 十五项回归通过；使用真正 WebKit 引擎、Safari UA 和移动视口的十四项通过，一项因 Linux WebKit 不具备原生 HLS 解码明确跳过。新增实际媒体回归覆盖元数据先到而尺寸为零的 WebGL/软件两路径、被拒绝的有声自动播放恢复、Apple 原生 HLS 分支选择及 DOM 清理。原生 HLS 选择/解码另在具备该能力的 Chromium 中覆盖，不据此声称完成 Apple 原生媒体栈或 iPhone 真机验收。
+- Web 构建、修改的 TS/浏览器测试 ESLint 通过，修改 Svelte 文件排除既有 Tailwind 插件故障后的其余规则通过。完整 svelte-check 仍有其他文件的 71 项既有错误、零警告，修改文件无诊断；不宣称全项目静态检查通过。本轮服务端和 C++ SDK 未重跑，镜像逐项比对 1831 个服务端/SDK 文件与发布前一致。
+- 候选正式 SPA 连接现有鉴权及实际私人 INSV，在 WebKit 注入“拒绝所有有声自动播放”的策略后，真实解码达到 1920×960、时钟约 17.809 秒、静音状态、画面与暂停拖拽通过，视频 HTTP 失败和页面未捕获异常均为零。它是桌面 WebKit 移动视口的回归证据，iPhone 真机仍未验证。只读账号的部分非视频权限请求受限，不能当作整站验收；诊断中使用同源响应转交，避免预览代理跨源限制影响结论。
+- 仅更新网页三个运行时文件和浏览器回归，HTTP API、数据库、原片、按需十二秒窗口、锁和官方移动端保持，未改 CI 或推送。发布以 insta360-demand-20261201-r2 为基础，复用现有 Web 叠加 Dockerfile，实际部署另记回执。回退到该镜像即可恢复旧网页，无需回退数据库或派生缓存；私人诊断、截图和临时密钥不入 Git，证据在仓库外 Backup/immich/insta360-sdk-20261201/safari。
+
 2026-12-01 INSV 按播放进度生成窗口，避免整片转码长期占锁
 
 - 来源 codex/feature-insta360-sdk，基于本地 dev 757ee3a12；官方基线仍为 v3.4.2，无上游同步。用户在切换 INSV 时遇到全局生成锁拒绝；原实现虽能渐进播放，退出页面后仍转完整片，锁粒度与按需播放不符。
