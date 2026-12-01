@@ -96,7 +96,12 @@ export class TranscodingService extends BaseService {
       this.websocketRepository.serverSend('HlsSessionResult', { sessionId });
     } catch (error) {
       // If insertion failed due to a PK constraint, another worker has already created a session for this ID.
-      if (!isVideoStreamSessionPkConstraint(error)) {
+      if (isVideoStreamSessionPkConstraint(error)) {
+        // 同一租约由其他 worker 持有时也广播成功；不新建本地转码进程。
+        const existing = await this.videoStreamRepository.getSession(sessionId);
+        this.websocketRepository.serverSend('HlsSessionResult', existing?.assetId === assetId && existing.expiresAt > new Date()
+          ? { sessionId } : { sessionId, error: 'Playback session is not available' });
+      } else {
         this.logger.error(`Failed to create HLS session ${sessionId}: ${error}`);
         this.websocketRepository.serverSend('HlsSessionResult', { sessionId, error: 'Failed to create HLS session' });
       }

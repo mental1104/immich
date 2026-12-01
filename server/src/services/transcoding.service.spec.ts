@@ -77,12 +77,18 @@ describe(TranscodingService.name, () => {
       expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', { sessionId });
     });
 
-    it('treats a primary-key conflict as a no-op for replay tolerance', async () => {
+    it('acknowledges an already live lease without starting duplicate work', async () => {
       mocks.videoStream.createSession.mockRejectedValue({ constraint_name: VIDEO_STREAM_SESSION_PK_CONSTRAINT });
-
+      mocks.videoStream.getSession.mockResolvedValue({ id: sessionId, assetId, expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
       await sut.onSessionRequest({ sessionId, assetId, ownerId });
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', { sessionId });
+    });
 
-      expect(mocks.websocket.serverSend).not.toHaveBeenCalled();
+    it('does not acknowledge a conflicting lease with another asset', async () => {
+      mocks.videoStream.createSession.mockRejectedValue({ constraint_name: VIDEO_STREAM_SESSION_PK_CONSTRAINT });
+      mocks.videoStream.getSession.mockResolvedValue({ id: sessionId, assetId: 'another-asset', expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
+      await sut.onSessionRequest({ sessionId, assetId, ownerId });
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', { sessionId, error: 'Playback session is not available' });
     });
 
     it('emits HlsSessionResult with an error on other DB failures', async () => {

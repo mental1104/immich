@@ -1,3 +1,4 @@
+import { ForkVideoPlaybackController } from 'src/controllers/fork-video-playback.controller.js';
 import { ActivityController } from 'src/controllers/activity.controller.js';
 import { AlbumCategoryController } from 'src/controllers/album-category.controller.js';
 import { AlbumController } from 'src/controllers/album.controller.js';
@@ -57,6 +58,7 @@ import { ViewController } from 'src/controllers/view.controller.js';
 import { WorkflowController } from 'src/controllers/workflow.controller.js';
 
 export const controllers = [
+  ForkVideoPlaybackController,
   ApiKeyController,
   AlbumCategoryController,
   ActivityController,
