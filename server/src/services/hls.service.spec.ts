@@ -151,12 +151,14 @@ describe(HlsService.name, () => {
       ]);
     });
 
-    it('offers a 360p H.264 variant for hover previews without changing configured resolutions', async () => {
+    it('offers a silent 240p H.264 variant for hover previews without changing configured resolutions', async () => {
       setup(eiffelTower, [VideoCodec.H264], [HlsVideoResolution.p480]);
       const playlist = await sut.getMainPlaylist(auth, assetId, '', true);
 
-      expect(playlist).toContain('RESOLUTION=360x640');
+      expect(playlist).toContain('RESOLUTION=240x426');
       expect(playlist).toContain(`${sessionId}/17/playlist.m3u8`);
+      expect(playlist).toContain('BANDWIDTH=337500');
+      expect(playlist).not.toContain('mp4a.40.2');
       expect(playlist).toContain('RESOLUTION=480x852');
       expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionRequest', {
         sessionId,

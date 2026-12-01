@@ -282,7 +282,7 @@ export class TranscodingService extends BaseService {
           // 仅正常播放读取独立开关；后台 MediaService 继续使用原有 CPU 配置。
           // 预览即使在全局硬件加速开启时，也保持软件解码和编码。
           ...(session.preview
-            ? { accel: TranscodeHardwareAcceleration.Disabled, accelDecode: false }
+            ? { accel: TranscodeHardwareAcceleration.Disabled, accelDecode: false, preset: 'veryfast' }
             : env.IMMICH_FORK_PLAYBACK_ACCEL === 'qsv'
               ? { accel: TranscodeHardwareAcceleration.Qsv, accelDecode: true }
               : {}),
@@ -313,12 +313,13 @@ export class TranscodingService extends BaseService {
         segmentDuration: HLS_SEGMENT_DURATION,
         segmentFilename: join(variantDir, 'seg_%d.m4s'),
         startSegment,
-        target: TranscodeTarget.All,
+        // 悬浮始终静音，不为未展示的声音额外编码、下载或等待。
+        target: session.preview ? TranscodeTarget.Video : TranscodeTarget.All,
         timeBase: asset.videoStream.timeBase,
         totalDuration: asset.packets.totalDuration,
       },
       asset.videoStream,
-      asset.audioStream ?? undefined,
+      session.preview ? undefined : (asset.audioStream ?? undefined),
     );
     // BaseConfig.create 和 getHlsCommand 中没有 await；前面的 getConfig 是最后一个可能让出执行权的位置。
     if (
