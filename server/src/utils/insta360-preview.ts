@@ -1,6 +1,6 @@
 import { execFile, spawn } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, stat, statfs, unlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, stat, statfs, unlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { promisify } from 'node:util';
 
@@ -20,11 +20,15 @@ export type Insta360PreviewState = 'idle' | 'processing' | 'ready' | 'failed';
 /** @returns 管理员可配置的缓存目录，默认位于持久化 data 卷。 */
 export const insta360CacheRoot = () => process.env.IMMICH_FORK_INSTA360_CACHE_DIR || '/data/insta360-preview';
 
-/** @param id 已授权资产 UUID。@param input 服务器查询出的原片路径。@returns 随文件内容版本及算法版本失效的缓存键。 */
-export async function locateInsta360Preview(id: string, input: string): Promise<Insta360Preview> {
+/** @param id 已授权资产 UUID。@param input 原片路径。@param version 输出格式与算法版本。@returns 随原片及版本失效的缓存身份。 */
+export async function locateInsta360Preview(
+  id: string,
+  input: string,
+  version = INSTA360_PREVIEW_VERSION,
+): Promise<Insta360Preview> {
   const source = await stat(input);
   const key = createHash('sha256')
-    .update(JSON.stringify([id, input, source.size, source.mtimeMs, INSTA360_PREVIEW_VERSION]))
+    .update(JSON.stringify([id, input, source.size, source.mtimeMs, version]))
     .digest('hex');
   return { root: insta360CacheRoot(), key, input };
 }
@@ -65,14 +69,15 @@ export async function inspectInsta360Preview(preview: Insta360Preview): Promise<
 
 /**
 仅由显式播放请求调用；flock 将多 API worker 的生成限制为一个，同片请求复用已有任务。
-@param preview 已授权缓存身份。@param worker 编译后的独立生成入口。
+@param preview 已授权缓存身份。@param worker 编译后的独立生成入口。@param inspect 当前格式的只读状态检查器。
 @returns 任务已启动或缓存命中；其他视频占用生成器时返回 busy，调用方可重试。
 */
 export async function startInsta360Preview(
   preview: Insta360Preview,
   worker: string,
+  inspect = inspectInsta360Preview,
 ): Promise<Insta360PreviewState | 'busy'> {
-  const state = await inspectInsta360Preview(preview);
+  const state = await inspect(preview);
   if (state === 'ready' || state === 'processing') return state;
   await mkdir(preview.root, { recursive: true });
   return new Promise((resolve, reject) => {
@@ -116,7 +121,7 @@ export async function startInsta360Preview(
       if (code === 75) {
         // 持锁到发布状态的短暂窗口内，有界重查同片任务。
         for (let attempt = 0; attempt < 10; attempt++) {
-          const current = await inspectInsta360Preview(preview).catch(() => 'failed' as const);
+          const current = await inspect(preview).catch(() => 'failed' as const);
           if (current === 'ready' || current === 'processing') {
             finish(current);
             return;
@@ -141,6 +146,39 @@ async function writeState(file: string, value: { key: string; state: Insta360Pre
 }
 
 /**
+在全局生成锁内维护 MP4 与 HLS 的共同缓存预算，不回收其他目录或正在生成的文件。
+@param root 当前功能的私有缓存根目录。@returns 空间允许时返回，否则拒绝启动新生成。
+*/
+export async function reserveInsta360Cache(root: string): Promise<void> {
+  let retainedBytes = 0;
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const file = path.join(root, entry.name);
+    if (entry.isFile() && /^[a-f0-9]{64}(\.[a-f0-9-]+\.partial)?\.mp4$/.test(entry.name)) {
+      const info = await stat(file);
+      if (entry.name.includes('.partial.') || Date.now() - info.atimeMs > 7 * 24 * 3_600_000) await unlink(file);
+      else retainedBytes += info.size;
+    } else if (entry.isDirectory() && /^[a-f0-9]{64}\.hls$/.test(entry.name)) {
+      const access = await stat(path.join(file, '.access')).catch(() => stat(file));
+      if (Date.now() - access.mtimeMs > 7 * 24 * 3_600_000) {
+        await rm(file, { recursive: true, force: true });
+        continue;
+      }
+      for (const child of await readdir(file, { withFileTypes: true })) {
+        if (!child.isFile()) {
+          continue;
+        }
+
+        const info = await stat(path.join(file, child.name));
+        retainedBytes += info.size;
+      }
+    }
+  }
+  const disk = await statfs(root);
+  if (disk.bavail * disk.bsize < 2 * 1024 ** 3 || retainedBytes > 20 * 1024 ** 3)
+    throw new Error('Preview storage full');
+}
+
+/**
 在全局 OS 锁内执行；不触碰原片和数据库，只有完整且可探测的文件才原子进入缓存。
 @param preview 服务器构造的源文件与缓存身份。@returns 生成完成；失败记录状态并删除本次半成品。
 */
@@ -161,17 +199,7 @@ export async function renderInsta360Preview(preview: Insta360Preview): Promise<v
   let stage = 'storage';
   try {
     // 只回收本功能的七天未访问缓存和上次进程中断的半成品；生成串行，其他任务没有在写的半成品。
-    let retainedBytes = 0;
-    for (const name of await readdir(root)) {
-      if (!/^[a-f0-9]{64}(\.[a-f0-9-]+\.partial)?\.mp4$/.test(name)) continue;
-      const file = path.join(root, name),
-        info = await stat(file);
-      if (name.includes('.partial.') || Date.now() - info.atimeMs > 7 * 24 * 3_600_000) await unlink(file);
-      else retainedBytes += info.size;
-    }
-    const disk = await statfs(root);
-    if (disk.bavail * disk.bsize < 2 * 1024 ** 3 || retainedBytes > 20 * 1024 ** 3)
-      throw new Error('Preview storage full');
+    await reserveInsta360Cache(root);
     stage = 'probe';
     const probe = await execute(
       'ffprobe',
@@ -259,8 +287,8 @@ export async function renderInsta360Preview(preview: Insta360Preview): Promise<v
 }
 
 /**
-运行独立 SDK 并持续排空诊断；长视频的 FFmpeg 警告不能填满 execFile 缓冲而中止正常导出。
-@param executable 隔离 SDK 的动态加载器路径。@param args 服务器构造的参数数组，不经过 shell。
+运行原生媒体进程并持续排空诊断，适用于独立 SDK 导出和流式 FFmpeg 分片。
+@param executable 已知的媒体程序路径。@param args 服务器构造的参数数组，不经过 shell。
 @returns 完成导出；失败只保留最后 4096 字节诊断，六小时后终止当前子进程。
 */
 export async function runInsta360Exporter(executable: string, args: string[]): Promise<void> {

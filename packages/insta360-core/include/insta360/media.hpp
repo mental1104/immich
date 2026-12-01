@@ -8,6 +8,14 @@
 
 namespace insta360 {
 
+/// 只读提取 INSV 标定并导出流式 GPU 拼接着色器，不解码视频。
+/// @param source 原始 INSV，沿用头尾有界标定读取规则。
+/// @param destination 必须不存在的 UTF-8 shader 文件。
+/// @param output 完整 2:1 全景像素尺寸。@param settings 与 CPU 模板共用的几何参数。
+/// @throws std::exception 标定、尺寸或文件写入失败。
+void export_insv_shader(const std::filesystem::path &source, const std::filesystem::path &destination, ImageSize output,
+                        StitchSettings settings = {});
+
 /// 离线短片导出请求；不读取或修改 Immich 数据库。
 struct ExportOptions {
   ImageSize output{1280, 640};

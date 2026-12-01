@@ -4,8 +4,11 @@
 #include <array>
 #include <charconv>
 #include <cmath>
+#include <iomanip>
 #include <limits>
+#include <locale>
 #include <optional>
+#include <sstream>
 #include <stdexcept>
 
 namespace insta360 {
@@ -167,6 +170,52 @@ StitchMap StitchMap::perspective(const DualFisheyeCalibration &calibration, Imag
           map_direction(calibration, source, settings, (uv.u - 0.5) * 2 * pi, (0.5 - uv.v) * pi);
     }
   return map;
+}
+
+std::string make_libplacebo_shader(const DualFisheyeCalibration &calibration, ImageSize output,
+                                   StitchSettings settings) {
+  validate(calibration, {2, 2}, settings);
+  pixel_count(output);
+  if (static_cast<std::int64_t>(output.width) != static_cast<std::int64_t>(output.height) * 2)
+    throw std::invalid_argument("Expected 2:1 panorama output");
+  std::ostringstream text;
+  text.imbue(std::locale::classic());
+  text << std::setprecision(17) << std::showpoint;
+  text << "//!HOOK MAIN\n//!BIND HOOKED\n//!WIDTH " << output.width << "\n//!HEIGHT " << output.height
+       << "\n//!DESC Insta360 calibrated template panorama\n";
+  text << "const float half_fov = " << settings.lens_half_fov_degrees * pi / 180 << ";\n";
+  text << "const float seam_axis = " << std::sin(settings.blend_degrees * pi / 180) << ";\n";
+  // 与 CPU 映射一致：输入左右半幅对应独立方形镜头，后镜头的局部 X、Z 翻转。
+  text << R"glsl(
+// 根据镜头标定采样左右半幅，alpha 只表示几何可见性。
+// ray 是镜头局部方向；lens 是圆心与半径；half_offset 为前镜头 0、后镜头 1。
+// 返回 RGB 与几何可见性，不能把相邻半幅作为边界插值来源。
+vec4 lens_sample(vec3 ray, vec3 lens, float half_offset) {
+  float theta = acos(clamp(ray.z, -1.0, 1.0));
+  vec2 uv = lens.xy + lens.z * theta / half_fov * vec2(ray.x, -ray.y) / max(length(ray.xy), 0.000000001);
+  float visible = theta <= half_fov && all(greaterThanEqual(uv, vec2(0.0))) && all(lessThanEqual(uv, vec2(1.0))) ? 1.0 : 0.0;
+  vec2 margin = vec2(HOOKED_pt.x, HOOKED_pt.y * 0.5);
+  vec2 bounded = clamp(uv, margin, vec2(1.0) - margin);
+  return vec4(HOOKED_tex(vec2((bounded.x + half_offset) * 0.5, bounded.y)).rgb, visible);
+}
+// 输出完整等距柱状画面，网页仍使用普通透视视口。
+vec4 hook() {
+  float lon = (HOOKED_pos.x - 0.5) * 6.283185307179586;
+  float lat = (0.5 - HOOKED_pos.y) * 3.141592653589793;
+  vec3 ray = vec3(cos(lat) * sin(lon), sin(lat), cos(lat) * cos(lon));
+)glsl";
+  const auto &a = calibration.front;
+  const auto &b = calibration.back;
+  text << "  vec4 a = lens_sample(ray, vec3(" << a.center_x << ',' << a.center_y << ',' << a.radius << "), 0.0);\n";
+  text << "  vec4 b = lens_sample(vec3(-ray.x, ray.y, -ray.z), vec3(" << b.center_x << ',' << b.center_y << ','
+       << b.radius << "), 1.0);\n";
+  text << R"glsl(
+  float weight = smoothstep(-seam_axis, seam_axis, ray.z);
+  weight = a.a > 0.0 ? (b.a > 0.0 ? weight : 1.0) : 0.0;
+  return vec4(mix(b.rgb * b.a, a.rgb * a.a, weight), 1.0);
+}
+)glsl";
+  return text.str();
 }
 
 RgbImage StitchMap::render(const RgbView &front, const RgbView &back) const {

@@ -332,6 +332,15 @@ class Writer {
 };
 }  // namespace
 
+void export_insv_shader(const std::filesystem::path &source, const std::filesystem::path &destination, ImageSize output,
+                        StitchSettings settings) {
+  if (std::filesystem::exists(destination)) throw std::invalid_argument("Output file already exists");
+  const auto shader = make_libplacebo_shader(parse_p2_calibration(read_calibration_bytes(source)), output, settings);
+  std::ofstream file(destination, std::ios::binary);
+  if (!file || !file.write(shader.data(), static_cast<std::streamsize>(shader.size())))
+    throw std::runtime_error("Unable to write stitch shader");
+}
+
 ExportResult export_insv(const std::filesystem::path &source, const std::filesystem::path &destination,
                          const ExportOptions &options) {
   if (options.duration.count() <= 0 || options.output.width <= 0 || options.output.height <= 0 ||

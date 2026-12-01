@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
@@ -14,6 +15,14 @@ import {
   startInsta360Preview,
   touchInsta360Preview,
 } from 'src/utils/insta360-preview.js';
+import {
+  INSTA360_STREAM_FILE,
+  INSTA360_STREAM_VERSION,
+  inspectInsta360Stream,
+  insta360StreamFile,
+  insta360StreamStatus,
+  touchInsta360Stream,
+} from 'src/utils/insta360-stream.js';
 
 /** 仅为显式播放提供 INSV 派生预览；全部读取仍遵守官方资产权限，不注册后台全库任务。 */
 @Injectable()
@@ -24,8 +33,8 @@ export class Insta360PreviewService {
     private readonly assetRepository: AssetRepository,
   ) {}
 
-  /** @param auth 当前账号或共享链接身份。@param id 资产 UUID。@returns 已授权的原片与缓存身份；不启动生成。 */
-  private async locate(auth: AuthDto, id: string) {
+  /** @param auth 当前身份。@param id 资产 UUID。@param version 可选输出版本，默认保留旧 MP4 入口。@returns 已授权身份，不启动生成。 */
+  private async locate(auth: AuthDto, id: string, version?: string) {
     await requireAccess(this.accessRepository, { auth, permission: Permission.AssetView, ids: [id] });
     if (process.env.IMMICH_FORK_INSTA360_ENABLED !== 'true')
       throw new ServiceUnavailableException('Panorama preview disabled');
@@ -33,7 +42,7 @@ export class Insta360PreviewService {
     if (!asset) throw new NotFoundException('Video not found');
     if (path.extname(asset.originalPath).toLowerCase() !== '.insv')
       throw new BadRequestException('Expected INSV video');
-    return locateInsta360Preview(id, asset.originalPath);
+    return locateInsta360Preview(id, asset.originalPath, version);
   }
 
   /** @param auth 当前身份。@param id 资产 UUID。@returns 状态只读查询，未播放的资产保持 idle。 */
@@ -58,6 +67,51 @@ export class Insta360PreviewService {
     return new ImmichFileResponse({
       path: insta360Output(preview),
       contentType: 'video/mp4',
+      cacheControl: CacheControl.PrivateWithCache,
+    });
+  }
+
+  /** @param auth 当前身份。@param id 资产 UUID。@returns HLS 首段和完成状态，查询不生成。 */
+  async streamStatus(auth: AuthDto, id: string) {
+    return insta360StreamStatus(await this.locate(auth, id, INSTA360_STREAM_VERSION));
+  }
+
+  /** @param auth 当前身份。@param id 用户点击播放的 UUID。@returns 首段可用即可 ready，不等待整段完成。 */
+  async prepareStream(auth: AuthDto, id: string) {
+    const preview = await this.locate(auth, id, INSTA360_STREAM_VERSION);
+    const worker = fileURLToPath(new URL('../bin/insta360-stream.js', import.meta.url));
+    const state = await startInsta360Preview(preview, worker, inspectInsta360Stream);
+    if (state === 'busy') throw new ServiceUnavailableException('Panorama renderer busy; retry shortly');
+    return insta360StreamStatus(preview);
+  }
+
+  /**
+  读取渐进清单或完整 TS 分片，每次均重新验证资产权限；不允许任意路径和原片数据读取。
+  @param auth 当前身份。@param id 资产 UUID。@param filename 固定清单或片段名。
+  @param sharedParams 可选 key/slug 查询串，清单子请求继续携带共享链接身份。
+  @returns 清单文本或受控文件响应；片段读取不会启动拼接。
+  */
+  async streamFile(
+    auth: AuthDto,
+    id: string,
+    filename: string,
+    sharedParams = '',
+  ): Promise<string | ImmichFileResponse> {
+    const preview = await this.locate(auth, id, INSTA360_STREAM_VERSION);
+    if (!INSTA360_STREAM_FILE.test(filename)) throw new NotFoundException('Stream file not found');
+    if ((await inspectInsta360Stream(preview)) !== 'ready') throw new NotFoundException('Panorama stream not ready');
+    await touchInsta360Stream(preview);
+    const file = insta360StreamFile(preview, filename);
+    if (filename.endsWith('.m3u8')) {
+      const playlist = await readFile(file, 'utf8');
+      // 相对 URI 不继承主清单查询串，显式把共享链接参数传递给每个受控子请求。
+      return playlist.replaceAll(/^(?!#)(\S+)$/gm, (line) =>
+        INSTA360_STREAM_FILE.test(line) && sharedParams ? `${line}?${sharedParams}` : line,
+      );
+    }
+    return new ImmichFileResponse({
+      path: file,
+      contentType: 'video/mp2t',
       cacheControl: CacheControl.PrivateWithCache,
     });
   }

@@ -3,6 +3,7 @@ import {
   EquirectangularVideoAdapter,
   type EquirectangularVideoAdapterConfig,
 } from '@photo-sphere-viewer/equirectangular-video-adapter';
+import Hls from 'hls.js';
 
 /** 视频查看器的原片回退选项，不更改官方适配器的其他配置。 */
 interface Config extends EquirectangularVideoAdapterConfig {
@@ -12,6 +13,7 @@ interface Config extends EquirectangularVideoAdapterConfig {
 /** 拒绝只有音频的黑屏纹理，转码视频不可解码时只尝试一次原片。 */
 export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   private readonly fallbackSource: string;
+  private readonly streams = new Map<HTMLVideoElement, Hls | undefined>();
 
   /**
   创建仅在初次加载失败时启用原片回退的适配器。
@@ -52,7 +54,55 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   private async loadPlayableTexture(
     ...args: Parameters<EquirectangularVideoAdapter['loadTexture']>
   ): ReturnType<EquirectangularVideoAdapter['loadTexture']> {
-    const data = await super.loadTexture(...args);
+    let source = args[0];
+    let streamingVideo: HTMLVideoElement | undefined;
+    if (typeof source.source === 'string' && /\.m3u8(?:[?#]|$)/i.test(source.source)) {
+      const video = document.createElement('video');
+      video.crossOrigin = 'anonymous';
+      video.setAttribute('playsinline', '');
+      video.preload = 'auto';
+      video.muted = true;
+      streamingVideo = video;
+      if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = source.source;
+        this.streams.set(video, undefined);
+      } else if (Hls.isSupported()) {
+        // 首段从低档起播，之后根据实际吞吐自动升降档；不把整段视频预下载进内存。
+        const stream = new Hls({
+          startLevel: 0,
+          startPosition: 0,
+          lowLatencyMode: false,
+          maxBufferLength: 12,
+          maxMaxBufferLength: 24,
+          backBufferLength: 20,
+          maxBufferSize: 20 * 1024 * 1024,
+          abrEwmaDefaultEstimate: 400_000,
+          abrEwmaFastLive: 1,
+          abrEwmaSlowLive: 3,
+          abrEwmaFastVoD: 1,
+          abrEwmaSlowVoD: 3,
+          abrBandWidthFactor: 0.8,
+          abrBandWidthUpFactor: 0.7,
+          maxStarvationDelay: 2,
+          maxLoadingDelay: 2,
+          liveDurationInfinity: false,
+        });
+        this.streams.set(video, stream);
+        stream.on(Hls.Events.ERROR, (_event, data) => {
+          if (data.fatal) video.dispatchEvent(new Event('error'));
+        });
+        stream.loadSource(source.source);
+        stream.attachMedia(video);
+      } else throw new Error('HLS playback is unavailable');
+      source = { ...source, source: video };
+    }
+    let data: Awaited<ReturnType<EquirectangularVideoAdapter['loadTexture']>>;
+    try {
+      data = await super.loadTexture(source, args[1], args[2]);
+    } catch (error) {
+      if (streamingVideo) this.releaseStream(streamingVideo);
+      throw error;
+    }
     const video: HTMLVideoElement = data.texture.image;
     // loadedmetadata 也可能仅代表音轨可播放，不能据此认定浏览器能解码视频。
     if (video.videoWidth === 0 || video.videoHeight === 0) {
@@ -62,6 +112,29 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
       video.load();
       throw new Error('Video stream cannot be decoded');
     }
-    return data;
+    // PSV 以描述对象身份丢弃过期加载；使用外部 video 元素也仍属于同一次请求。
+    return { ...data, panorama: args[0] };
+  }
+
+  /** @param video 本适配器拥有的 HLS 元素。@returns 关闭网络与 MediaSource，不影响其他查看器。 */
+  private releaseStream(video: HTMLVideoElement): void {
+    if (!this.streams.has(video)) return;
+    this.streams.get(video)?.destroy();
+    this.streams.delete(video);
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+  }
+
+  /** @param data 已不再使用的视频纹理。@returns 同步释放该纹理的 HLS 请求与 GPU 纹理。 */
+  override disposeTexture(data: Parameters<EquirectangularVideoAdapter['disposeTexture']>[0]): void {
+    this.releaseStream(data.texture.image);
+    super.disposeTexture(data);
+  }
+
+  /** @returns 查看器销毁时终止全部分片请求，避免后台持续下载。 */
+  override destroy(): void {
+    for (const video of this.streams.keys()) this.releaseStream(video);
+    super.destroy();
   }
 }
