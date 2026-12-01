@@ -1,41 +1,65 @@
-# Insta360 媒体核心：首轮迭代
+# Insta360 媒体核心：模板拼接原型
 
-首轮提供不依赖 Immich 的 C++20 投影核心，以及 Immich Web 的 MP4/INSV 全景入口。当前不是完整的 Insta360 格式 SDK。
+C++20 SDK 已实现受限 `p2` 标定读取、双鱼眼几何拼接，以及 INSP/INSV 的全景和平面导出。当前是等距鱼眼模板近似，不等同于 Insta360 Studio 的光流、畸变校正或 FlowState。
 
-## 显示与交互
+## 已实现的链路
 
-MP4、INSV 右上角的「全景」按钮切换显示模式。明确标记 EQUIRECTANGULAR 的视频默认进入全景；缺少标记时，来源为 Arashi Vision 或 Insta360、型号以 Insta360 开头且尺寸为正的完整 2:1 MP4，也默认进入全景。这是受限的导出规格推断，不是内容识别；显式其他投影优先，普通来源的 2:1 视频不自动进入全景。实际播放 ID 不同的 Live Photo 不借用照片信息推断。
+- `insta360_core`：只依赖 C++ 标准库，包含标定解析、不可变采样查找表、RGB24 双线性采样与接缝羽化。提供完整全景和固定视角平面输出；输入数据在调用期间借用，输出由调用方独占，可跨线程复用查找表。
+- `insta360_media`：可选 FFmpeg 适配层。读取单文件双路方形视频 INSV、同步镜头时间戳并编码 H.264 MP4；复制第一路兼容音轨。读取 JPEG 容器的左右双鱼眼 INSP，并导出 JPEG。该适配层与 Immich 无运行依赖。
+- 完整全景 MP4 带 `sv3d/equi` 及兼容 ExifTool 的 Google 球面 XML（`moov.trak.uuid`），完整全景 JPEG 带 GPano XMP。固定视角的平面导出不写球面投影标记。源 GPS、私人 EXIF 和镜头标定不复制到导出文件。
+- 输出路径须不存在，防止覆盖原片或已有产物；中途失败可能留下不完整输出。丢帧、镜头最大时间偏差与音轨复制结果由调用结果显式报告。
 
-全景模式复用全景照片的 PhotoSphereViewerAdapter：鼠标或单指拖动观看方向、滚轮缩放；画面是正常平面透视视口，fisheye=false，不显示外部球体或小行星效果。输入须为已经拼接的完整等距柱状全景，双鱼眼不能直接作为此类输入。模式切换会重新创建播放器，当前不保留播放进度。初次加载转码视频失败或只识别出音轨、视频尺寸为零时，自动尝试一次原片；原片也失败时报告加载错误，不循环重试。该回退不负责播放中断后的重连。
+`stitch.hpp` 是纯图像核心入口，`media.hpp` 是文件导出入口，`insta360-export` 是最小调用示例。核心可由移动端与服务端共用；本轮只验证了 Linux x86_64，尚无 Swift/JNI/C ABI 绑定和真机构建。
 
-INSV 的 MIME 为 video/mp4，已有资产复用同一播放接口，优先读取转码文件，否则读取原片。MIME 相同不表示已拼接：INSV 只有显式等距柱状投影时自动进入全景，也支持手动切换；不能只凭扩展名或 2:1 尺寸推断。当前服务端仍暂停 INSV 外部库导入和元数据提取，本轮未解除这些限制；实际播放还取决于视频编码与浏览器能力。
+## 几何假设和支持边界
 
-## C++ 核心
+基础标定读取每个镜头的圆心、半径及标定画幅；归一化到单路方形画面后采样。当前采用背靠背光轴、等距鱼眼投影、默认半视场角 100°，在接缝两侧各 2° 内羽化。这些是明确的模板近似参数，不是对官方光学模型的完整还原。`p2` 内的姿态数值尚未验证其语义，不参与计算。
 
-`include/insta360/projection.hpp` 将平面视口坐标映射到等距柱状全景 UV。输入为弧度制 yaw、pitch、水平 FOV 和视口宽高比；输出可用于 CPU 重采样或 GPU 纹理采样。该核心不读取文件、不解码、不修改原片。目前 Web 仍使用上游 JavaScript 播放器，没有调用 C++ 核心。
+已用 X5 实拍验证。INSV 当前要求同一文件内恰好两路同尺寸方形视频；旧机型双文件、单路子弹时间等布局不支持。镜头按实际时间戳配对，误差容限为名义帧间隔的四分之一；先到的失配帧被丢弃并计数，单路积压超过八帧会失败。视频标定仅寻找前 64 KiB 与后 2 MiB，超出范围的记录可能无法识别。INSP 的标定可能夹在主 JPEG 与大预览之间，因此分块扫描，缓冲区有界。
 
-选择 C++ 是为了后续对接原生媒体库，并通过 C ABI 接到 Swift、Kotlin/JNI 或服务端。C ABI、平台绑定和移动端构建尚未实现。当前 CMake 接口库可独立编译，测试需要 GoogleTest。
+当前没有重力校平、防抖、运动跟踪、光流、曝光融合、完整镜头畸变模型或 HDR 色彩处理。部分素材会倾斜或横转；近景、遮挡和跨镜头运动可见重影及接缝。当前 JPEG、RGB 和 H.264 输出均为 8 位，HDR 未验证。MP4 的 moov 当前位于文件末尾，尚未做 faststart；验收中的 HTTP 播放支持 Range。
 
-Insta360 Studio 的[关键帧说明](https://onlinemanual.insta360.com/studio/en-us/operation-guide/edit-function/keyframe)将 2:1 标为 360° Panorama；本轮结合设备来源将其用作缺失投影标记时的默认规则。
+## 独立构建与调用
 
-## 后续范围
+纯核心可直接由其他 CMake 项目 `add_subdirectory` 后链接 `insta360_core`，无需 FFmpeg。独立构建核心时，可关闭测试依赖：
 
-1. 用合成全景视频完成浏览器拖拽和播放验收，并补上切换时进度保持。
-2. 从完整等距柱状图像实现平面图片导出，再接入视频解码、重采样和编码，保留音轨与时间戳。
-3. 独立实现 INSP/INSV 的容器、校准和陀螺仪数据读取，明确支持的机型和文件版本；双鱼眼拼接与防抖分别验证。不能以改扩展名替代解析。
-4. 建立移动端 C ABI 绑定和服务端调用，再验证相同视角参数下的导出一致性。
+```sh
+cmake -S packages/insta360-core -B /tmp/insta360-core -DBUILD_TESTING=OFF
+cmake --build /tmp/insta360-core
+```
 
-官方已有 [Media SDK 文档](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)与[平台说明](https://onlinemanual.insta360.com/developer/en-us/resource/sdk)。是否接入官方二进制，须进一步核实授权、分发和硬件要求；本轮没有引入官方 SDK。
+启用文件导出需要 FFmpeg 6.1 及以上开发库和 pkg-config；测试还需要 GoogleTest、ffmpeg、ffprobe：
 
-## 已执行验证与限制
+```sh
+cmake -S packages/insta360-core -B /tmp/insta360-media -DINSTA360_BUILD_MEDIA_TOOLS=ON -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/insta360-media -j2
+ctest --test-dir /tmp/insta360-media --output-on-failure
+```
 
-- 隔离容器 GCC 13.3、CMake、GoogleTest 1.14：3 项投影测试通过，覆盖中心与转向、接缝、FOV、无效参数。
-- 相同 TypeScript 源码副本在独立 Vitest 配置下：7 项模式选择测试通过，覆盖投影标记、Insta360 2:1 导出默认入口、普通与重构图视频排除、手动双向切换、跨资源隔离和 INSV 的默认与手动入口。
-- Web 生产构建、标准 Prettier、定向 ESLint 通过。三项生产构建浏览器验收通过：合成 MP4 默认全景、拖拽改变渲染画面、切回普通播放，显式全景 INSV 的进入和退出，以及纯音频预览回退到含视频的原片。INSV 场景使用合成 MP4 字节模拟已有可解码播放响应，不代表原始 INSV 拼接验收。
-- 初次检查受共享依赖和生成类型路径影响；发布前改用已验证的独立构建依赖。通过仓库外的配置将 rootDirs 与类型入口指向本 worktree 的生成类型，完整 TypeScript 检查通过，未改产品 tsconfig。ESLint 的 Tailwind 入口也在仓库外指定到已有完整主题。
-- 另在隔离页面使用真实私人 MP4 验证原片播放、暂停后双向拖拽和默认 HEVC 转码的原片回退，并逐张查看截图。私人原始 INSV 经 FFmpeg 验证为两路鱼眼视频，均可独立解码；尚未实现校准拼接，不能算原始 INSV 全景播放通过。样本和截图只保存在私有验收目录。
-- 手机真机、原始 INSP/INSV 校准解析、拼接与导出未验证。未修改 API、数据库迁移、官方移动端或 CI。
+CLI 角度参数依次为 yaw、pitch、水平 FOV，单位为度；C++ `View` 使用弧度。视频时长单位为秒。以下路径仅为示例，输出文件须不存在：
 
-## 发布状态
+```sh
+insta360-export input.insv panorama.mp4 1920 960 3
+insta360-export input.insv flat.mp4 1280 720 3 0 0 90
+insta360-export input.insp panorama.jpg 1920 960
+insta360-export input.insp flat.jpg 1280 720 0 0 90
+```
 
-2026-12-01 12:09（Asia/Shanghai）已发布到正式 Immich，镜像为 `immich-server:insta360-panorama-20261201-r1`。只追加 Web 产物，保留当前正式后端；正式服务健康，配置与日期队列状态保持。真实私人 MP4 的原片回退和拖拽也已使用正式网页资源复验；图库 API 由隔离夹具提供，不写真实业务数据。原始双鱼眼 INSV 尚不支持正确全景播放。
+包目录提供独立 Dockerfile，在 Ubuntu 24.04 构建并执行公开合成媒体测试；原片不进入构建上下文。本轮本地镜像为 `insta360-sdk:template-v1`，已独立运行真实 INSV 的导出。运行时需将输入只读挂载，将输出目录单独挂载。
+
+## 实际验证
+
+- GCC 13、C++20、FFmpeg 6.1：八项核心测试及一项包含多个场景的媒体契约测试通过。契约覆盖 B 帧排空、音轨复制、输出时长和投影标记、已有文件保护、缺失标定、单路素材排除、镜头偏移计数、INSP 中段标定及平面导出。
+- 九项测试在 AddressSanitizer 与 UndefinedBehaviorSanitizer 下通过；四个新实现文件通过 clang-analyzer 检查。
+- 五段真实 INSV 导出通过，覆盖 1920、2880、3840 镜头尺寸与不足一秒短片；当前样本没有同步丢帧，配对时间偏差为零。另从真实 INSP 生成全景 JPEG 和固定视角平面 JPEG，并从 INSV 直接导出平面视频。私人数据不纳入仓库夹具。
+- 导出 JPEG 与 MP4 的等距柱状投影都经正式镜像内同版 ExifTool 读取确认。
+- 三段拼接结果在现有网页播放器通过真实画面解码、播放、暂停和拖拽后画面变化检查，截图逐张查看；球面内容仍显示为平面透视视口。网页资源来自正式服务，图库 API 使用隔离夹具，未写入真实业务数据。
+
+尚未接入 Immich 的 INSV 导入、后台派生任务或原始 INSV 的自动预览；本轮不改 Server、Web、API、数据库、CI 或官方移动端，也不发布新生产镜像。此前正式发布的 MP4 全景入口和黑屏回退仍保持。原片在验收容器内只读挂载，样本、导出和截图保存在仓库外私有目录。
+
+## 参考
+
+- [Insta360 Media SDK 接口](https://insta360develop.github.io/Insta360-Developer_Docs/en/x/desktop/media/)：输入与导出接口、模板及光流等拼接模式；不是本实现的完整算法规格。
+- [FFmpeg MOV muxer](https://github.com/FFmpeg/FFmpeg/blob/n6.1/libavformat/movenc.c)：球面投影标签需要允许相应 MP4 扩展。
+- [Google 球面视频元数据规范](https://github.com/google/spatial-media/blob/master/docs/spherical-video-rfc.md)：用于旧版读取器兼容的轨道 UUID 与投影 XML。
+- 本仓库 `web/src/lib/components/asset-viewer/x5/x5-insp.ts` 和 `x5-insp-renderer.ts`：已有基础标定布局与几何投影的参考实现。

@@ -1,3 +1,13 @@
+## 2026-12-01：C++ INSP/INSV 模板拼接与平面导出原型
+
+- 来源 codex/feature-insta360-sdk，基于本地 dev 2db949de9；官方基线仍为 v3.4.2，无上游同步。修改仅在 packages/insta360-core 与本日志，保留全部既有 Fork 功能及此前全景播放版本。
+- 新增受限 p2 标定解析、单文件双视频轨 INSV 的时间戳配对、等距鱼眼映射、双线性采样与窄幅接缝羽化；支持完整全景和固定 yaw/pitch/FOV 的平面视角。纯 C++20 图像核心无 FFmpeg 依赖，可选媒体层使用 FFmpeg 6.1 及以上解码、H.264 编码和首路音轨复制；INSP 采用分块标定扫描与 JPEG 导出。命令行工具拒绝覆盖已有路径，失败可能保留未完成输出。
+- 全景 JPEG 写 GPano XMP；全景 MP4 同时写 sv3d/equi 与 Google moov.trak.uuid XML，避免只有新球面标签时正式 ExifTool 无法识别投影。私有导出文件经正式同版 ExifTool 读回 equirectangular。尾部 moov 扩展不移动媒体 chunk；尚未做 faststart，浏览器验收的 HTTP 提供 Range。平面产物不写球面标记，源私人 EXIF 不复制。
+- GCC 13、FFmpeg 6.1 构建通过；八项核心测试及一项包含多场景的媒体契约测试通过，覆盖 B 帧、时间戳、音轨、缺标定、单轨排除、已有输出保护、偏移丢帧计数、INSP 中段标定、投影标签及四类导出。九项在 AddressSanitizer/UndefinedBehaviorSanitizer 下通过，四个实现文件 clang-analyzer 无诊断。独立 Ubuntu 24.04 容器构建及同套测试通过，本地镜像 insta360-sdk:template-v1，另独立完成真实源文件的短片导出。
+- 五段真实 INSV 的导出完成，覆盖多种镜头尺寸与短于请求时长的文件，配对无丢帧、时间偏差为零；真实 INSP 的全景 JPEG、平面 JPEG 及 INSV 的平面视频导出完成。三段结果经正式网页资源、隔离 API 夹具验证实际画面解码、播放、暂停和拖拽后的画面变化，并检查截图；没有向真实业务 API 写入数据。私人样本、导出与完整证据仅在 Backup/immich/insta360-sdk-20261201/stitch-v1。
+- 已知质量边界：等距鱼眼及背靠背光轴是假设，默认 200 度镜头视场角不是完整官方光学模型；未确认的 p2 姿态字段不参与计算。未做重力校平、陀螺仪防抖、完整畸变、光流、曝光融合和 HDR，实拍可见横转、倾斜、近景重影与接缝。仅验证 X5 对应布局，旧双文件和单路子弹时间不支持；视频标定只搜头尾限定区。移动端绑定和真机构建未验证。
+- 本轮未接 Immich 原始 INSV 自动派生或导入流程，无 Server/Web/API/SDK 生成链/数据库/CI/mobile 变动，未部署到正式服务或推远端。回退只需撤回独立 SDK 包变更，无迁移、队列或原片恢复步骤。
+
 ## 2026-12-01：Insta360 SDK 首轮与 MP4 手动全景入口
 
 - 来源 codex/feature-insta360-sdk，独立 worktree 从本地 dev 711026660 创建；origin/dev 本地引用为 57a1f1005，未拉取或推送。官方基线仍为 v3.4.2，无上游同步。保留全部 Fork 差异。
