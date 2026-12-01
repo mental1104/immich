@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
+import { env } from 'node:process';
 import {
   HLS_BACKPRESSURE_PAUSE_SEGMENTS,
   HLS_BACKPRESSURE_RESUME_SEGMENTS,
@@ -14,7 +15,7 @@ import {
 } from 'src/constants.js';
 import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent, OnJob } from 'src/decorators.js';
-import { DatabaseLock, ImmichWorker, JobName, QueueName, TranscodeTarget } from 'src/enum.js';
+import { DatabaseLock, ImmichWorker, JobName, QueueName, TranscodeHardwareAcceleration, TranscodeTarget } from 'src/enum.js';
 import type { ArgOf } from 'src/repositories/event.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import type { VideoInterfaces } from 'src/types.js';
@@ -30,6 +31,8 @@ type Session = {
   lastCompletedSegment: number | null;
   ownerId: string;
   paused: boolean;
+  /** 自动预览始终使用 CPU，不继承手动播放的硬件开关。 */
+  preview: boolean;
   process: ChildProcess | null;
   revision: number;
   starting: boolean;
@@ -63,8 +66,13 @@ export class TranscodingService extends BaseService {
     return this.removeExpiredSessions();
   }
 
+  /**
+   * 登记播放租约及用途；数据库创建失败时通知 API，不启动转码。
+   * @param request 已鉴权的会话请求，preview 缺省表示正常播放。
+   * @returns 会话登记完成；重复主键由其他 worker 持有，不重复建立本地状态。
+   */
   @OnEvent({ name: 'HlsSessionRequest', server: true, workers: [ImmichWorker.Microservices] })
-  async onSessionRequest({ assetId, sessionId, ownerId }: ArgOf<'HlsSessionRequest'>) {
+  async onSessionRequest({ assetId, sessionId, ownerId, preview = false }: ArgOf<'HlsSessionRequest'>) {
     try {
       const expiresAt = new Date(Date.now() + HLS_LEASE_DURATION_MS);
       await this.videoStreamRepository.createSession({ id: sessionId, assetId, expiresAt });
@@ -77,6 +85,7 @@ export class TranscodingService extends BaseService {
         lastCompletedSegment: null,
         ownerId,
         paused: false,
+        preview,
         process: null,
         revision: 0,
         starting: false,
@@ -254,6 +263,13 @@ export class TranscodingService extends BaseService {
       config = BaseConfig.create(
         {
           ...ffmpeg,
+          // 仅正常播放读取独立开关；后台 MediaService 继续使用原有 CPU 配置。
+          // 预览即使在全局硬件加速开启时，也保持软件解码和编码。
+          ...(session.preview
+            ? { accel: TranscodeHardwareAcceleration.Disabled, accelDecode: false }
+            : env.IMMICH_FORK_PLAYBACK_ACCEL === 'qsv'
+              ? { accel: TranscodeHardwareAcceleration.Qsv, accelDecode: true }
+              : {}),
           targetVideoCodec: variant.codec,
           targetResolution: String(variant.resolution),
           maxBitrate: `${Math.round(variant.bitrate / 1000)}k`,

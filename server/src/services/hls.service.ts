@@ -82,7 +82,13 @@ export class HlsService extends BaseService {
     // Sharing the sessionId allows only one microservices worker to successfully insert to the session table.
     // The microservices worker that creates a session owns the transcoding lifecycle for it.
     const sessionId = this.cryptoRepository.randomUUID();
-    this.websocketRepository.serverSend('HlsSessionRequest', { sessionId, assetId, ownerId: auth.user.id });
+    // 悬停预览与手动播放共用 HLS；显式传递用途，避免预览意外占用核显。
+    this.websocketRepository.serverSend('HlsSessionRequest', {
+      sessionId,
+      assetId,
+      ownerId: auth.user.id,
+      preview: includePreviewVariant,
+    });
     await this.pendingSessions.wait(sessionId);
     this.trackSession(sessionId);
 
