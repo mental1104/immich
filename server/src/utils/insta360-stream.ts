@@ -7,6 +7,7 @@ import {
   inspectInsta360Preview,
   reserveInsta360Cache,
   runInsta360Exporter,
+  startInsta360Preview,
   type Insta360Preview,
   type Insta360PreviewState,
 } from 'src/utils/insta360-preview.js';
@@ -30,6 +31,17 @@ interface StreamMetadata {
   durationSeconds?: number;
   startedAt: number;
   finishedAt?: number;
+  /** 新版按窗口提交，manifest 是已原子发布的分片总数；旧完整缓存仍可读取。 */
+  manifest?: number;
+  generatedSeconds?: number;
+  failures?: number;
+}
+
+/** 一条已验证的 HLS 分片记录；文件名由内部编码器生成。 */
+interface StreamSegment {
+  file: string;
+  seconds: number;
+  discontinuity: boolean;
 }
 
 /** @param preview 服务器构造的缓存身份。@returns 与旧 MP4 缓存分离的 HLS 目录。 */
@@ -57,13 +69,18 @@ async function metadata(preview: Insta360Preview): Promise<StreamMetadata | unde
 /** @param preview 缓存身份。@returns 三档首段和清单都已原子发布时返回 true。 */
 async function hasInitialSegments(preview: Insta360Preview): Promise<boolean> {
   const directory = insta360StreamDirectory(preview);
+  const record = await metadata(preview);
+  const manifests = record?.manifest ? path.join(directory, `.manifest-${record.manifest}`) : directory;
   const names = [
-    'master.m3u8',
-    ...INSTA360_RENDITIONS.flatMap((item) => [`${item.name}.m3u8`, `${item.name}-000000.ts`]),
+    path.join(manifests, 'master.m3u8'),
+    ...INSTA360_RENDITIONS.flatMap((item) => [
+      path.join(manifests, `${item.name}.m3u8`),
+      path.join(directory, `${item.name}-000000.ts`),
+    ]),
   ];
   const checks = await Promise.all(
     names.map((name) =>
-      stat(path.join(directory, name))
+      stat(name)
         .then((info) => info.size > 0)
         .catch(() => false),
     ),
@@ -71,14 +88,67 @@ async function hasInitialSegments(preview: Insta360Preview): Promise<boolean> {
   return checks.every(Boolean);
 }
 
-/** @param preview 流式缓存身份。@returns 活动任务有首段即可播放，失去锁的半成品必须重试。 */
+/** @param preview 流式缓存身份。@returns 已提交窗口可独立播放，进程中断不会把未提交输出当成缓存。 */
 export async function inspectInsta360Stream(preview: Insta360Preview): Promise<Insta360PreviewState> {
   const record = await metadata(preview);
-  if (record?.complete && (await hasInitialSegments(preview))) return 'ready';
+  if ((record?.complete || record?.manifest) && (await hasInitialSegments(preview))) return 'ready';
   const job = await inspectInsta360Preview(preview);
   if (job === 'processing') return (await hasInitialSegments(preview)) ? 'ready' : 'processing';
   if (job === 'failed' || record?.state === 'failed') return 'failed';
   return 'idle';
+}
+
+/**
+只有显式播放及其后续播放进度请求才能申请下一窗口；每批完成都释放共享 OS 锁。
+@param preview 已授权原片身份。@param worker 独立窗口生成入口。@param positionSeconds 客户端实际播放位置，秒，必须非负且有限。
+@returns 缓存可播、生成中或资源繁忙；已有窗口时繁忙不影响当前播放，下一次进度请求可重试。
+*/
+export async function startInsta360Stream(
+  preview: Insta360Preview,
+  worker: string,
+  positionSeconds = 0,
+): Promise<Insta360PreviewState | 'busy'> {
+  if (!Number.isFinite(positionSeconds) || positionSeconds < 0) throw new Error('Invalid playback position');
+  // 后台窗口失败后停止自动进度重试；用户重新点击的零起点请求仍可恢复已有检查点。
+  const previous = await metadata(preview);
+  if (positionSeconds > 0 && previous?.state === 'failed') return 'failed';
+  /** @param item 当前原片身份。@returns 只在已有缓存不足前方十二秒时申请下一批，同片活动任务复用。 */
+  const inspect = async (item: Insta360Preview): Promise<Insta360PreviewState> => {
+    const record = await metadata(item);
+    const state = await inspectInsta360Stream(item);
+    if (record?.complete && state === 'ready') return 'ready';
+    if ((record?.generatedSeconds ?? 0) >= positionSeconds + 12 && state === 'ready') return 'ready';
+    if ((await inspectInsta360Preview(item)) === 'processing') return 'processing';
+    return 'idle';
+  };
+  const state = await startInsta360Preview(preview, worker, inspect);
+  return state === 'busy' && (await inspectInsta360Stream(preview)) === 'ready' ? 'ready' : state;
+}
+
+/** @param preview 已授权缓存。@param filename 已校验的清单名。@returns 同一个已提交批次的清单，保留旧完整缓存兼容。 */
+export async function readInsta360StreamPlaylist(preview: Insta360Preview, filename: string): Promise<string> {
+  if (!INSTA360_STREAM_FILE.test(filename) || !filename.endsWith('.m3u8')) throw new Error('Invalid stream playlist');
+  const record = await metadata(preview);
+  const directory = insta360StreamDirectory(preview);
+  return readFile(path.join(directory, record?.manifest ? `.manifest-${record.manifest}` : '', filename), 'utf8');
+}
+
+/** @param text 内部编码器产生的清单。@returns 有界窗口内的分片记录，拒绝非本功能文件名及无效时长。 */
+function segments(text: string): StreamSegment[] {
+  const result: StreamSegment[] = [];
+  let discontinuity = false;
+  const lines = text.trim().split('\n');
+  for (let index = 0; index < lines.length; index++) {
+    if (lines[index] === '#EXT-X-DISCONTINUITY') discontinuity = true;
+    if (!lines[index].startsWith('#EXTINF:')) continue;
+    const seconds = Number(lines[index].slice(8).split(',', 1)[0]);
+    const file = lines[++index];
+    if (!/^(low|medium|high)-\d{6}\.ts$/.test(file) || !Number.isFinite(seconds) || seconds <= 0)
+      throw new Error('Invalid HLS segment');
+    result.push({ file, seconds, discontinuity });
+    discontinuity = false;
+  }
+  return result;
 }
 
 /** @param preview 已授权身份。@returns 客户端状态，ready 无需等待整段完成。 */
@@ -94,10 +164,16 @@ export async function insta360StreamStatus(preview: Insta360Preview) {
 /**
 构造硬解、GPU 模板拼接、多档硬编和渐进 HLS 参数，不接受用户提交的命令片段。
 @param preview 原片身份。@param framesPerSegment 两秒分片对应的整数帧数。@param audio 是否有可映射音轨。
+@param window 有界处理窗口；省略时保留旧整片参数，供既有调用兼容。
 @returns FFmpeg 参数数组；分片和清单均用 temp_file 原子发布。
 */
-export function insta360StreamArguments(preview: Insta360Preview, framesPerSegment: number, audio: boolean): string[] {
-  const directory = insta360StreamDirectory(preview);
+export function insta360StreamArguments(
+  preview: Insta360Preview,
+  framesPerSegment: number,
+  audio: boolean,
+  window?: { start: number; seconds: number; segment: number; directory: string },
+): string[] {
+  const directory = window?.directory ?? insta360StreamDirectory(preview);
   const shader = path.join(directory, '.stitch.glsl');
   const device = process.env.IMMICH_FORK_INSTA360_RENDER_DEVICE || '/dev/dri/renderD128';
   const graph =
@@ -121,11 +197,13 @@ export function insta360StreamArguments(preview: Insta360Preview, framesPerSegme
     'qsv',
     '-hwaccel_output_format',
     'qsv',
+    ...(window ? ['-ss', String(window.start)] : []),
     '-noautorotate',
     '-i',
     preview.input,
     '-filter_complex',
     graph,
+    ...(window ? ['-t', String(window.seconds)] : []),
   ];
   for (const item of INSTA360_RENDITIONS) {
     args.push('-map', `[${item.name}]`);
@@ -173,6 +251,7 @@ export function insta360StreamArguments(preview: Insta360Preview, framesPerSegme
     'event',
     '-hls_flags',
     'independent_segments+temp_file',
+    ...(window ? ['-start_number', String(window.segment)] : []),
     '-hls_segment_filename',
     path.join(directory, '%v-%06d.ts'),
     '-master_pl_name',
@@ -185,8 +264,8 @@ export function insta360StreamArguments(preview: Insta360Preview, framesPerSegme
 }
 
 /**
-在共享 OS 锁内执行流式生成；首段发布即可播放，后续持续生成，异常不冒充完整缓存。
-@param preview 原片及缓存身份。@returns 整段成功后发布 complete；失败保留诊断以供显式重试。
+在共享 OS 锁内生成约十二秒窗口，然后释放资源；无人继续请求时不生成余下整片。
+@param preview 原片及缓存身份。@returns 原子提交一批清单与分片；只有到达原片末尾才发布 complete。
 */
 export async function renderInsta360Stream(preview: Insta360Preview): Promise<void> {
   const { root, key, input } = preview;
@@ -196,15 +275,20 @@ export async function renderInsta360Stream(preview: Insta360Preview): Promise<vo
     process.stdout.write('CACHED\n');
     return;
   }
-  // 重试先移除旧分片，再公开 processing，避免并发读取把上次中断的首段当成本次输出。
-  await rm(directory, { recursive: true, force: true });
-  const record: StreamMetadata = { key, state: 'processing', complete: false, startedAt: Date.now() };
+  // 已提交批次不会被重试删除；工作目录和未提交文件不会出现在任何公开清单中。
+  if (!existing?.manifest) await rm(directory, { recursive: true, force: true });
+  const record: StreamMetadata = existing?.manifest
+    ? { ...existing, state: 'processing' }
+    : { key, state: 'processing', complete: false, startedAt: Date.now(), failures: existing?.failures ?? 0 };
+  const staging = path.join(directory, '.batch');
   await publish(path.join(root, 'active.json'), { key, state: 'processing' });
   await publish(path.join(root, `${key}.stream.json`), record);
   process.stdout.write('STARTED\n');
   try {
     await reserveInsta360Cache(root);
     await mkdir(directory, { recursive: true });
+    await rm(staging, { recursive: true, force: true });
+    await mkdir(staging);
     await writeFile(path.join(directory, '.access'), '');
     const probe = await execute(
       'ffprobe',
@@ -260,40 +344,92 @@ export async function renderInsta360Stream(preview: Insta360Preview): Promise<vo
       path.join(sdk, 'bin/insta360-export'),
       '--shader',
       input,
-      path.join(directory, '.stitch.glsl'),
+      path.join(staging, '.stitch.glsl'),
       '1920',
       '960',
     ]);
+    const start = record.generatedSeconds ?? 0;
+    const windowSeconds = Math.min((Math.round(fps * 2) * 6) / fps, record.durationSeconds - start);
+    if (windowSeconds <= 0) throw new Error('Invalid stream window');
     await runInsta360Exporter(
       'ffmpeg',
       insta360StreamArguments(
         preview,
         Math.round(fps * 2),
         data.streams.some((item) => item.codec_type === 'audio'),
+        { start, seconds: windowSeconds, segment: record.manifest ?? 0, directory: staging },
       ),
     );
-    for (const item of INSTA360_RENDITIONS) {
-      const playlist = await readFile(path.join(directory, `${item.name}.m3u8`), 'utf8');
-      if (!playlist.includes('#EXT-X-ENDLIST') || !playlist.includes(`${item.name}-000000.ts`))
-        throw new Error('Incomplete HLS output');
-      const durations = playlist
-        .matchAll(/^#EXTINF:([\d.]+),/gm)
-        .map((match) => Number(match[1]))
-        .toArray();
-      const total = durations.reduce((sum, seconds) => sum + seconds, 0);
-      if (durations.length === 0 || Math.abs(total - record.durationSeconds) > Math.max(0.25, 2 / fps))
-        throw new Error('Incomplete HLS duration');
+    const batches = await Promise.all(
+      INSTA360_RENDITIONS.map(async (item) => {
+        const text = await readFile(path.join(staging, `${item.name}.m3u8`), 'utf8');
+        const added = segments(text);
+        const previous = record.manifest
+          ? segments(await readInsta360StreamPlaylist(preview, `${item.name}.m3u8`))
+          : [];
+        const seconds = added.reduce((sum, segment) => sum + segment.seconds, 0);
+        if (
+          !text.includes('#EXT-X-ENDLIST') ||
+          added.length === 0 ||
+          Math.abs(seconds - windowSeconds) > Math.max(0.25, 2 / fps)
+        )
+          throw new Error('Incomplete HLS window');
+        for (const segment of added) {
+          const file = await stat(path.join(staging, segment.file));
+          if (file.size === 0) throw new Error('Empty HLS segment');
+        }
+        if (previous.length !== (record.manifest ?? 0)) throw new Error('Invalid HLS checkpoint');
+        if (previous.length > 0) added[0].discontinuity = true;
+        return { name: item.name, added, all: [...previous, ...added], seconds };
+      }),
+    );
+    if (
+      batches.some(
+        (batch) => batch.all.length !== batches[0].all.length || Math.abs(batch.seconds - batches[0].seconds) > 1 / fps,
+      )
+    )
+      throw new Error('Unaligned HLS windows');
+    const generated = start + batches[0].seconds;
+    const complete = Math.abs(generated - record.durationSeconds) <= Math.max(0.05, 1 / fps);
+    const manifest = batches[0].all.length;
+    const manifestDirectory = path.join(directory, `.manifest-${manifest}`);
+    await mkdir(manifestDirectory, { recursive: true });
+    for (const batch of batches) {
+      for (const segment of batch.added)
+        await rename(path.join(staging, segment.file), path.join(directory, segment.file));
+      const playlist = [
+        '#EXTM3U',
+        '#EXT-X-VERSION:3',
+        `#EXT-X-TARGETDURATION:${Math.ceil(Math.max(...batch.all.map((segment) => segment.seconds)))}`,
+        '#EXT-X-MEDIA-SEQUENCE:0',
+        '#EXT-X-PLAYLIST-TYPE:EVENT',
+        '#EXT-X-INDEPENDENT-SEGMENTS',
+        ...batch.all.flatMap((segment) => [
+          ...(segment.discontinuity ? ['#EXT-X-DISCONTINUITY'] : []),
+          `#EXTINF:${segment.seconds.toFixed(6)},`,
+          segment.file,
+        ]),
+        ...(complete ? ['#EXT-X-ENDLIST'] : []),
+        '',
+      ].join('\n');
+      await writeFile(path.join(manifestDirectory, `${batch.name}.m3u8`), playlist);
     }
-    if (!(await hasInitialSegments(preview))) throw new Error('Missing HLS output');
+    await writeFile(path.join(manifestDirectory, 'master.m3u8'), await readFile(path.join(staging, 'master.m3u8')));
+    // metadata 是唯一发布点：此前三档清单和对应文件全部就绪，崩溃重试只覆盖未公开的新编号。
     record.state = 'ready';
-    record.complete = true;
+    record.manifest = manifest;
+    record.generatedSeconds = generated;
+    record.complete = complete;
+    record.failures = 0;
     record.finishedAt = Date.now();
     await publish(path.join(root, `${key}.stream.json`), record);
     await publish(path.join(root, `${key}.json`), { key, state: 'ready' });
     await publish(path.join(root, 'active.json'), { key, state: 'ready' });
+    await rm(staging, { recursive: true, force: true });
   } catch (error) {
     record.state = 'failed';
     record.finishedAt = Date.now();
+    record.failures = (record.failures ?? 0) + 1;
     await publish(path.join(root, `${key}.stream.json`), record);
     await publish(path.join(root, `${key}.json`), { key, state: 'failed' });
     await publish(path.join(root, 'active.json'), { key, state: 'failed' });

@@ -164,6 +164,15 @@ export async function reserveInsta360Cache(root: string): Promise<void> {
         continue;
       }
       for (const child of await readdir(file, { withFileTypes: true })) {
+        // 按需流的已提交清单按代保存，体积同样计入共同缓存预算。
+        if (child.isDirectory() && /^\.manifest-\d+$/.test(child.name)) {
+          const manifests = path.join(file, child.name);
+          for (const name of await readdir(manifests)) {
+            const info = await stat(path.join(manifests, name));
+            retainedBytes += info.size;
+          }
+          continue;
+        }
         if (!child.isFile()) {
           continue;
         }

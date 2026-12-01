@@ -13,8 +13,9 @@
     sourceUrl: string;
     fallbackSource: string;
     autoPlay?: boolean;
+    onProgress?: (seconds: number, playing: boolean) => void;
   }
-  const { sourceUrl, fallbackSource, autoPlay = false }: Props = $props();
+  const { sourceUrl, fallbackSource, autoPlay = false, onProgress }: Props = $props();
   let canvas: HTMLCanvasElement;
   let media: PanoramaVideoSource | undefined;
   let renderer: SoftwarePanoramaRenderer | undefined;
@@ -132,7 +133,7 @@
   function load(source: string): void {
     release?.();
     renderer?.dispose();
-    const owned = createPanoramaVideoSource(source, 480);
+    const owned = createPanoramaVideoSource(source, 480, onProgress);
     const video = owned.video;
     media = owned;
     const controller = new AbortController();

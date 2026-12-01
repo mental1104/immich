@@ -85,7 +85,7 @@ test.describe('panorama video', () => {
         const start = route.request().method() === 'POST';
         if (start) starts++;
         else polls++;
-        await route.fulfill({ json: { state: start ? 'processing' : 'ready' } });
+        await route.fulfill({ json: { state: start ? 'processing' : 'ready', complete: !start } });
       }
     });
     data.addAssets(asset);
@@ -124,7 +124,7 @@ test.describe('panorama video', () => {
       } else if (url.endsWith('.bin')) {
         await route.fulfill({ body: segment, contentType: 'video/mp2t' });
       } else {
-        await route.fulfill({ json: { state: 'ready' } });
+        await route.fulfill({ json: { state: 'ready', complete: true } });
       }
     });
     data.addAssets(asset);
@@ -171,7 +171,7 @@ test.describe('panorama video', () => {
         else if (url.endsWith('.bin')) await route.fulfill({ body: segment, contentType: 'video/mp2t' });
         else {
           if (route.request().method() === 'POST') starts++;
-          await route.fulfill({ json: { state: 'ready' } });
+          await route.fulfill({ json: { state: 'ready', complete: true } });
         }
       });
       data.addAssets(asset);
@@ -202,7 +202,76 @@ test.describe('panorama video', () => {
     });
   }
 
-  /** 准备失败保留可点击的重试入口，不偷偷加载原始单路鱼眼。 */
+  /** 容量忙碌后由当前点击自动等待，不要求再次点击。 */
+  test('automatically waits for a busy renderer after one play click', async ({ page, data, logger }) => {
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'waiting.insv', exifInfo: {} });
+    let starts = 0;
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/master.m3u8'))
+        await route.fulfill({ body: playlist, contentType: 'application/vnd.apple.mpegurl' });
+      else if (url.endsWith('.bin')) await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+      else {
+        starts++;
+        await route.fulfill(
+          starts === 1 ? { status: 503, json: { message: 'busy' } } : { json: { state: 'ready', complete: true } },
+        );
+      }
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    expect(starts).toBe(0);
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    await expect(page.getByText('panorama_waiting_stream', { exact: true })).toBeVisible();
+    await expect(page.locator('.psv-canvas')).toBeVisible();
+    expect(starts).toBe(2);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    expect(logger.error).toHaveBeenCalledWith(/503/);
+  });
+
+  for (const software of [false, true]) {
+    /** WebGL 和软件两条路径都按真实播放时钟续订；暂停与离开后不再发生成请求。 */
+    test(`requests demand windows only while playing (software=${software})`, async ({ page, data }) => {
+      const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'demand.insv', exifInfo: {} });
+      if (software)
+        await page.addInitScript((id) => {
+          if (location.pathname !== `/photos/${id}`) return;
+          const original = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = new Proxy(original, {
+            /** @param target 原方法。@param receiver 当前画布。@param args 上下文类型。@returns 保留实际 2D 渲染。 */
+            apply(target, receiver, args) {
+              return args[0] === 'webgl2' || args[0] === 'webgl' ? null : Reflect.apply(target, receiver, args);
+            },
+          });
+        }, asset.id);
+      const positions: number[] = [];
+      await page.route('**/api/fork/insta360-preview/**', async (route) => {
+        const url = route.request().url();
+        if (url.endsWith('/master.m3u8'))
+          await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
+        else if (url.endsWith('.bin')) await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+        else {
+          if (route.request().method() === 'POST') positions.push(route.request().postDataJSON().positionSeconds);
+          await route.fulfill({ json: { state: 'ready', complete: false } });
+        }
+      });
+      data.addAssets(asset);
+      await page.goto(Route.viewAsset({ id: asset.id }));
+      expect(positions).toHaveLength(0);
+      await page.getByRole('button', { name: 'play', exact: true }).click();
+      await expect.poll(() => positions.some((seconds) => seconds > 0)).toBe(true);
+      if (software) await page.getByRole('button', { name: 'pause', exact: true }).click();
+      else await page.locator('.psv-video-play-button').click();
+      const paused = positions.length;
+      await page.waitForTimeout(2300);
+      expect(positions).toHaveLength(paused);
+      await page.goto(Route.photos());
+      await page.waitForTimeout(2300);
+      expect(positions).toHaveLength(paused);
+    });
+  }
+
+  /** 非容量错误仍保留显式重试，不自动切回单路鱼眼。 */
   test('retries a failed INSV preparation without falling back to raw playback', async ({
     page,
     data,
@@ -218,19 +287,21 @@ test.describe('panorama video', () => {
         await route.fulfill({ body: segment, contentType: 'video/mp2t' });
       else {
         starts++;
-        await route.fulfill(starts === 1 ? { status: 503, json: { message: 'busy' } } : { json: { state: 'ready' } });
+        await route.fulfill(
+          starts === 1 ? { status: 500, json: { message: 'failed' } } : { json: { state: 'ready', complete: true } },
+        );
       }
     });
     data.addAssets(asset);
     await page.goto(Route.viewAsset({ id: asset.id }));
     await page.getByRole('button', { name: 'play', exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('panorama_prepare_busy');
+    await expect(page.getByRole('alert')).toContainText('errors.unable_to_play_video');
     await expect(page.locator('.psv-canvas')).toHaveCount(0);
     await page.getByRole('button', { name: 'play', exact: true }).click();
     await expect(page.locator('.psv-canvas')).toBeVisible();
     expect(starts).toBe(2);
     expect(api.playAssetVideo).not.toHaveBeenCalled();
-    expect(logger.error).toHaveBeenCalledWith(/503/);
+    expect(logger.error).toHaveBeenCalledWith(/500/);
   });
 
   /** 浏览器只识别到音轨时，应加载原片，避免时间推进但画面黑屏。 */

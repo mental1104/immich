@@ -8,11 +8,13 @@ import {
 /** 视频查看器的原片回退选项，不更改官方适配器的其他配置。 */
 interface Config extends EquirectangularVideoAdapterConfig {
   fallbackSource: string;
+  onProgress?: (seconds: number, playing: boolean) => void;
 }
 
 /** 拒绝只有音频的黑屏纹理，转码视频不可解码时只尝试一次原片。 */
 export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   private readonly fallbackSource: string;
+  private readonly onProgress?: (seconds: number, playing: boolean) => void;
   private readonly streams = new Map<HTMLVideoElement, () => void>();
 
   /**
@@ -21,9 +23,10 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   @param config 原片 URL 与上游视频配置；原片失败后直接报告加载失败。
   */
   constructor(viewer: Viewer, config: Config) {
-    const { fallbackSource, ...videoConfig } = config;
+    const { fallbackSource, onProgress, ...videoConfig } = config;
     super(viewer, videoConfig);
     this.fallbackSource = fallbackSource;
+    this.onProgress = onProgress;
   }
 
   /**
@@ -57,7 +60,7 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
     let source = args[0];
     let streamingVideo: HTMLVideoElement | undefined;
     if (typeof source.source === 'string' && /\.m3u8(?:[?#]|$)/i.test(source.source)) {
-      const media = createPanoramaVideoSource(source.source);
+      const media = createPanoramaVideoSource(source.source, undefined, this.onProgress);
       const video = media.video;
       streamingVideo = video;
       this.streams.set(video, media.dispose);

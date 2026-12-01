@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -69,13 +70,17 @@ export class Insta360PreviewController {
     return this.service.streamStatus(auth, id);
   }
 
-  /** @param auth 当前身份。@param params 用户显式播放的 UUID。@returns 请求启动 HLS，只有这一操作创建新任务。 */
+  /** @param auth 当前身份。@param params 用户显式播放的 UUID。@param positionSeconds 可选播放秒数。@returns 申请有界 HLS 窗口，GET 仍不生成。 */
   @Post(':id/stream')
   @Authenticated({ permission: Permission.AssetView, sharedLink: true })
   @Header('Cache-Control', 'private, no-store')
   @HttpCode(HttpStatus.OK)
-  prepareStream(@Auth() auth: AuthDto, @Param() { id }: UUIDParamDto) {
-    return this.service.prepareStream(auth, id);
+  prepareStream(
+    @Auth() auth: AuthDto,
+    @Param() { id }: UUIDParamDto,
+    @Body('positionSeconds') positionSeconds?: number,
+  ) {
+    return this.service.prepareStream(auth, id, positionSeconds);
   }
 
   /** @param auth 当前身份。@param id 资产 UUID。@param filename 清单或分片名。@param req 共享参数。@param res 响应。@param next 文件错误处理。 */

@@ -1736,6 +1736,7 @@
   "panorama_compatibility_mode": "Compatibility mode: reduced detail and frame rate. Drag to look around.",
   "panorama_preparing_video": "Preparing panoramic video. The first playback may take several minutes.",
   "panorama_preparing_stream": "Preparing panoramic playback…",
+  "panorama_waiting_stream": "Waiting for panorama processing resources…",
   "panorama_prepare_busy": "Another panoramic video is being prepared. Please try again shortly.",
   "partner": "Partner",
   "partner_can_access": "{partner} can access",

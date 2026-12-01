@@ -1,5 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import { readFile } from 'node:fs/promises';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
@@ -21,6 +26,8 @@ import {
   inspectInsta360Stream,
   insta360StreamFile,
   insta360StreamStatus,
+  readInsta360StreamPlaylist,
+  startInsta360Stream,
   touchInsta360Stream,
 } from 'src/utils/insta360-stream.js';
 
@@ -76,12 +83,15 @@ export class Insta360PreviewService {
     return insta360StreamStatus(await this.locate(auth, id, INSTA360_STREAM_VERSION));
   }
 
-  /** @param auth 当前身份。@param id 用户点击播放的 UUID。@returns 首段可用即可 ready，不等待整段完成。 */
-  async prepareStream(auth: AuthDto, id: string) {
+  /** @param auth 当前身份。@param id 用户点击播放的 UUID。@param positionSeconds 实际播放秒数。@returns 仅申请前方有界窗口，不等待整段完成。 */
+  async prepareStream(auth: AuthDto, id: string, positionSeconds = 0) {
+    if (typeof positionSeconds !== 'number' || !Number.isFinite(positionSeconds) || positionSeconds < 0)
+      throw new BadRequestException('Invalid playback position');
     const preview = await this.locate(auth, id, INSTA360_STREAM_VERSION);
     const worker = fileURLToPath(new URL('../bin/insta360-stream.js', import.meta.url));
-    const state = await startInsta360Preview(preview, worker, inspectInsta360Stream);
+    const state = await startInsta360Stream(preview, worker, positionSeconds);
     if (state === 'busy') throw new ServiceUnavailableException('Panorama renderer busy; retry shortly');
+    if (state === 'failed') throw new InternalServerErrorException('Panorama generation failed');
     return insta360StreamStatus(preview);
   }
 
@@ -103,7 +113,7 @@ export class Insta360PreviewService {
     await touchInsta360Stream(preview);
     const file = insta360StreamFile(preview, filename);
     if (filename.endsWith('.m3u8')) {
-      const playlist = await readFile(file, 'utf8');
+      const playlist = await readInsta360StreamPlaylist(preview, filename);
       // 相对 URI 不继承主清单查询串，显式把共享链接参数传递给每个受控子请求。
       return playlist.replaceAll(/^(?!#)(\S+)$/gm, (line) =>
         INSTA360_STREAM_FILE.test(line) && sharedParams ? `${line}?${sharedParams}` : line,

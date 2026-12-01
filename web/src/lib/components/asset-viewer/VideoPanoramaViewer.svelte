@@ -12,9 +12,10 @@
     playOriginalVideo?: boolean;
     sourceUrl?: string;
     autoPlay?: boolean;
+    onProgress?: (seconds: number, playing: boolean) => void;
   }
 
-  const { asset, assetId, playOriginalVideo = false, sourceUrl, autoPlay = false }: Props = $props();
+  const { asset, assetId, playOriginalVideo = false, sourceUrl, autoPlay = false, onProgress }: Props = $props();
   const playbackId = $derived(assetId ?? asset.id);
   const originalSource = $derived(getAssetUrl({ asset: { ...asset, id: playbackId }, forceOriginal: true })!);
   const playbackSource = $derived(
@@ -53,7 +54,12 @@
     <LoadingSpinner />
   {:then loaded}
     {#if !loaded || software}
-      <SoftwarePanoramaVideoViewer sourceUrl={playbackSource} fallbackSource={sourceUrl ?? originalSource} {autoPlay} />
+      <SoftwarePanoramaVideoViewer
+        sourceUrl={playbackSource}
+        fallbackSource={sourceUrl ?? originalSource}
+        {autoPlay}
+        {onProgress}
+      />
     {:else}
       <loaded.PhotoSphereViewer
         panorama={{
@@ -61,7 +67,7 @@
         }}
         originalPanorama={sourceUrl ? undefined : { source: originalSource }}
         plugins={[loaded.videoPlugin]}
-        adapter={[loaded.adapter, { fallbackSource: sourceUrl ?? originalSource, autoplay: autoPlay }]}
+        adapter={[loaded.adapter, { fallbackSource: sourceUrl ?? originalSource, autoplay: autoPlay, onProgress }]}
         onRendererUnavailable={() => {
           software = true;
         }}
