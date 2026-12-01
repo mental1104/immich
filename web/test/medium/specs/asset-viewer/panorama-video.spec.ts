@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 
 // FFmpeg testsrc2 生成的公开合成帧，不含私人媒体或相机元数据。
 const video = readFileSync('test/medium/fixtures/panorama.mp4');
+const audioOnly = readFileSync('test/medium/fixtures/panorama-audio-only.mp4');
 
 /** 在生产 Web 构建中验证真实视频纹理、默认入口及显示切换。 */
 test.describe('panorama video', () => {
@@ -24,8 +25,26 @@ test.describe('panorama video', () => {
     });
   });
 
+  /** 浏览器只识别到音轨时，应加载原片，避免时间推进但画面黑屏。 */
+  test('falls back to the original when the preview has no decodable video track', async ({ page, data, api }) => {
+    api.on({ playAssetVideo: () => ({ body: audioOnly, contentType: 'video/mp4' }) });
+    const asset = factory.asset({
+      type: AssetTypeEnum.Video,
+      originalFileName: 'panorama.mp4',
+      originalMimeType: 'video/mp4',
+      exifInfo: { projectionType: 'EQUIRECTANGULAR' },
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await expect(page.locator('.psv-canvas')).toBeVisible();
+    await expect(page.locator('.psv-video-bigbutton')).toBeVisible();
+    // 音频占位只有一秒，三秒时长证明已切换到含视频的原片。
+    await expect(page.locator('.psv-video-time')).toContainText('0:03');
+    expect(api.downloadAsset).toHaveBeenCalledWith({ params: expect.objectContaining({ id: asset.id }) });
+  });
+
   /** 已拼接 MP4 默认打开透视视口，暂停后拖动必须改变渲染画面。 */
-  test('defaults a matching MP4 to panorama and supports dragging', async ({ page, data }) => {
+  test('defaults a matching MP4 to panorama and supports dragging', async ({ page, data }, testInfo) => {
     const asset = factory.asset({
       type: AssetTypeEnum.Video,
       originalFileName: 'panorama.mp4',
@@ -41,10 +60,12 @@ test.describe('panorama video', () => {
     await expect(page.locator('.psv-video-bigbutton')).toBeVisible();
     // 全景适配器的视频元素不附加到 DOM；中央播放按钮出现时首帧已解码且暂停。
     const before = await canvas.screenshot();
+    await page.screenshot({ path: testInfo.outputPath('01-perspective-before.png') });
     const box = (await canvas.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    // 避开中央播放按钮，否则鼠标动作会触发播放而非视角拖动。
+    await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.4);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 + 180, box.y + box.height / 2 + 40, { steps: 12 });
+    await page.mouse.move(box.x + box.width * 0.25 + 180, box.y + box.height * 0.4 + 40, { steps: 12 });
     await page.mouse.up();
     await expect
       .poll(async () => {
@@ -52,9 +73,11 @@ test.describe('panorama video', () => {
         return after.equals(before);
       })
       .toBe(false);
+    await page.screenshot({ path: testInfo.outputPath('02-perspective-after-drag.png') });
     await button.click();
     await expect(button).toHaveAttribute('aria-pressed', 'false');
     await expect(canvas).toHaveCount(0);
+    await page.screenshot({ path: testInfo.outputPath('03-flat-player.png') });
   });
 
   /** INSV 中已经确认的等距柱状画面复用同一视频视口，并能返回普通播放。 */

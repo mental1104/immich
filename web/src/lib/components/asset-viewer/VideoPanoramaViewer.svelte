@@ -17,7 +17,7 @@
 
   const modules = Promise.all([
     import('./PhotoSphereViewerAdapter.svelte').then((module) => module.default),
-    import('@photo-sphere-viewer/equirectangular-video-adapter').then((module) => module.EquirectangularVideoAdapter),
+    import('./PanoramaVideoAdapter.ts').then((module) => module.PanoramaVideoAdapter),
     import('@photo-sphere-viewer/video-plugin').then((module) => module.VideoPlugin),
     import('@photo-sphere-viewer/video-plugin/index.css'),
   ]);
@@ -33,7 +33,7 @@
       }}
       originalPanorama={{ source: originalSource }}
       plugins={[videoPlugin]}
-      {adapter}
+      adapter={[adapter, { fallbackSource: originalSource }]}
       navbar
     />
   {:catch}
