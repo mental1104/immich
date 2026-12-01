@@ -1717,6 +1717,8 @@
   "owner": "所有者",
   "page": "页面",
   "panorama": "全景",
+  "panorama_preparing_video": "正在准备全景视频，首次播放可能需要几分钟。",
+  "panorama_prepare_busy": "正在准备另一段全景视频，请稍后重试。",
   "partner": "协作者",
   "partner_can_access": "{partner}可以访问",
   "partner_can_access_assets": "所有照片和视频，除了已归档和已删除的之外",

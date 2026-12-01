@@ -1,4 +1,5 @@
 <script lang="ts">
+  import Insta360VideoViewer from '#lib/components/asset-viewer/Insta360VideoViewer.svelte';
   import VideoNativeViewer from '#lib/components/asset-viewer/VideoNativeViewer.svelte';
   import VideoPanoramaViewer from '#lib/components/asset-viewer/VideoPanoramaViewer.svelte';
   import { usePanoramaVideo, type VideoProjectionOverride } from '#lib/components/asset-viewer/video-projection.ts';
@@ -41,8 +42,14 @@
   const panoramaEnabled = $derived(
     usePanoramaVideo(effectiveAssetId, projectionType, panoramaOverride, asset.type === 'VIDEO' ? asset : undefined),
   );
-  // INSV 沿用视频播放端点；切换投影只控制显示，不代替双鱼眼拼接。
-  const canTogglePanorama = $derived(/\.(mp4|insv)$/i.test(asset.originalFileName));
+  // 原始 INSV 必须先完成双镜头拼接；挂载查看器和加载封面不创建生成任务。
+  const rawInsv = $derived(
+    asset.type === 'VIDEO' &&
+      effectiveAssetId === asset.id &&
+      /\.insv$/i.test(asset.originalFileName) &&
+      (projectionType || asset.exifInfo?.projectionType)?.toUpperCase() !== 'EQUIRECTANGULAR',
+  );
+  const canTogglePanorama = $derived(!rawInsv && /\.(mp4|insv)$/i.test(asset.originalFileName));
 
   /** 切换当前 MP4 或 INSV 的显示投影；只影响本地查看器，不写入资产元数据。 */
   const togglePanorama = () => {
@@ -61,7 +68,11 @@
   </button>
 {/if}
 
-{#if panoramaEnabled}
+{#if rawInsv}
+  {#key effectiveAssetId}
+    <Insta360VideoViewer {asset} {onVideoStarted} />
+  {/key}
+{:else if panoramaEnabled}
   {#key effectiveAssetId}
     <VideoPanoramaViewer {asset} assetId={effectiveAssetId} {playOriginalVideo} />
   {/key}

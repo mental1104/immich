@@ -1,4 +1,3 @@
-import { ForkVideoPlaybackController } from 'src/controllers/fork-video-playback.controller.js';
 import { ActivityController } from 'src/controllers/activity.controller.js';
 import { AlbumCategoryController } from 'src/controllers/album-category.controller.js';
 import { AlbumController } from 'src/controllers/album.controller.js';
@@ -18,6 +17,8 @@ import { DownloadController } from 'src/controllers/download.controller.js';
 import { DuplicateController } from 'src/controllers/duplicate.controller.js';
 import { FaceController } from 'src/controllers/face.controller.js';
 import { ForkSearchController } from 'src/controllers/fork-search.controller.js';
+import { ForkVideoPlaybackController } from 'src/controllers/fork-video-playback.controller.js';
+import { Insta360PreviewController } from 'src/controllers/insta360-preview.controller.js';
 import { IntegrityAdminController } from 'src/controllers/integrity-admin.controller.js';
 import { IphoneBackupController } from 'src/controllers/iphone-backup.controller.js';
 import { JobController } from 'src/controllers/job.controller.js';
@@ -58,6 +59,7 @@ import { ViewController } from 'src/controllers/view.controller.js';
 import { WorkflowController } from 'src/controllers/workflow.controller.js';
 
 export const controllers = [
+  Insta360PreviewController,
   ForkVideoPlaybackController,
   ApiKeyController,
   AlbumCategoryController,

@@ -1733,6 +1733,8 @@
   "owner": "Owner",
   "page": "Page",
   "panorama": "Panorama",
+  "panorama_preparing_video": "Preparing panoramic video. The first playback may take several minutes.",
+  "panorama_prepare_busy": "Another panoramic video is being prepared. Please try again shortly.",
   "partner": "Partner",
   "partner_can_access": "{partner} can access",
   "partner_can_access_assets": "All your photos and videos except those in Archived and Deleted",

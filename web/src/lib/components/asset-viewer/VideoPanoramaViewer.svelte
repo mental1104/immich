@@ -9,9 +9,11 @@
     asset: AssetResponseDto;
     assetId?: string;
     playOriginalVideo?: boolean;
+    sourceUrl?: string;
+    autoPlay?: boolean;
   }
 
-  const { asset, assetId, playOriginalVideo = false }: Props = $props();
+  const { asset, assetId, playOriginalVideo = false, sourceUrl, autoPlay = false }: Props = $props();
   const playbackId = $derived(assetId ?? asset.id);
   const originalSource = $derived(getAssetUrl({ asset: { ...asset, id: playbackId }, forceOriginal: true })!);
 
@@ -29,11 +31,11 @@
   {:then [PhotoSphereViewer, adapter, videoPlugin]}
     <PhotoSphereViewer
       panorama={{
-        source: playOriginalVideo ? originalSource : getAssetPlaybackUrl({ id: playbackId }),
+        source: sourceUrl ?? (playOriginalVideo ? originalSource : getAssetPlaybackUrl({ id: playbackId })),
       }}
-      originalPanorama={{ source: originalSource }}
+      originalPanorama={sourceUrl ? undefined : { source: originalSource }}
       plugins={[videoPlugin]}
-      adapter={[adapter, { fallbackSource: originalSource }]}
+      adapter={[adapter, { fallbackSource: sourceUrl ?? originalSource, autoplay: autoPlay }]}
       navbar
     />
   {:catch}

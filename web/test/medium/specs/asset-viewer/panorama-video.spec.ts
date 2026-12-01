@@ -25,6 +25,68 @@ test.describe('panorama video', () => {
     });
   });
 
+  /** 原始 INSV 的打开、封面和页面刷新不触发拼接；只有播放点击发出 POST，随后只读轮询。 */
+  test('prepares raw INSV only after an explicit play click', async ({ page, data, api }) => {
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'raw.insv', exifInfo: {} });
+    let starts = 0,
+      polls = 0,
+      mediaReads = 0;
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      if (route.request().url().endsWith('/video.mp4')) {
+        mediaReads++;
+        await route.fulfill({ body: video, contentType: 'video/mp4' });
+      } else {
+        const start = route.request().method() === 'POST';
+        if (start) starts++;
+        else polls++;
+        await route.fulfill({ json: { state: start ? 'processing' : 'ready' } });
+      }
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await expect(page.getByRole('button', { name: 'play', exact: true })).toBeVisible();
+    await expect(page.locator('.psv-canvas')).toHaveCount(0);
+    expect(starts).toBe(0);
+    expect(polls).toBe(0);
+    expect(mediaReads).toBe(0);
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    await expect(page.getByText('panorama_preparing_video', { exact: true })).toBeVisible();
+    await expect(page.locator('.psv-canvas')).toBeVisible();
+    await expect(page.locator('.psv-video-time')).toContainText('0:03');
+    expect(starts).toBe(1);
+    expect(polls).toBe(1);
+    expect(mediaReads).toBeGreaterThan(0);
+    expect(api.playAssetVideo).not.toHaveBeenCalled();
+  });
+
+  /** 准备失败保留可点击的重试入口，不偷偷加载原始单路鱼眼。 */
+  test('retries a failed INSV preparation without falling back to raw playback', async ({
+    page,
+    data,
+    api,
+    logger,
+  }) => {
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'raw.insv', exifInfo: {} });
+    let starts = 0;
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      if (route.request().url().endsWith('/video.mp4')) await route.fulfill({ body: video, contentType: 'video/mp4' });
+      else {
+        starts++;
+        await route.fulfill(starts === 1 ? { status: 503, json: { message: 'busy' } } : { json: { state: 'ready' } });
+      }
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('panorama_prepare_busy');
+    await expect(page.locator('.psv-canvas')).toHaveCount(0);
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    await expect(page.locator('.psv-canvas')).toBeVisible();
+    expect(starts).toBe(2);
+    expect(api.playAssetVideo).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith(/503/);
+  });
+
   /** 浏览器只识别到音轨时，应加载原片，避免时间推进但画面黑屏。 */
   test('falls back to the original when the preview has no decodable video track', async ({ page, data, api }) => {
     api.on({ playAssetVideo: () => ({ body: audioOnly, contentType: 'video/mp4' }) });

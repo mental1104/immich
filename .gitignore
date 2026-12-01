@@ -26,6 +26,7 @@ vite.config.js.timestamp-*
 .pnpm-store
 .devcontainer/library
 .devcontainer/.env*
+.insta360-release/
 *.tsbuildinfo
 *.tsbuildInfo
 misc/release/notes.md

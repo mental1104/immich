@@ -16,6 +16,7 @@ import { DownloadService } from 'src/services/download.service.js';
 import { DuplicateService } from 'src/services/duplicate.service.js';
 import { FutoBackupsService } from 'src/services/futo-backups.service.js';
 import { HlsService } from 'src/services/hls.service.js';
+import { Insta360PreviewService } from 'src/services/insta360-preview.service.js';
 import { IntegrityService } from 'src/services/integrity.service.js';
 import { IphoneBackupReconciliationService } from 'src/services/iphone-backup-reconciliation.service.js';
 import { IphoneBackupUploadService } from 'src/services/iphone-backup-upload.service.js';
@@ -64,6 +65,7 @@ import { WorkflowExecutionService } from 'src/services/workflow-execution.servic
 import { WorkflowService } from 'src/services/workflow.service.js';
 
 export const services = [
+  Insta360PreviewService,
   ApiKeyService,
   AlbumCategoryService,
   ActivityService,
