@@ -30,7 +30,7 @@ describe(TranscodingService.name, () => {
   const completeInit = () => {
     const listener = vi.mocked(mocks.storage.watchDir).mock.lastCall?.[1];
     expect(listener).toBeDefined();
-    listener!('rename', 'init.mp4');
+    listener!('rename', 'init-1.mp4.tmp');
   };
 
   const completeSegmentsThrough = (start: number, end: number) => {
@@ -43,6 +43,7 @@ describe(TranscodingService.name, () => {
     ({ sut, mocks } = newTestService(TranscodingService));
     mocks.systemMetadata.get.mockResolvedValue({ ffmpeg: { realtime: { enabled: true } } });
     mocks.videoStream.getForTranscoding.mockResolvedValue(eiffelTower);
+    mocks.storage.stat.mockResolvedValue({ size: 1024 } as never);
   });
 
   afterEach(() => vi.unstubAllEnvs());
@@ -79,16 +80,29 @@ describe(TranscodingService.name, () => {
 
     it('acknowledges an already live lease without starting duplicate work', async () => {
       mocks.videoStream.createSession.mockRejectedValue({ constraint_name: VIDEO_STREAM_SESSION_PK_CONSTRAINT });
-      mocks.videoStream.getSession.mockResolvedValue({ id: sessionId, assetId, expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
+      mocks.videoStream.getSession.mockResolvedValue({
+        id: sessionId,
+        assetId,
+        expiresAt: new Date(Date.now() + 60000),
+        createdAt: new Date(),
+      });
       await sut.onSessionRequest({ sessionId, assetId, ownerId });
       expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', { sessionId });
     });
 
     it('does not acknowledge a conflicting lease with another asset', async () => {
       mocks.videoStream.createSession.mockRejectedValue({ constraint_name: VIDEO_STREAM_SESSION_PK_CONSTRAINT });
-      mocks.videoStream.getSession.mockResolvedValue({ id: sessionId, assetId: 'another-asset', expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
+      mocks.videoStream.getSession.mockResolvedValue({
+        id: sessionId,
+        assetId: 'another-asset',
+        expiresAt: new Date(Date.now() + 60000),
+        createdAt: new Date(),
+      });
       await sut.onSessionRequest({ sessionId, assetId, ownerId });
-      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', { sessionId, error: 'Playback session is not available' });
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionResult', {
+        sessionId,
+        error: 'Playback session is not available',
+      });
     });
 
     it('emits HlsSessionResult with an error on other DB failures', async () => {
@@ -195,11 +209,56 @@ describe(TranscodingService.name, () => {
       await sut.onSegmentRequest({ sessionId, assetId, variantIndex: 0, segmentIndex: 0 });
 
       completeInit();
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(mocks.storage.rename).not.toHaveBeenCalled();
+      completeSegment(0);
       await vi.waitFor(() => {
         expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsInitResult', { sessionId, variantIndex: 0 });
       });
 
       expect(mocks.storage.stat).toHaveBeenCalledTimes(3);
+      expect(mocks.storage.rename).toHaveBeenCalledWith(
+        expect.stringContaining('init-1.mp4.tmp'),
+        expect.stringMatching(/\/init\.mp4$/),
+      );
+      mocks.storage.checkFileExists.mockResolvedValue(true);
+      const process = mocks.process.spawn.mock.results[0].value;
+      const calls = vi.mocked(process.on).mock.calls as unknown as [string, (code: number) => void][];
+      calls.find(([event]) => event === 'exit')![1](0);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(mocks.storage.rename).toHaveBeenCalledTimes(1);
+    });
+
+    // 覆盖短片：文件事件尚未递送，但 FFmpeg 已成功关闭并落盘首片。
+    it('publishes completed short-video init when process exit precedes its file event', async () => {
+      const process = mockSpawn(0, '', '');
+      mocks.process.spawn.mockReturnValue(process);
+      mocks.storage.checkFileExists.mockResolvedValue(true);
+      await sut.onSegmentRequest({ sessionId, assetId, variantIndex: 0, segmentIndex: 0 });
+      const calls = vi.mocked(process.on).mock.calls as unknown as [string, (code: number) => void][];
+      calls.find(([event]) => event === 'exit')![1](0);
+      await vi.waitFor(() => expect(mocks.storage.rename).toHaveBeenCalledTimes(1));
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsInitResult', { sessionId, variantIndex: 0 });
+    });
+
+    // 即使旧头部已经读到有效大小，换代后也不能发布旧进程的文件。
+    it('does not publish a retired generation after its stat completes', async () => {
+      const first = mockSpawn(0, '', '');
+      const second = mockSpawn(0, '', '');
+      mocks.process.spawn.mockReturnValueOnce(first).mockReturnValueOnce(second);
+      const stat = Promise.withResolvers<Awaited<ReturnType<typeof mocks.storage.stat>>>();
+      mocks.storage.stat.mockImplementationOnce(() => stat.promise);
+      await sut.onSegmentRequest({ sessionId, assetId, variantIndex: 0, segmentIndex: 0 });
+      completeSegment(0);
+      await new Promise((resolve) => setImmediate(resolve));
+      await sut.onSegmentRequest({ sessionId, assetId, variantIndex: 1, segmentIndex: 0 });
+      stat.resolve({ size: 1024 } as never);
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(mocks.storage.rename).not.toHaveBeenCalled();
+      expect(mocks.websocket.serverSend).not.toHaveBeenCalledWith(
+        'HlsInitResult',
+        expect.objectContaining({ variantIndex: 0 }),
+      );
     });
 
     it('does not spawn a stale process when seeking during media lookup', async () => {
@@ -479,7 +538,7 @@ describe(TranscodingService.name, () => {
       '-hls_segment_type',
       'fmp4',
       '-hls_fmp4_init_filename',
-      'init.mp4',
+      'init-1.mp4.tmp',
       '-hls_segment_options',
       'movflags=+frag_discont',
       '-hls_flags',

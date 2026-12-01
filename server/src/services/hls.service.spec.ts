@@ -53,8 +53,15 @@ describe(HlsService.name, () => {
       setup(eiffelTower);
       const id = '10000000-0000-4000-8000-000000000001';
       const first = await sut.getReusableMainPlaylist(auth, assetId, id);
-      const request = mocks.websocket.serverSend.mock.calls.find(([event]) => event === 'HlsSessionRequest')![1] as { sessionId: string };
-      mocks.videoStream.getSession.mockResolvedValue({ id: request.sessionId, assetId, expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
+      const request = mocks.websocket.serverSend.mock.calls.find(([event]) => event === 'HlsSessionRequest')![1] as {
+        sessionId: string;
+      };
+      mocks.videoStream.getSession.mockResolvedValue({
+        id: request.sessionId,
+        assetId,
+        expiresAt: new Date(Date.now() + 60000),
+        createdAt: new Date(),
+      });
       const second = await sut.getReusableMainPlaylist(auth, assetId, id);
       expect(second).toEqual(first);
       expect(first).toContain('../../../../assets/' + assetId + '/video/stream/');
@@ -68,7 +75,9 @@ describe(HlsService.name, () => {
       const next = await sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000002');
       expect(next).not.toEqual(first);
       mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
-      await expect(sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000001')).rejects.toThrow();
+      await expect(
+        sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000001'),
+      ).rejects.toThrow();
     });
 
     it('isolates the same open ID across accounts', async () => {
@@ -84,19 +93,26 @@ describe(HlsService.name, () => {
     it('rejects an expired lease without starting another transcode', async () => {
       setup(eiffelTower);
       mocks.videoStream.getSession.mockResolvedValue({
-        id: sessionId, assetId, expiresAt: new Date(0), createdAt: new Date(0),
+        id: sessionId,
+        assetId,
+        expiresAt: new Date(0),
+        createdAt: new Date(0),
       });
-      await expect(sut.getReusableMainPlaylist(auth, assetId,
-        '10000000-0000-4000-8000-000000000001')).rejects.toBeInstanceOf(GoneException);
+      await expect(
+        sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000001'),
+      ).rejects.toBeInstanceOf(GoneException);
       expect(mocks.websocket.serverSend).not.toHaveBeenCalled();
     });
 
     it('registers the listener before a synchronous worker acknowledgement', async () => {
       setup(eiffelTower);
       mocks.websocket.serverSend.mockImplementation((event, ...rest) => {
-        if (event === 'HlsSessionRequest') sut.onSessionResult({ sessionId: (rest[0] as { sessionId: string }).sessionId });
+        if (event === 'HlsSessionRequest')
+          sut.onSessionResult({ sessionId: (rest[0] as { sessionId: string }).sessionId });
       });
-      await expect(sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000003')).resolves.toContain('#EXTM3U');
+      await expect(
+        sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000003'),
+      ).resolves.toContain('#EXTM3U');
     });
 
     it('does not create a lease for a capability check', async () => {
@@ -281,6 +297,34 @@ describe(HlsService.name, () => {
       mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set([assetId]));
       mocks.videoStream.getSession.mockResolvedValue({ id: sessionId, assetId } as never);
       mocks.storage.checkFileExists.mockResolvedValue(true);
+      mocks.storage.stat.mockResolvedValue({ size: 1024 } as never);
+    });
+
+    // 预热被切换中断留下的空文件，不能作为 HTTP 200 缓存头返回。
+    it('waits for a published init when a zero-byte init path already exists', async () => {
+      mocks.storage.stat.mockResolvedValue({ size: 0 } as never);
+      let completed = false;
+      const pending = sut.getSegment(auth, assetId, sessionId, variantIndex, 'init.mp4').then((value) => {
+        completed = true;
+        return value;
+      });
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(completed).toBe(false);
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith(
+        'HlsSegmentRequest',
+        expect.objectContaining({ variantIndex }),
+      );
+      mocks.storage.stat.mockResolvedValue({ size: 1024 } as never);
+      sut.onInitResult({ sessionId, variantIndex });
+      await expect(pending).resolves.toBeDefined();
+    });
+
+    it('rejects an init-ready event that still exposes an empty file', async () => {
+      mocks.storage.stat.mockResolvedValue({ size: 0 } as never);
+      const pending = sut.getSegment(auth, assetId, sessionId, variantIndex, 'init.mp4');
+      await new Promise((resolve) => setImmediate(resolve));
+      sut.onInitResult({ sessionId, variantIndex });
+      await expect(pending).rejects.toMatchObject({ status: 503 });
     });
 
     it('emits HlsHeartbeat with segmentIndex 0 for the first init.mp4 request', async () => {
@@ -303,6 +347,7 @@ describe(HlsService.name, () => {
         variantIndex,
         segmentIndex: 0,
       });
+      mocks.storage.checkFileExists.mockResolvedValue(true);
       sut.onInitResult({ sessionId, variantIndex });
 
       await expect(pending).resolves.toBeDefined();
@@ -321,7 +366,7 @@ describe(HlsService.name, () => {
 
       await expect(sut.getSegment(auth, assetId, sessionId, variantIndex, 'init.mp4')).resolves.toBeDefined();
       expect(mocks.websocket.serverSend).not.toHaveBeenCalledWith('HlsSegmentRequest', expect.anything());
-      expect(mocks.storage.checkFileExists).toHaveBeenCalledTimes(2);
+      expect(mocks.storage.checkFileExists).toHaveBeenCalledTimes(3);
     });
 
     it('emits HlsHeartbeat with the parsed segment number for seg_K.m4s', async () => {
