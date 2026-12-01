@@ -63,10 +63,8 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
       video.preload = 'auto';
       video.muted = true;
       streamingVideo = video;
-      if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = source.source;
-        this.streams.set(video, undefined);
-      } else if (Hls.isSupported()) {
+      // 部分 Chromium 的原生 HLS 对增长中的 EVENT 清单会跳片；MSE 可用时优先走 hls.js。
+      if (Hls.isSupported()) {
         // 首段从低档起播，之后根据实际吞吐自动升降档；不把整段视频预下载进内存。
         const stream = new Hls({
           startLevel: 0,
@@ -93,6 +91,9 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
         });
         stream.loadSource(source.source);
         stream.attachMedia(video);
+      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+        video.src = source.source;
+        this.streams.set(video, undefined);
       } else throw new Error('HLS playback is unavailable');
       source = { ...source, source: video };
     }

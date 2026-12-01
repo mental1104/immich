@@ -3,7 +3,7 @@
 - 来源 codex/feature-insta360-sdk，基于本地 dev 1c1ebe9a3 开发；发布前合入 dev 的 363ea4dcf HLS 初始化原子发布修复。并以 2bb7c62b5 独立保存此时正式 hover-preview-20261201-r1 已部署的七个文件增量，未改动其来源 worktree；重新构建的 Web 保留这份悬停预览，服务端对应模块直接继承正式镜像。官方基线仍为 v3.4.2，没有同步上游。保留此前 HLS 会话、QSV/CPU 播放和全部 Fork 行为。
 - C++ 核心新增 libplacebo shader 导出，使用已有受限 p2 标定和模板投影；CLI 增加 --shader，原有 INSP/INSV 导出不变。NAS 使用 QSV 双轨硬解、1280×1280 镜头缩放、Vulkan/libplacebo 拼接和三档 QSV H.264 编码；通过独立 SDK 动态库闭包部署，不更换正式 FFmpeg。
 - 新增 Fork 私有 POST /api/fork/insta360-preview/:id/stream，只有点击播放调用。GET 状态、清单和分片均只读并逐次验证官方资产权限，共享链接身份继续传递到子请求。两秒 EVENT 分片与清单原子发布，三档首段齐备即 ready，完整结束且总时长验证通过才 complete；保留旧 MP4 接口，不修改官方 OpenAPI、SDK、mobile 或数据库。
-- 输出高档 1920×960/4 Mbps、中档 960×480/1 Mbps、低档 480×240/280 kbps，AAC 双声道 48 kbps；全档保留完整球面。网页从低档起播，根据吞吐自动升降档，Safari 使用原生 HLS，其余兼容浏览器使用 hls.js，关闭查看器释放网络和媒体资源。图像仍是可拖拽透视视口。已有普通全景 MP4 和显式等距柱状 INSV 入口保留。
+- 输出高档 1920×960/4 Mbps、中档 960×480/1 Mbps、低档 480×240/280 kbps，AAC 双声道 48 kbps；全档保留完整球面。网页从低档起播，根据吞吐自动升降档，支持 MediaSource 时优先使用 hls.js，否则回退原生 HLS，关闭查看器释放网络和媒体资源。图像仍是可拖拽透视视口。已有普通全景 MP4 和显式等距柱状 INSV 入口保留。
 - 复用跨 worker 的单生成器 OS 锁、源指纹缓存和 MP4/HLS 共同保留预算；中断半成品不能冒充完整缓存，显式重试先移除旧分片。修复 GPU 滤镜启动期间音频提前冲刷，导致首分片包含过长音轨并黑屏的问题。保留七天未访问回收、20 GiB 保留缓存与 2 GiB 启动空闲空间门限。原片和元数据不写入，不扫描全库。
 - 验证：18 项服务端定向测试通过，合入 HLS 修复后共 122 项通过；服务端 TypeScript 和本功能服务端/网页 TypeScript 文件 ESLint 通过。SDK 九项 CTest 通过，新增 shader 输出、非法尺寸、缺失标定及已有文件保护场景。Web 构建和五项浏览器回归通过。Svelte 组件 ESLint 被已有 app.css 的 focus-within:ring-primary 解析错误阻断，单独停用 Tailwind 规则后的其余规则通过；未改项目 lint 配置。Svelte 全项目仍有其他 52 个文件中的 71 个既有错误，本轮修改组件无报错，不宣称全项目检查通过。
 - 隔离 HTTP/真实 GPU/Chromium 使用今年一段 104.34 秒私人 INSV，首次点击至实际播放 6.037 秒，此时 complete=false；暂停拖拽改变视角。播放中从 20 Mbps 限制到约 524 kbps 后，请求从 high 经 medium 降为 low，实际片段下载吞吐约 60 KiB/s，低档播放继续推进。突降过程中存在等待，不能据此声称全程零卡顿。图库展示使用夹具，媒体由真实独立工作进程生成和 HTTP 下载；部署及正式权限验证另记实际回执。

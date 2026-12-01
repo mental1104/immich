@@ -62,7 +62,7 @@ Web 对没有等距柱状投影标记的 INSV 先显示封面；用户点击播�
 
 Server 使用 `IMMICH_FORK_INSTA360_ENABLED=true` 启用该入口。缓存默认位于 `/data/insta360-preview`，可用 `IMMICH_FORK_INSTA360_CACHE_DIR` 指定。原片位置、大小、修改时间及算法版本共同决定缓存身份；生成不会更新资产元数据或注册全库后台任务。分片和清单分别原子发布，每次读取仍验证官方资产权限，共享链接参数继续传递到子清单和分片。跨 API worker 使用 OS 文件锁，同一时刻只生成一段；其他视频收到可重试的忙碌提示。中断后半成品不视为完整缓存，再次点击可重试。
 
-当前 NAS 流式路径使用 Intel QSV 硬解双轨、Vulkan/libplacebo 模板拼接和 QSV H.264 硬编。镜头先降到 1280×1280 再拼接，输出 1920×960／960×480／480×240 三档，目标视频码率分别为 4 Mbps／1 Mbps／280 kbps，音频为双声道 AAC 48 kbps。低档仍保留整个球面，代价是细节减少。浏览器从低档起播，随后按下载吞吐自动升降档；Safari 优先原生 HLS，其他支持 MediaSource 的浏览器使用 hls.js。当前硬件路径依赖已有 Intel 设备和驱动，未实现软件转码回退。
+当前 NAS 流式路径使用 Intel QSV 硬解双轨、Vulkan/libplacebo 模板拼接和 QSV H.264 硬编。镜头先降到 1280×1280 再拼接，输出 1920×960／960×480／480×240 三档，目标视频码率分别为 4 Mbps／1 Mbps／280 kbps，音频为双声道 AAC 48 kbps。低档仍保留整个球面，代价是细节减少。浏览器从低档起播，随后按下载吞吐自动升降档；MediaSource 可用时优先 hls.js，否则回退原生 HLS。部分 Chromium 虽声明原生支持，却会跳过仍在生成的 EVENT 分片，因此不只凭 canPlayType 选择原生播放。当前硬件路径依赖已有 Intel 设备和驱动，未实现软件转码回退。
 
 HLS 使用约两秒的 EVENT 分片，从开头边生成边播放。可跳转范围随已生成内容增长；尚不能跳到未生成的位置并从该处即时转码。关闭页面会停止客户端下载，已启动的单个生成任务继续完成缓存。缓存七天未访问后可回收；MP4 与 HLS 合计保留超过 20 GiB 或可用空间不足 2 GiB 时拒绝新生成。SDK 动态库和加载器隔离在 `/opt/insta360`，不替换正式服务的 FFmpeg 或硬件播放依赖。`docker/compile-insta360-preview.cjs` 和 `docker/Dockerfile.insta360-preview` 用于在已验证运行镜像上追加本功能。
 
