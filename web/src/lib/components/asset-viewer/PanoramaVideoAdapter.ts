@@ -113,8 +113,44 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
       video.load();
       throw new Error('Video stream cannot be decoded');
     }
+    this.keepVideoTextureUpdating(data.texture);
     // PSV 以描述对象身份丢弃过期加载；使用外部 video 元素也仍属于同一次请求。
     return { ...data, panorama: args[0] };
+  }
+
+  /**
+  保留 Three 的原生帧回调；回调停滞时按播放时间补传纹理，避免时间前进却始终显示空画面。
+  @param texture 本适配器拥有的视频纹理，随查看器销毁；不新增定时器或跨查看器状态。
+  @returns 为渲染器的现有 update 路径安装有界兜底，正常帧回调不增加逐帧上传。
+  */
+  private keepVideoTextureUpdating(
+    texture: Awaited<ReturnType<EquirectangularVideoAdapter['loadTexture']>>['texture'],
+  ): void {
+    const video: HTMLVideoElement = texture.image;
+    const update = texture.update.bind(texture);
+    let observedVersion = texture.version;
+    let lastNativeFrameAt = performance.now();
+    let lastFallbackAt = -Infinity;
+    let lastFallbackTime = NaN;
+    /** @returns 当前帧可用时上传首帧；原生回调静默 150 ms 后，最多以 30 fps 补传新画面。 */
+    texture.update = () => {
+      update();
+      const now = performance.now();
+      if (texture.version !== observedVersion) lastNativeFrameAt = now;
+      if (
+        video.readyState >= video.HAVE_CURRENT_DATA &&
+        (texture.version === 0 ||
+          (now - lastNativeFrameAt >= 150 &&
+            now - lastFallbackAt >= 1000 / 30 &&
+            video.currentTime !== lastFallbackTime))
+      ) {
+        texture.needsUpdate = true;
+        lastFallbackTime = video.currentTime;
+        lastFallbackAt = now;
+      }
+      // 自己补传产生的版本号不冒充原生回调恢复，否则只能间歇刷新。
+      observedVersion = texture.version;
+    };
   }
 
   /** @param video 本适配器拥有的 HLS 元素。@returns 关闭网络与 MediaSource，不影响其他查看器。 */

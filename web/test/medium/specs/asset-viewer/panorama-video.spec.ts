@@ -31,11 +31,13 @@ test.describe('panorama video', () => {
   test('prepares raw INSV only after an explicit play click', async ({ page, data, api }) => {
     await page.addInitScript(() => {
       const append = MediaSource.prototype.addSourceBuffer;
-      /** @param args 浏览器原始媒体类型。@returns 原始 SourceBuffer，并记录实际使用 MSE。 */
-      MediaSource.prototype.addSourceBuffer = function (...args) {
-        document.documentElement.dataset.panoramaHlsEngine = 'mse';
-        return append.apply(this, args);
-      };
+      MediaSource.prototype.addSourceBuffer = new Proxy(append, {
+        /** @param target 浏览器原方法。@param receiver 当前 MediaSource。@param args 媒体类型。@returns 原始缓冲。 */
+        apply(target, receiver, args) {
+          document.documentElement.dataset.panoramaHlsEngine = 'mse';
+          return Reflect.apply(target, receiver, args);
+        },
+      });
     });
     const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'raw.insv', exifInfo: {} });
     let starts = 0,
@@ -71,6 +73,70 @@ test.describe('panorama video', () => {
     expect(polls).toBe(1);
     expect(mediaReads).toBeGreaterThan(0);
     expect(api.playAssetVideo).not.toHaveBeenCalled();
+  });
+
+  /** 原生帧回调存在但不触发时，必须仍显示实际像素并随视频时间更新，不能只验证解码进度。 */
+  test('updates panorama pixels when native video frame callbacks stop', async ({ page, data }) => {
+    const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'frame-callback.insv', exifInfo: {} });
+    await page.addInitScript((id) => {
+      if (location.pathname !== `/photos/${id}`) return;
+      /** @returns 模拟仅声明支持、却没有派发的视频呈现回调。 */
+      HTMLVideoElement.prototype.requestVideoFrameCallback = () => 1;
+      /** 丢失的回调没有实际资源需要取消。 */
+      HTMLVideoElement.prototype.cancelVideoFrameCallback = () => {};
+    }, asset.id);
+    await page.route('**/api/fork/insta360-preview/**', async (route) => {
+      const url = route.request().url();
+      if (url.endsWith('/master.m3u8')) {
+        // 重复公开合成片段并声明时间戳断点，留出十二秒窗口检查实际画面变化。
+        const repeated = playlist
+          .toString()
+          .replace(
+            '#EXT-X-ENDLIST',
+            () => '#EXT-X-DISCONTINUITY\n#EXTINF:3.000000,\npanorama-hls-0.bin\n'.repeat(3) + '#EXT-X-ENDLIST',
+          );
+        await route.fulfill({ body: repeated, contentType: 'application/vnd.apple.mpegurl' });
+      } else if (url.endsWith('.bin')) {
+        await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+      } else {
+        await route.fulfill({ json: { state: 'ready' } });
+      }
+    });
+    data.addAssets(asset);
+    await page.goto(Route.viewAsset({ id: asset.id }));
+    await page.getByRole('button', { name: 'play', exact: true }).click();
+    const canvas = page.locator('.psv-canvas');
+    await expect(canvas).toBeVisible();
+    await expect
+      .poll(async () => {
+        const bytes = [...(await canvas.screenshot())];
+        /** @param bytes 渲染器截图的 PNG 字节。@returns 有明显色彩的像素比例，排除空白纹理。 */
+        return page.evaluate(async (bytes) => {
+          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
+          const sample = document.createElement('canvas');
+          sample.width = bitmap.width;
+          sample.height = bitmap.height;
+          const context = sample.getContext('2d')!;
+          context.drawImage(bitmap, 0, 0);
+          bitmap.close();
+          const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+          let colorful = 0;
+          for (let index = 0; index < pixels.length; index += 4) {
+            const channels = [pixels[index], pixels[index + 1], pixels[index + 2]];
+            if (Math.max(...channels) - Math.min(...channels) > 60) colorful++;
+          }
+          return colorful / (sample.width * sample.height);
+        }, bytes);
+      })
+      .toBeGreaterThan(0.05);
+    const firstFrame = await canvas.screenshot();
+    await expect(page.locator('.psv-video-time')).toContainText(/0:0[1-9]/);
+    await expect
+      .poll(async () => {
+        const currentFrame = await canvas.screenshot();
+        return currentFrame.equals(firstFrame);
+      })
+      .toBe(false);
   });
 
   /** 准备失败保留可点击的重试入口，不偷偷加载原始单路鱼眼。 */

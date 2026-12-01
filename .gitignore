@@ -27,6 +27,7 @@ vite.config.js.timestamp-*
 .devcontainer/library
 .devcontainer/.env*
 .insta360-release/
+.panorama-frame-release/
 *.tsbuildinfo
 *.tsbuildInfo
 misc/release/notes.md
