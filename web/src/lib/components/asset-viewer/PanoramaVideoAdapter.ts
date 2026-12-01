@@ -1,9 +1,9 @@
+import { createPanoramaVideoSource } from '#lib/components/asset-viewer/panorama-video-source.ts';
 import { type Viewer } from '@photo-sphere-viewer/core';
 import {
   EquirectangularVideoAdapter,
   type EquirectangularVideoAdapterConfig,
 } from '@photo-sphere-viewer/equirectangular-video-adapter';
-import Hls from 'hls.js';
 
 /** 视频查看器的原片回退选项，不更改官方适配器的其他配置。 */
 interface Config extends EquirectangularVideoAdapterConfig {
@@ -13,7 +13,7 @@ interface Config extends EquirectangularVideoAdapterConfig {
 /** 拒绝只有音频的黑屏纹理，转码视频不可解码时只尝试一次原片。 */
 export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   private readonly fallbackSource: string;
-  private readonly streams = new Map<HTMLVideoElement, Hls | undefined>();
+  private readonly streams = new Map<HTMLVideoElement, () => void>();
 
   /**
   创建仅在初次加载失败时启用原片回退的适配器。
@@ -57,44 +57,10 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
     let source = args[0];
     let streamingVideo: HTMLVideoElement | undefined;
     if (typeof source.source === 'string' && /\.m3u8(?:[?#]|$)/i.test(source.source)) {
-      const video = document.createElement('video');
-      video.crossOrigin = 'anonymous';
-      video.setAttribute('playsinline', '');
-      video.preload = 'auto';
-      video.muted = true;
+      const media = createPanoramaVideoSource(source.source);
+      const video = media.video;
       streamingVideo = video;
-      // 部分 Chromium 的原生 HLS 对增长中的 EVENT 清单会跳片；MSE 可用时优先走 hls.js。
-      if (Hls.isSupported()) {
-        // 首段从低档起播，之后根据实际吞吐自动升降档；不把整段视频预下载进内存。
-        const stream = new Hls({
-          startLevel: 0,
-          startPosition: 0,
-          lowLatencyMode: false,
-          maxBufferLength: 12,
-          maxMaxBufferLength: 24,
-          backBufferLength: 20,
-          maxBufferSize: 20 * 1024 * 1024,
-          abrEwmaDefaultEstimate: 400_000,
-          abrEwmaFastLive: 1,
-          abrEwmaSlowLive: 3,
-          abrEwmaFastVoD: 1,
-          abrEwmaSlowVoD: 3,
-          abrBandWidthFactor: 0.8,
-          abrBandWidthUpFactor: 0.7,
-          maxStarvationDelay: 2,
-          maxLoadingDelay: 2,
-          liveDurationInfinity: false,
-        });
-        this.streams.set(video, stream);
-        stream.on(Hls.Events.ERROR, (_event, data) => {
-          if (data.fatal) video.dispatchEvent(new Event('error'));
-        });
-        stream.loadSource(source.source);
-        stream.attachMedia(video);
-      } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
-        video.src = source.source;
-        this.streams.set(video, undefined);
-      } else throw new Error('HLS playback is unavailable');
+      this.streams.set(video, media.dispose);
       source = { ...source, source: video };
     }
     let data: Awaited<ReturnType<EquirectangularVideoAdapter['loadTexture']>>;
@@ -156,11 +122,8 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
   /** @param video 本适配器拥有的 HLS 元素。@returns 关闭网络与 MediaSource，不影响其他查看器。 */
   private releaseStream(video: HTMLVideoElement): void {
     if (!this.streams.has(video)) return;
-    this.streams.get(video)?.destroy();
+    this.streams.get(video)!();
     this.streams.delete(video);
-    video.pause();
-    video.removeAttribute('src');
-    video.load();
   }
 
   /** @param data 已不再使用的视频纹理。@returns 同步释放该纹理的 HLS 请求与 GPU 纹理。 */

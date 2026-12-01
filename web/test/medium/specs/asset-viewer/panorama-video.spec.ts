@@ -2,6 +2,7 @@ import { Route } from '#lib/route.ts';
 import { factory } from '#test/common/factories.ts';
 import { expect, test } from '#test/medium/fixtures.ts';
 import { AssetTypeEnum } from '@immich/sdk';
+import type { Locator, Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
 // FFmpeg testsrc2 生成的公开合成帧，不含私人媒体或相机元数据。
@@ -9,6 +10,36 @@ const video = readFileSync('test/medium/fixtures/panorama.mp4');
 const audioOnly = readFileSync('test/medium/fixtures/panorama-audio-only.mp4');
 const playlist = readFileSync('test/medium/fixtures/panorama-hls.m3u8');
 const segment = readFileSync('test/medium/fixtures/panorama-hls-0.bin');
+const longPlaylist = playlist
+  .toString()
+  .replace(
+    '#EXT-X-ENDLIST',
+    () => '#EXT-X-DISCONTINUITY\n#EXTINF:3.000000,\npanorama-hls-0.bin\n'.repeat(3) + '#EXT-X-ENDLIST',
+  );
+
+/** @param page 当前浏览器页面。@param canvas 真实渲染画布。@returns 彩色像素比例，排除空白或纯黑纹理。 */
+async function colorfulPixels(page: Page, canvas: Locator): Promise<number> {
+  const screenshot = await canvas.screenshot();
+  return page.evaluate(
+    async (bytes) => {
+      const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
+      const sample = document.createElement('canvas');
+      sample.width = bitmap.width;
+      sample.height = bitmap.height;
+      const context = sample.getContext('2d')!;
+      context.drawImage(bitmap, 0, 0);
+      bitmap.close();
+      const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
+      let colorful = 0;
+      for (let index = 0; index < pixels.length; index += 4) {
+        const channels = [pixels[index], pixels[index + 1], pixels[index + 2]];
+        if (Math.max(...channels) - Math.min(...channels) > 60) colorful++;
+      }
+      return colorful / (sample.width * sample.height);
+    },
+    [...screenshot],
+  );
+}
 
 /** 在生产 Web 构建中验证真实视频纹理、默认入口及显示切换。 */
 test.describe('panorama video', () => {
@@ -89,13 +120,7 @@ test.describe('panorama video', () => {
       const url = route.request().url();
       if (url.endsWith('/master.m3u8')) {
         // 重复公开合成片段并声明时间戳断点，留出十二秒窗口检查实际画面变化。
-        const repeated = playlist
-          .toString()
-          .replace(
-            '#EXT-X-ENDLIST',
-            () => '#EXT-X-DISCONTINUITY\n#EXTINF:3.000000,\npanorama-hls-0.bin\n'.repeat(3) + '#EXT-X-ENDLIST',
-          );
-        await route.fulfill({ body: repeated, contentType: 'application/vnd.apple.mpegurl' });
+        await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
       } else if (url.endsWith('.bin')) {
         await route.fulfill({ body: segment, contentType: 'video/mp2t' });
       } else {
@@ -107,28 +132,7 @@ test.describe('panorama video', () => {
     await page.getByRole('button', { name: 'play', exact: true }).click();
     const canvas = page.locator('.psv-canvas');
     await expect(canvas).toBeVisible();
-    await expect
-      .poll(async () => {
-        const bytes = [...(await canvas.screenshot())];
-        /** @param bytes 渲染器截图的 PNG 字节。@returns 有明显色彩的像素比例，排除空白纹理。 */
-        return page.evaluate(async (bytes) => {
-          const bitmap = await createImageBitmap(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }));
-          const sample = document.createElement('canvas');
-          sample.width = bitmap.width;
-          sample.height = bitmap.height;
-          const context = sample.getContext('2d')!;
-          context.drawImage(bitmap, 0, 0);
-          bitmap.close();
-          const pixels = context.getImageData(0, 0, sample.width, sample.height).data;
-          let colorful = 0;
-          for (let index = 0; index < pixels.length; index += 4) {
-            const channels = [pixels[index], pixels[index + 1], pixels[index + 2]];
-            if (Math.max(...channels) - Math.min(...channels) > 60) colorful++;
-          }
-          return colorful / (sample.width * sample.height);
-        }, bytes);
-      })
-      .toBeGreaterThan(0.05);
+    await expect.poll(() => colorfulPixels(page, canvas)).toBeGreaterThan(0.05);
     const firstFrame = await canvas.screenshot();
     await expect(page.locator('.psv-video-time')).toContainText(/0:0[1-9]/);
     await expect
@@ -138,6 +142,65 @@ test.describe('panorama video', () => {
       })
       .toBe(false);
   });
+
+  for (const failure of ['unavailable', 'creation'] as const) {
+    /** 上下文完全不可用及探测后实际创建失败，都要保留播放、真实像素和暂停拖拽。 */
+    test(`uses a software perspective viewport when WebGL is ${failure}`, async ({ page, data, logger }) => {
+      const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'no-webgl.insv', exifInfo: {} });
+      await page.addInitScript(
+        ({ id, failure }) => {
+          if (location.pathname !== `/photos/${id}`) return;
+          const getContext = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+            /** @param target 浏览器上下文创建器。@param receiver 对应画布。@param args 上下文类型及属性。@returns 仅拒绝图形上下文，保留 Canvas 2D。 */
+            apply(target, receiver, args) {
+              // 能力探测只传类型，Three.js 实际创建时还传入上下文属性。
+              if ((args[0] === 'webgl2' || args[0] === 'webgl') && (failure === 'unavailable' || args[1] !== undefined))
+                return null;
+              return Reflect.apply(target, receiver, args);
+            },
+          });
+        },
+        { id: asset.id, failure },
+      );
+      let starts = 0;
+      await page.route('**/api/fork/insta360-preview/**', async (route) => {
+        const url = route.request().url();
+        if (url.endsWith('/master.m3u8'))
+          await route.fulfill({ body: longPlaylist, contentType: 'application/vnd.apple.mpegurl' });
+        else if (url.endsWith('.bin')) await route.fulfill({ body: segment, contentType: 'video/mp2t' });
+        else {
+          if (route.request().method() === 'POST') starts++;
+          await route.fulfill({ json: { state: 'ready' } });
+        }
+      });
+      data.addAssets(asset);
+      await page.goto(Route.viewAsset({ id: asset.id }));
+      await expect(page.getByRole('button', { name: 'play', exact: true })).toBeVisible();
+      expect(starts).toBe(0);
+      await page.getByRole('button', { name: 'play', exact: true }).click();
+      await expect(page.getByText('panorama_compatibility_mode', { exact: true })).toBeVisible();
+      const canvas = page.locator('.panorama-software-canvas');
+      await expect(canvas).toBeVisible();
+      await expect.poll(() => colorfulPixels(page, canvas)).toBeGreaterThan(0.05);
+      await expect(page.locator('.panorama-software-time')).toContainText(/0:0[1-9]/);
+      await page.getByRole('button', { name: 'pause', exact: true }).click();
+      const firstFrame = await canvas.screenshot(),
+        box = (await canvas.boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.4);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width * 0.25 + 200, box.y + box.height * 0.4 + 40, { steps: 20 });
+      await page.mouse.up();
+      await expect
+        .poll(async () => {
+          const frame = await canvas.screenshot();
+          return frame.equals(firstFrame);
+        })
+        .toBe(false);
+      expect(starts).toBe(1);
+      if (failure === 'creation') expect(logger.error).toHaveBeenCalledWith(/Error creating WebGL context/);
+    });
+  }
 
   /** 准备失败保留可点击的重试入口，不偷偷加载原始单路鱼眼。 */
   test('retries a failed INSV preparation without falling back to raw playback', async ({

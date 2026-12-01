@@ -1701,6 +1701,7 @@
   "owner": "擁有者",
   "page": "頁",
   "panorama": "全景",
+  "panorama_compatibility_mode": "相容模式：畫質與幀率較低，可拖曳查看",
   "panorama_preparing_video": "正在準備全景影片，首次播放可能需要幾分鐘。",
   "panorama_preparing_stream": "正在準備全景播放…",
   "panorama_prepare_busy": "正在準備另一段全景影片，請稍後重試。",
