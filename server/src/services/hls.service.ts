@@ -312,9 +312,11 @@ export class HlsService extends BaseService {
         continue;
       }
       const { width, height } = getOutputSize(asset.videoStream, resolution);
+      // 静音预览的转码不包含音轨；手动播放保留原有音视频声明。
       const codecString = getCodecString(codec, width, height, fps);
+      const codecs = includePreviewVariant ? codecString : `${codecString},mp4a.40.2`;
       lines.push(
-        `#EXT-X-STREAM-INF:BANDWIDTH=${Math.round(bitrate * 1.35)},RESOLUTION=${width}x${height},CODECS="${codecString},mp4a.40.2",VIDEO-RANGE=SDR,FRAME-RATE=${roundedFps}`,
+        `#EXT-X-STREAM-INF:BANDWIDTH=${Math.round(bitrate * 1.35)},RESOLUTION=${width}x${height},CODECS="${codecs}",VIDEO-RANGE=SDR,FRAME-RATE=${roundedFps}`,
         `${variantPathPrefix}${sessionId}/${i}/playlist.m3u8`,
       );
     }

@@ -64,6 +64,8 @@ describe(TranscodingService.name, () => {
     expect(args.includes('h264_qsv')).toBe(!preview);
     expect(args.includes('-hwaccel')).toBe(!preview);
     expect(args.includes('h264')).toBe(preview);
+    expect(args.includes('veryfast')).toBe(preview);
+    expect(args[args.indexOf('-c:a') + 1]).toBe(preview ? 'copy' : 'aac');
   });
 
   describe('onSessionRequest', () => {
