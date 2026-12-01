@@ -20,7 +20,8 @@ function imports(file) {
   };
 }
 const files = ['controllers/index.ts', 'controllers/insta360-preview.controller.ts', 'services/index.ts',
-  'services/insta360-preview.service.ts', 'utils/insta360-preview.ts', 'bin/insta360-preview.ts'];
+  'services/insta360-preview.service.ts', 'utils/insta360-preview.ts', 'bin/insta360-preview.ts',
+  'utils/insta360-stream.ts', 'bin/insta360-stream.ts'];
 for (const file of files) {
   const result = ts.transpileModule(fs.readFileSync(path.join(server, 'src', file), 'utf8'), {
     fileName: file, compilerOptions: { target: ts.ScriptTarget.ES2024, module: ts.ModuleKind.ES2022,

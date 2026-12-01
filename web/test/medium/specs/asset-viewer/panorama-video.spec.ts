@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 // FFmpeg testsrc2 生成的公开合成帧，不含私人媒体或相机元数据。
 const video = readFileSync('test/medium/fixtures/panorama.mp4');
 const audioOnly = readFileSync('test/medium/fixtures/panorama-audio-only.mp4');
+const playlist = readFileSync('test/medium/fixtures/panorama-hls.m3u8');
+const segment = readFileSync('test/medium/fixtures/panorama-hls-0.bin');
 
 /** 在生产 Web 构建中验证真实视频纹理、默认入口及显示切换。 */
 test.describe('panorama video', () => {
@@ -32,9 +34,12 @@ test.describe('panorama video', () => {
       polls = 0,
       mediaReads = 0;
     await page.route('**/api/fork/insta360-preview/**', async (route) => {
-      if (route.request().url().endsWith('/video.mp4')) {
+      if (route.request().url().endsWith('/master.m3u8')) {
         mediaReads++;
-        await route.fulfill({ body: video, contentType: 'video/mp4' });
+        await route.fulfill({ body: playlist, contentType: 'application/vnd.apple.mpegurl' });
+      } else if (route.request().url().endsWith('.bin')) {
+        mediaReads++;
+        await route.fulfill({ body: segment, contentType: 'video/mp2t' });
       } else {
         const start = route.request().method() === 'POST';
         if (start) starts++;
@@ -50,7 +55,7 @@ test.describe('panorama video', () => {
     expect(polls).toBe(0);
     expect(mediaReads).toBe(0);
     await page.getByRole('button', { name: 'play', exact: true }).click();
-    await expect(page.getByText('panorama_preparing_video', { exact: true })).toBeVisible();
+    await expect(page.getByText('panorama_preparing_stream', { exact: true })).toBeVisible();
     await expect(page.locator('.psv-canvas')).toBeVisible();
     await expect(page.locator('.psv-video-time')).toContainText('0:03');
     expect(starts).toBe(1);
@@ -69,7 +74,10 @@ test.describe('panorama video', () => {
     const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'raw.insv', exifInfo: {} });
     let starts = 0;
     await page.route('**/api/fork/insta360-preview/**', async (route) => {
-      if (route.request().url().endsWith('/video.mp4')) await route.fulfill({ body: video, contentType: 'video/mp4' });
+      if (route.request().url().endsWith('/master.m3u8'))
+        await route.fulfill({ body: playlist, contentType: 'application/vnd.apple.mpegurl' });
+      else if (route.request().url().endsWith('.bin'))
+        await route.fulfill({ body: segment, contentType: 'video/mp2t' });
       else {
         starts++;
         await route.fulfill(starts === 1 ? { status: 503, json: { message: 'busy' } } : { json: { state: 'ready' } });

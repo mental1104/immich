@@ -24,6 +24,15 @@ double number(std::string_view text) {
 /// @return 成功为0；参数或导出失败为1。输出格式计数为 ASCII JSON。
 int main(int argc, char **argv) {
   try {
+    if (argc == 6 && std::string_view(argv[1]) == "--shader") {
+      const double width = number(argv[4]), height = number(argv[5]);
+      if (width < 1 || height < 1 || width > std::numeric_limits<int>::max() ||
+          height > std::numeric_limits<int>::max() || width != std::floor(width) || height != std::floor(height))
+        throw std::invalid_argument("Invalid shader dimensions");
+      insta360::export_insv_shader(argv[2], argv[3], {static_cast<int>(width), static_cast<int>(height)});
+      std::cout << "{\"shader_written\":true}\n";
+      return 0;
+    }
     const bool photo = argc == 5 || argc == 8;
     if (!photo && argc != 6 && argc != 9)
       throw std::invalid_argument(

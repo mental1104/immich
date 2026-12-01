@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -53,6 +54,13 @@ struct RgbImage {
 /// @return 相对于两个独立方形镜头画面的标定。
 /// @throws std::invalid_argument 缺失、损坏、布局不支持或多个候选冲突。
 [[nodiscard]] DualFisheyeCalibration parse_p2_calibration(std::string_view metadata);
+
+/// 为 libplacebo 生成与 CPU 模板相同的双镜头采样着色器，不包含原片路径或 EXIF。
+/// @param calibration 归一化镜头标定。@param output 完整 2:1 全景像素尺寸。
+/// @param settings 与 CPU 核心共用的半视场角和接缝宽度。
+/// @return 独占 GLSL/mpv hook 文本，由调用方上传 GPU 并管理其生命周期。
+[[nodiscard]] std::string make_libplacebo_shader(const DualFisheyeCalibration &calibration, ImageSize output,
+                                                 StitchSettings settings = {});
 
 /// 不可变的双鱼眼查找表，与文件容器、解码器和编码器解耦；构建后可跨线程只读复用。
 class StitchMap {

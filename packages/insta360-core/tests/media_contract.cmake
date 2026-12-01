@@ -27,6 +27,23 @@ if(STATUS EQUAL 0 OR EXISTS "${OUT}/missing.mp4")
   message(FATAL_ERROR "Missing calibration was silently guessed")
 endif()
 file(APPEND "${OUT}/source.insv" "${P2}")
+# GPU 后端只读取标定，仍须遵守原片只读、输出不可覆盖和 2:1 几何契约。
+run("${EXPORT}" --shader "${OUT}/source.insv" "${OUT}/stitch.glsl" 64 32)
+execute_process(COMMAND "${EXPORT}" --shader "${OUT}/source.insv" "${OUT}/stitch.glsl" 64 32
+  RESULT_VARIABLE STATUS OUTPUT_QUIET ERROR_QUIET)
+if(STATUS EQUAL 0)
+  message(FATAL_ERROR "Shader output was overwritten")
+endif()
+execute_process(COMMAND "${EXPORT}" --shader "${OUT}/source.insv" "${OUT}/invalid.glsl" 64 64
+  RESULT_VARIABLE STATUS OUTPUT_QUIET ERROR_QUIET)
+if(STATUS EQUAL 0 OR EXISTS "${OUT}/invalid.glsl")
+  message(FATAL_ERROR "Invalid shader geometry was accepted")
+endif()
+execute_process(COMMAND "${EXPORT}" --shader "${OUT}/missing-calibration.insv" "${OUT}/missing.glsl" 64 32
+  RESULT_VARIABLE STATUS OUTPUT_QUIET ERROR_QUIET)
+if(STATUS EQUAL 0 OR EXISTS "${OUT}/missing.glsl")
+  message(FATAL_ERROR "Missing shader calibration was guessed")
+endif()
 run("${FFMPEG}" -v error -i "${OUT}/source.insv" -map 0:v:0 -c copy -f mp4 "${OUT}/single.insv")
 file(APPEND "${OUT}/single.insv" "${P2}")
 execute_process(COMMAND "${EXPORT}" "${OUT}/single.insv" "${OUT}/single.mp4" 64 32 1

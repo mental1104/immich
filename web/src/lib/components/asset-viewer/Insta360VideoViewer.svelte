@@ -18,15 +18,15 @@
   let request: AbortController | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  /** @param suffix 可选 MP4 子路径。@returns 保留应用基路径与共享链接凭据的同源地址。 */
+  /** @param suffix 可选 HLS 清单路径。@returns 保留应用基路径与共享链接凭据的同源地址。 */
   function endpoint(suffix = ''): string {
     const query = getAssetPlaybackUrl({ id: asset.id }).split('?', 2)[1];
-    return `${getBaseUrl()}/fork/insta360-preview/${asset.id}${suffix}${query ? '?' + query : ''}`;
+    return `${getBaseUrl()}/fork/insta360-preview/${asset.id}/stream${suffix}${query ? '?' + query : ''}`;
   }
 
   /**
   只有点击播放或失败后的重试调用；轮询 GET 不会启动新任务，切换资产时中止网络轮询。
-  @returns 完整预览就绪后挂载全景播放器；错误留在当前页供显式重试。
+  @returns 首批分片就绪后挂载自适应播放器，不等待整段生成；错误保留显式重试入口。
   */
   async function play(): Promise<void> {
     if (previewState === 'processing') return;
@@ -52,7 +52,7 @@
         if (result.state !== 'processing') throw new Error('Panorama preview failed');
         method = 'GET';
         await new Promise<void>((resolve) => {
-          timer = setTimeout(resolve, 2000);
+          timer = setTimeout(resolve, 500);
         });
       }
     } catch {
@@ -68,14 +68,14 @@
 </script>
 
 {#if previewState === 'ready'}
-  <VideoPanoramaViewer {asset} sourceUrl={endpoint('/video.mp4')} autoPlay />
+  <VideoPanoramaViewer {asset} sourceUrl={endpoint('/master.m3u8')} autoPlay />
 {:else}
   <div class="relative flex size-full items-center justify-center bg-black">
     <img src={getAssetMediaUrl({ id: asset.id })} alt="" class="absolute size-full object-contain" />
     <div class="z-10 flex max-w-lg flex-col items-center gap-4 rounded-xl bg-black/70 p-6 text-center text-white">
       {#if previewState === 'processing'}
         <LoadingSpinner />
-        <p role="status">{$t('panorama_preparing_video')}</p>
+        <p role="status">{$t('panorama_preparing_stream')}</p>
       {:else}
         {#if previewState === 'failed'}
           <p role="alert">{busy ? $t('panorama_prepare_busy') : $t('errors.unable_to_play_video')}</p>

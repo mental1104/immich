@@ -3,6 +3,7 @@ import { AccessRepository } from 'src/repositories/access.repository.js';
 import { AssetRepository } from 'src/repositories/asset.repository.js';
 import { Insta360PreviewService } from 'src/services/insta360-preview.service.js';
 import { inspectInsta360Preview, locateInsta360Preview, startInsta360Preview } from 'src/utils/insta360-preview.js';
+import { INSTA360_STREAM_VERSION, inspectInsta360Stream, insta360StreamStatus } from 'src/utils/insta360-stream.js';
 import { newAccessRepositoryMock } from 'test/repositories/access.repository.mock.js';
 import { newAssetRepositoryMock } from 'test/repositories/asset.repository.mock.js';
 import { factory } from 'test/small.factory.js';
@@ -13,6 +14,11 @@ vi.mock('src/utils/insta360-preview.js', () => ({
   startInsta360Preview: vi.fn(),
   insta360Output: vi.fn(),
   touchInsta360Preview: vi.fn(),
+}));
+vi.mock('src/utils/insta360-stream.js', () => ({
+  INSTA360_STREAM_VERSION: 'hls-test', INSTA360_STREAM_FILE: /^(master\.m3u8|low-000000\.ts)$/,
+  inspectInsta360Stream: vi.fn(), insta360StreamStatus: vi.fn(),
+  insta360StreamFile: vi.fn(), touchInsta360Stream: vi.fn(),
 }));
 
 /** 用官方授权规则核验自定义预览入口；缓存命中也必须先检查资产访问权。 */
@@ -58,5 +64,23 @@ describe(Insta360PreviewService.name, () => {
     vi.stubEnv('IMMICH_FORK_INSTA360_ENABLED', 'false');
     await expect(service.prepare(auth, id)).rejects.toBeInstanceOf(ServiceUnavailableException);
     expect(assets.getForVideo).not.toHaveBeenCalled();
+  });
+
+  it('reads HLS status without creating a renderer', async () => {
+    vi.mocked(insta360StreamStatus).mockResolvedValue({ state: 'idle', complete: false, durationSeconds: undefined });
+    expect(await service.streamStatus(auth, id)).toEqual({ state: 'idle', complete: false, durationSeconds: undefined });
+    expect(startInsta360Preview).not.toHaveBeenCalled();
+    expect(locateInsta360Preview).toHaveBeenCalledWith(id, '/fixtures/source.insv', INSTA360_STREAM_VERSION);
+  });
+  it('returns playable first-segment state while HLS generation is incomplete', async () => {
+    vi.mocked(startInsta360Preview).mockResolvedValue('ready');
+    vi.mocked(insta360StreamStatus).mockResolvedValue({ state: 'ready', complete: false, durationSeconds: 100 });
+    expect(await service.prepareStream(auth, id)).toEqual({ state: 'ready', complete: false, durationSeconds: 100 });
+    expect(startInsta360Preview).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('insta360-stream.js'), inspectInsta360Stream);
+  });
+  it('checks HLS asset permissions before source lookup or fragment access', async () => {
+    access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+    await expect(service.streamFile(auth, id, 'low-000000.ts')).rejects.toBeInstanceOf(BadRequestException);
+    expect(locateInsta360Preview).not.toHaveBeenCalled();
   });
 });

@@ -1734,6 +1734,7 @@
   "page": "Page",
   "panorama": "Panorama",
   "panorama_preparing_video": "Preparing panoramic video. The first playback may take several minutes.",
+  "panorama_preparing_stream": "Preparing panoramic playback…",
   "panorama_prepare_busy": "Another panoramic video is being prepared. Please try again shortly.",
   "partner": "Partner",
   "partner_can_access": "{partner} can access",

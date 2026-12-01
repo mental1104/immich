@@ -1,4 +1,4 @@
-ARG SDK_IMAGE=insta360-sdk:template-v1
+ARG SDK_IMAGE=insta360-sdk:stream-v2
 FROM ${SDK_IMAGE} AS sdk
 # SDK 使用自己的完整动态库闭包和加载器，不替换正式镜像系统库或 FFmpeg。
 USER root
@@ -12,3 +12,4 @@ COPY --from=sdk /export/ /opt/insta360/
 COPY dist/ /usr/src/app/server/dist/
 COPY www/ /build/www/
 ENV IMMICH_FORK_INSTA360_ENABLED=true
+ENV VK_DRIVER_FILES=/usr/lib/jellyfin-ffmpeg/share/vulkan/icd.d/intel_icd.x86_64.json
