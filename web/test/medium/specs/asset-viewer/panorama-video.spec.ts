@@ -287,6 +287,18 @@ test.describe('panorama video', () => {
       .poll(() => media.evaluate((video: HTMLVideoElement) => video.muted && video.currentTime > 0.1))
       .toBe(true);
     await expect.poll(() => colorfulPixels(page, page.locator('.psv-canvas'))).toBeGreaterThan(0.05);
+    // 静音只用于跨过异步起播限制；点击原有音量控件后必须继续带声播放。
+    const beforeUnmute = await media.evaluate((video: HTMLVideoElement) => video.currentTime);
+    await page.locator('.psv-video-volume-button').click();
+    await expect
+      .poll(() =>
+        media.evaluate(
+          (video: HTMLVideoElement, previousTime: number) =>
+            !video.muted && video.volume > 0 && !video.paused && video.currentTime > previousTime + 0.1,
+          beforeUnmute,
+        ),
+      )
+      .toBe(true);
   });
 
   /** Safari 的系统 HLS 可用时直接加载清单，Chromium 的既有 MSE 路径另有回归覆盖。 */
