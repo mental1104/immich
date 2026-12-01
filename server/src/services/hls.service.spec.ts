@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, GoneException, NotFoundException } from '@nestjs/common';
 import { HlsVideoResolution, VideoCodec } from 'src/enum.js';
 import { HlsService } from 'src/services/hls.service.js';
 import { eiffelTower, train, waterfall } from 'test/fixtures/media.stub.js';
@@ -49,6 +49,62 @@ describe(HlsService.name, () => {
       });
     };
 
+    it('reuses a live Fork playback lease without a second worker request', async () => {
+      setup(eiffelTower);
+      const id = '10000000-0000-4000-8000-000000000001';
+      const first = await sut.getReusableMainPlaylist(auth, assetId, id);
+      const request = mocks.websocket.serverSend.mock.calls.find(([event]) => event === 'HlsSessionRequest')![1] as { sessionId: string };
+      mocks.videoStream.getSession.mockResolvedValue({ id: request.sessionId, assetId, expiresAt: new Date(Date.now() + 60000), createdAt: new Date() });
+      const second = await sut.getReusableMainPlaylist(auth, assetId, id);
+      expect(second).toEqual(first);
+      expect(first).toContain('../../../../assets/' + assetId + '/video/stream/');
+      expect(mocks.websocket.serverSend.mock.calls.filter(([event]) => event === 'HlsSessionRequest')).toHaveLength(1);
+      expect(mocks.access.asset.checkOwnerAccess).toHaveBeenCalledTimes(2);
+    });
+
+    it('isolates separate opens and rechecks revoked access before reuse', async () => {
+      setup(eiffelTower);
+      const first = await sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000001');
+      const next = await sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000002');
+      expect(next).not.toEqual(first);
+      mocks.access.asset.checkOwnerAccess.mockResolvedValue(new Set());
+      await expect(sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000001')).rejects.toThrow();
+    });
+
+    it('isolates the same open ID across accounts', async () => {
+      setup(eiffelTower);
+      const id = '10000000-0000-4000-8000-000000000001';
+      const first = await sut.getReusableMainPlaylist(auth, assetId, id);
+      const other = factory.auth();
+      const second = await sut.getReusableMainPlaylist(other, assetId, id);
+      expect(other.user.id).not.toEqual(auth.user.id);
+      expect(second).not.toEqual(first);
+    });
+
+    it('rejects an expired lease without starting another transcode', async () => {
+      setup(eiffelTower);
+      mocks.videoStream.getSession.mockResolvedValue({
+        id: sessionId, assetId, expiresAt: new Date(0), createdAt: new Date(0),
+      });
+      await expect(sut.getReusableMainPlaylist(auth, assetId,
+        '10000000-0000-4000-8000-000000000001')).rejects.toBeInstanceOf(GoneException);
+      expect(mocks.websocket.serverSend).not.toHaveBeenCalled();
+    });
+
+    it('registers the listener before a synchronous worker acknowledgement', async () => {
+      setup(eiffelTower);
+      mocks.websocket.serverSend.mockImplementation((event, ...rest) => {
+        if (event === 'HlsSessionRequest') sut.onSessionResult({ sessionId: (rest[0] as { sessionId: string }).sessionId });
+      });
+      await expect(sut.getReusableMainPlaylist(auth, assetId, '10000000-0000-4000-8000-000000000003')).resolves.toContain('#EXTM3U');
+    });
+
+    it('does not create a lease for a capability check', async () => {
+      setup(eiffelTower);
+      expect(await sut.playbackCapabilities()).toEqual({ version: 1, realtimeTranscoding: true });
+      expect(mocks.websocket.serverSend).not.toHaveBeenCalled();
+    });
+
     it('offers AV1, HEVC, and H.264 when AV1 is configured and the accelerator supports it', async () => {
       setup(eiffelTower, allCodecs);
       const playlist = await sut.getMainPlaylist(auth, assetId);
@@ -86,6 +142,12 @@ describe(HlsService.name, () => {
       expect(playlist).toContain('RESOLUTION=360x640');
       expect(playlist).toContain(`${sessionId}/17/playlist.m3u8`);
       expect(playlist).toContain('RESOLUTION=480x852');
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionRequest', {
+        sessionId,
+        assetId,
+        ownerId: auth.user.id,
+        preview: true,
+      });
     });
 
     it('prefixes variant URLs without changing the existing HLS endpoint output', async () => {

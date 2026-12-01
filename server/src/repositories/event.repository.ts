@@ -107,7 +107,7 @@ type EventMap = {
   HlsSegmentResult: [{ sessionId: string; variantIndex: number; segmentIndex: number; error?: string }];
   HlsInitResult: [{ sessionId: string; variantIndex: number; error?: string }];
   HlsHeartbeat: [{ sessionId: string; variantIndex?: number; segmentIndex?: number }];
-  HlsSessionRequest: [{ sessionId: string; assetId: string; ownerId: string }];
+  HlsSessionRequest: [{ sessionId: string; assetId: string; ownerId: string; preview?: boolean }];
   HlsSessionResult: [{ sessionId: string; error?: string }];
   HlsSessionEnd: [{ sessionId: string }];
 

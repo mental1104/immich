@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, GoneException, Injectable, NotFoundException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { constants } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -67,7 +68,7 @@ export class HlsService extends BaseService {
    * @param variantPathPrefix 子播放列表 URL 前缀；默认空字符串保持原 HLS 接口兼容。
    * @returns 包含分支播放列表相对 URL 的 UTF-8 文本，配置或元数据不可用时抛出 HTTP 异常。
    */
-  async getMainPlaylist(auth: AuthDto, assetId: string, variantPathPrefix = '', includePreviewVariant = false) {
+  async getMainPlaylist(auth: AuthDto, assetId: string, variantPathPrefix = '', includePreviewVariant = false, reusableSessionId?: string) {
     await this.requireAccess({ auth, permission: Permission.AssetView, ids: [assetId] });
     const { ffmpeg } = await this.getConfig({ withCache: true });
     if (!ffmpeg.realtime.enabled) {
@@ -81,12 +82,58 @@ export class HlsService extends BaseService {
 
     // Sharing the sessionId allows only one microservices worker to successfully insert to the session table.
     // The microservices worker that creates a session owns the transcoding lifecycle for it.
-    const sessionId = this.cryptoRepository.randomUUID();
-    this.websocketRepository.serverSend('HlsSessionRequest', { sessionId, assetId, ownerId: auth.user.id });
-    await this.pendingSessions.wait(sessionId);
+    const sessionId = reusableSessionId ?? this.cryptoRepository.randomUUID();
+    // 复用仅由独立 Fork 入口传入；每次请求仍先核权限、配置和资产元数据。
+    if (reusableSessionId) {
+      const current = await this.videoStreamRepository.getSession(sessionId);
+      if (current && current.expiresAt <= new Date()) { throw new GoneException('Playback session expired'); }
+      if (current && current.assetId === assetId && current.expiresAt > new Date()) {
+        this.trackSession(sessionId);
+        return this.generateMainPlaylist(sessionId, ffmpeg, asset, variantPathPrefix, includePreviewVariant);
+      }
+    }
+    // 必须先监听再广播；本机同步回执或另一 worker 的快速回执也不能丢失。
+    const pending = this.pendingSessions.wait(sessionId);
+    // 悬停预览与手动播放共用 HLS；显式传递用途，避免预览意外占用核显。
+    this.websocketRepository.serverSend('HlsSessionRequest', {
+      sessionId,
+      assetId,
+      ownerId: auth.user.id,
+      preview: includePreviewVariant,
+    });
+    await pending;
     this.trackSession(sessionId);
 
     return this.generateMainPlaylist(sessionId, ffmpeg, asset, variantPathPrefix, includePreviewVariant);
+  }
+
+  /** 返回本客户端是否可用实时 HLS；不创建会话，不读取原片。 */
+  async playbackCapabilities() {
+    const { ffmpeg } = await this.getConfig({ withCache: true });
+    return { version: 1, realtimeTranscoding: ffmpeg.realtime.enabled };
+  }
+
+  /**
+   * 同一账号、资产、本次打开 ID 生成同一租约；重读主列表不再创建重复转码。
+   * @param auth 每次重新校验的当前身份，不支持分享链接。
+   * @param assetId 待播放资产 UUID。
+   * @param playbackId 客户端每次打开新建的随机 UUID，不是凭据。
+   * @returns 含官方分片 URL 的主列表；权限、配置或源元数据不可用时拒绝。
+   */
+  getReusableMainPlaylist(auth: AuthDto, assetId: string, playbackId: string) {
+    return this.getMainPlaylist(auth, assetId, '../../../../assets/' + assetId + '/video/stream/', false,
+      this.playbackSessionID(auth, assetId, playbackId));
+  }
+
+  /** @param auth 当前身份。@param assetId 资产 UUID。@param playbackId 本次打开 ID。@returns 释放该身份派生的会话；不影响其他打开或其他账号。 */
+  endReusableSession(auth: AuthDto, assetId: string, playbackId: string) {
+    return this.endSession(auth, assetId, this.playbackSessionID(auth, assetId, playbackId));
+  }
+
+  /** @param auth 账号身份。@param assetId 资产 UUID。@param playbackId 本次打开 UUID。@returns 账号隔离的确定性 UUID，供数据库主键去重。 */
+  private playbackSessionID(auth: AuthDto, assetId: string, playbackId: string) {
+    const hash = createHash('sha256').update(JSON.stringify(['fork-playback-v1', auth.user.id, assetId, playbackId])).digest('hex');
+    return hash.slice(0, 8) + '-' + hash.slice(8, 12) + '-4' + hash.slice(13, 16) + '-8' + hash.slice(17, 20) + '-' + hash.slice(20, 32);
   }
 
   async getMediaPlaylist(auth: AuthDto, assetId: string, sessionId: string, variantIndex: number, position?: number) {
