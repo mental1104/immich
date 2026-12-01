@@ -7,9 +7,13 @@
 
   interface Props {
     asset: AssetResponseDto;
+    assetId?: string;
+    playOriginalVideo?: boolean;
   }
 
-  const { asset }: Props = $props();
+  const { asset, assetId, playOriginalVideo = false }: Props = $props();
+  const playbackId = $derived(assetId ?? asset.id);
+  const originalSource = $derived(getAssetUrl({ asset: { ...asset, id: playbackId }, forceOriginal: true })!);
 
   const modules = Promise.all([
     import('./PhotoSphereViewerAdapter.svelte').then((module) => module.default),
@@ -24,8 +28,10 @@
     <LoadingSpinner />
   {:then [PhotoSphereViewer, adapter, videoPlugin]}
     <PhotoSphereViewer
-      panorama={{ source: getAssetPlaybackUrl({ id: asset.id }) }}
-      originalPanorama={{ source: getAssetUrl({ asset, forceOriginal: true })! }}
+      panorama={{
+        source: playOriginalVideo ? originalSource : getAssetPlaybackUrl({ id: playbackId }),
+      }}
+      originalPanorama={{ source: originalSource }}
       plugins={[videoPlugin]}
       {adapter}
       navbar

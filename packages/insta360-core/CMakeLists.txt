@@ -1,0 +1,16 @@
+cmake_minimum_required(VERSION 3.20)
+project(insta360_core LANGUAGES CXX)
+
+add_library(insta360_core INTERFACE)
+target_include_directories(insta360_core INTERFACE include)
+target_compile_features(insta360_core INTERFACE cxx_std_20)
+
+include(CTest)
+if(BUILD_TESTING)
+  find_package(GTest REQUIRED)
+  add_executable(projection_test tests/projection_test.cpp)
+  target_link_libraries(projection_test PRIVATE insta360_core GTest::gtest_main)
+  target_compile_options(projection_test PRIVATE -Wall -Wextra -Werror)
+  include(GoogleTest)
+  gtest_discover_tests(projection_test)
+endif()
