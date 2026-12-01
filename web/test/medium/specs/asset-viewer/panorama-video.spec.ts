@@ -29,6 +29,14 @@ test.describe('panorama video', () => {
 
   /** 原始 INSV 的打开、封面和页面刷新不触发拼接；只有播放点击发出 POST，随后只读轮询。 */
   test('prepares raw INSV only after an explicit play click', async ({ page, data, api }) => {
+    await page.addInitScript(() => {
+      const append = MediaSource.prototype.addSourceBuffer;
+      /** @param args 浏览器原始媒体类型。@returns 原始 SourceBuffer，并记录实际使用 MSE。 */
+      MediaSource.prototype.addSourceBuffer = function (...args) {
+        document.documentElement.dataset.panoramaHlsEngine = 'mse';
+        return append.apply(this, args);
+      };
+    });
     const asset = factory.asset({ type: AssetTypeEnum.Video, originalFileName: 'raw.insv', exifInfo: {} });
     let starts = 0,
       polls = 0,
@@ -58,6 +66,7 @@ test.describe('panorama video', () => {
     await expect(page.getByText('panorama_preparing_stream', { exact: true })).toBeVisible();
     await expect(page.locator('.psv-canvas')).toBeVisible();
     await expect(page.locator('.psv-video-time')).toContainText('0:03');
+    await expect(page.locator('html')).toHaveAttribute('data-panorama-hls-engine', 'mse');
     expect(starts).toBe(1);
     expect(polls).toBe(1);
     expect(mediaReads).toBeGreaterThan(0);
