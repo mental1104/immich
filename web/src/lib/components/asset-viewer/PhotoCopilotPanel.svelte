@@ -7,16 +7,20 @@
     type PhotoCopilotSessionSummary,
     type PhotoCopilotSnapshot,
   } from '#lib/services/photo-copilot.service.ts';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { t } from 'svelte-i18n';
 
   /** 当前照片的聊天内容；AI 面板以 Asset ID 为 key 重建，隔离会话与订阅。 */
   interface Props {
     assetId: string;
+    reviewQuote?: string;
   }
-  let { assetId }: Props = $props();
+  let { assetId, reviewQuote }: Props = $props();
   let snapshot = $state<PhotoCopilotSnapshot>();
   let history = $state<PhotoCopilotSessionSummary[]>([]);
-  let input = $state('');
+  let input = $state(
+    untrack(() => (reviewQuote ? $t('media_ai_review_follow_up', { values: { quote: reviewQuote } }) : '')),
+  );
   let error = $state<string | null>(null);
   let connection = $state('Connecting');
   let opening = $state(false);

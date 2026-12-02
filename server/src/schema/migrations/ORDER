@@ -116,3 +116,10 @@
 1793952000001-ForkIphoneSnapshotReferences
 1794381302009-ForkPhotoCopilotHistory
 1794385000000-ForkPhotoEditWorkbench
+1794648000000-ForkAssetAiAnalysis
+1794648000001-ForkAssetAiModelCalls
+1794648000002-ForkAssetAiInputFingerprint
+1794648000003-ForkAssetAiScan
+1794648000004-ForkAssetAiPhotoGenres
+1794648000005-ForkAssetAiLowFocus
+1794648000006-ForkAssetAiCallAttempt

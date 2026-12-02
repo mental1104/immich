@@ -5,6 +5,11 @@ import z from 'zod';
 export const photoEditEditor = z.enum(['lightroom', 'snapseed', 'photomator', 'other']);
 export type PhotoEditEditor = z.infer<typeof photoEditEditor>;
 
+/** 用户可选的后期方向随生成版本保存，供后台首次执行和重试复用。 */
+export class PhotoEditGenerateDto extends createZodDto(
+  z.object({ direction: z.string().trim().max(1000).optional() }).default({}),
+) {}
+
 /** 上传的附加资料随版本保存，文件来源由服务端读取上传字段。 */
 export class PhotoEditUploadDto extends createZodDto(
   z.object({ parentId: z.uuid().optional(), editor: photoEditEditor, note: z.string().trim().max(200).optional() }),

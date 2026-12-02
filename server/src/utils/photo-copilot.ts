@@ -13,6 +13,7 @@ export const codexNotificationSchema = z.object({
     delta: z.string().optional(),
     summaryIndex: z.number().int().nonnegative().optional(),
     willRetry: z.boolean().optional(),
+    tokenUsage: z.unknown().optional(),
     turn: z
       .object({
         id: z.string(),
@@ -32,13 +33,16 @@ export interface PhotoCodexOptions {
   executable: string;
   home: string;
   cwd: string;
+  /** 单个协议 RPC 的最长等待毫秒数，默认 30000；批量分析可显式延长，必须为 1 至 300000 的整数。 */
+  rpcTimeoutMs?: number;
 }
 
-/** 每个 API 进程一个 stdio App Server；请求超时/进程退出时统一关闭，避免留下未被 UI 观察的任务。 */
+/** 每个客户端实例拥有一个 stdio App Server；请求超时或进程退出时统一关闭，只终止本实例拥有的任务。 */
 export class PhotoCodexClient extends EventEmitter<{
   notification: [CodexNotification];
   disconnected: [];
 }> {
+  private readonly rpcTimeoutMs: number;
   private child?: ChildProcessWithoutNullStreams;
   private ready?: Promise<void>;
   private sequence = 0;
@@ -47,9 +51,13 @@ export class PhotoCodexClient extends EventEmitter<{
     { resolve: (value: unknown) => void; reject: (reason: Error) => void; timer: NodeJS.Timeout }
   >();
 
-  /** @param options 受信任的服务端进程参数；不继承服务端数据库或 SSH 环境变量。 */
+  /** @param options 受信任的进程与有界 RPC 等待参数；非法等待值直接拒绝，不启动子进程。 */
   constructor(private options: PhotoCodexOptions) {
     super();
+    this.rpcTimeoutMs = options.rpcTimeoutMs ?? 30_000;
+    if (!Number.isInteger(this.rpcTimeoutMs) || this.rpcTimeoutMs <= 0 || this.rpcTimeoutMs > 300_000) {
+      throw new Error('Invalid Codex RPC timeout');
+    }
   }
 
   /** @returns 完成 initialize/initialized 握手；失败后下一次调用可重试。 */
@@ -130,7 +138,7 @@ export class PhotoCodexClient extends EventEmitter<{
   }
 
   /**
-   * 发送并校验有界 RPC 请求；30 秒未受理时断开，避免迟到响应创建幽灵任务。
+   * 发送并校验有界 RPC 请求；达到本实例的等待上限时断开，默认仍为 30 秒，避免迟到响应创建幽灵任务。
    * @param method 官方 RPC 方法。
    * @param params 与本机 Schema 对照的结构化参数。
    * @param schema 返回结构的运行时边界。
@@ -139,7 +147,7 @@ export class PhotoCodexClient extends EventEmitter<{
   async request<T>(method: string, params: object, schema: z.ZodType<T>): Promise<T> {
     const result = await new Promise<unknown>((resolve, reject) => {
       const id = ++this.sequence;
-      const timer = setTimeout(() => this.close(), 30_000);
+      const timer = setTimeout(() => this.close(), this.rpcTimeoutMs);
       this.pending.set(id, { resolve, reject, timer });
       try {
         this.write({ id, method, params });

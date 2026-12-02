@@ -81,8 +81,12 @@ export const getKyselyConfig = (connection: DatabaseConnectionParams): KyselyCon
         return;
       }
 
-      // Kysely 的错误对象和参数可能包含用户的聊天正文。
-      if (event.query.sql.includes('"fork_photo_copilot_') || event.query.sql.includes('"fork_photo_edit_version"')) {
+      // Kysely 的错误对象和参数可能包含用户的聊天或媒体分析正文。
+      if (
+        event.query.sql.includes('"fork_photo_copilot_') ||
+        event.query.sql.includes('"fork_photo_edit_version"') ||
+        event.query.sql.includes('"fork_asset_ai_')
+      ) {
         console.error('Photo assistant database query failed');
         return;
       }
