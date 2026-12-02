@@ -11,6 +11,9 @@ import type { AuthDto } from 'src/dtos/auth.dto.js';
 import { CacheControl, Permission } from 'src/enum.js';
 import { AccessRepository } from 'src/repositories/access.repository.js';
 import { AssetRepository } from 'src/repositories/asset.repository.js';
+import { LoggingRepository } from 'src/repositories/logging.repository.js';
+import { UAParser } from 'ua-parser-js';
+import { z } from 'zod';
 import { requireAccess } from 'src/utils/access.js';
 import { ImmichFileResponse } from 'src/utils/file.js';
 import {
@@ -31,14 +34,56 @@ import {
   touchInsta360Stream,
 } from 'src/utils/insta360-stream.js';
 
+/** 只接收播放器状态，不接收媒体 URL、Cookie、文件路径、任意日志或私人素材。 */
+const playbackDiagnostic = z.object({
+  stage: z.enum(['media-error', 'hls-error', 'dimensions-error', 'viewer-error']),
+  engine: z.enum(['native-hls', 'mse', 'file', 'unknown']),
+  code: z.number().int().min(0).max(4),
+  ready: z.number().int().min(0).max(4),
+  network: z.number().int().min(0).max(3),
+  width: z.number().int().min(0).max(32768),
+  height: z.number().int().min(0).max(32768),
+  time: z.number().min(0).max(86400),
+  name: z.string().max(64).regex(/^[a-zA-Z0-9_. -]*$/),
+  message: z.string().max(160).regex(/^[\x20-\x7e]*$/),
+  build: z.literal('safari-recovery-1'),
+}).strict();
+
 /** 仅为显式播放提供 INSV 派生预览；全部读取仍遵守官方资产权限，不注册后台全库任务。 */
 @Injectable()
 export class Insta360PreviewService {
+  private readonly diagnosticTimes = new Map<string, number>();
   /** @param accessRepository 官方资产授权组件。@param assetRepository 原片位置查询组件。 */
   constructor(
     private readonly accessRepository: AccessRepository,
     private readonly assetRepository: AssetRepository,
+    private readonly logger: LoggingRepository,
   ) {}
+
+  /**
+  记录已授权资产的真实浏览器失败状态，按资产/阶段/错误码节流，最多保留 256 个去重键。
+  @param auth 当前身份。@param id 资产 UUID。@param input 只允许固定状态字段。@param userAgent 仅解析浏览器和系统版本，不保存原始头。
+  @returns 无内容；未授权或非法载荷先拒绝，不触发生成、不写资产或原片。
+  */
+  async reportPlaybackDiagnostic(auth: AuthDto, id: string, input: unknown, userAgent: string): Promise<void> {
+    await requireAccess(this.accessRepository, { auth, permission: Permission.AssetView, ids: [id] });
+    const result = playbackDiagnostic.safeParse(input);
+    if (!result.success) throw new BadRequestException('Invalid playback diagnostic');
+    const value = result.data;
+    // URL 和凭据不得借用诊断消息进入日志。
+    if (/:\/\/|\/api\/|bearer|cookie|token|password/i.test(value.message))
+      throw new BadRequestException('Unsafe playback diagnostic');
+    const key = `${id}:${value.stage}:${value.engine}:${value.code}`;
+    const now = Date.now();
+    if (now - (this.diagnosticTimes.get(key) ?? 0) < 10_000) return;
+    if (this.diagnosticTimes.size >= 256) this.diagnosticTimes.delete(this.diagnosticTimes.keys().next().value!);
+    this.diagnosticTimes.set(key, now);
+    const agent = UAParser(userAgent);
+    this.logger.warn('Insta360 playback diagnostic ' + JSON.stringify({
+      id, ...value, browser: agent.browser.name, browserVersion: agent.browser.version,
+      os: agent.os.name, osVersion: agent.os.version,
+    }));
+  }
 
   /** @param auth 当前身份。@param id 资产 UUID。@param version 可选输出版本，默认保留旧 MP4 入口。@returns 已授权身份，不启动生成。 */
   private async locate(auth: AuthDto, id: string, version?: string) {
