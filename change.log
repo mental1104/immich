@@ -177,6 +177,13 @@
 - 新增 PanoramaVideoAdapter：加载出错或视频尺寸为零时只回退一次原片，释放不可用纹理和媒体源；保留上游按对象身份取消过期加载的语义。真实私人 MP4 原片播放、暂停后双向拖拽、HEVC 转码无画面后的原片回退已在隔离浏览器通过并人工核对截图。真实原始 INSV 已用 FFmpeg 独立解码双镜头，尚未完成拼接；所有样本与截图仅保存在私有目录。
 - INSV 已有资产的播放页也提供全景切换，明确等距柱状投影默认启用；不将原始 INSV 的 2:1 尺寸当作拼接证据。核对 MIME 为 video/mp4，播放端点优先转码文件、否则原片；保留既有 INSV 导入与提取暂停策略。未执行真实 INSV 浏览器解码验收。
 - 无 HTTP、SDK 生成源、数据库迁移或 mobile 改动；候选镜像 immich-server:insta360-panorama-20261201-r1 基于当前正式 playback-hardware-20261201-r1，只追加 /build/www；基础 OCI 层逐项保持，服务端硬件播放等已有功能保留。产品提交 dbd9cfbcb、53e192820 已快进合入本地 dev；正式镜像 sha256:de76491accf099df116449ad9a258b4ba0dc350088bc54be624d8be68f7d1f1d 于 2026-12-01 12:09 Asia/Shanghai 健康部署，只重建 Server。配置摘要、日期队列账本及暂停状态核对保持，随后恢复原运行状态；原有硬件播放环境继续保留。1290 个 Web 产物文件逐字节核验；一致数据库备份在独立实例完整恢复成功，含 177234 项资产和 123 条迁移，迁移名称一致。正式网页资源另通过只读私人媒体、隔离 API 夹具验收原片回退、真实播放和双向拖拽；这不代替实际账号或手机验收。旧镜像和配置仍可回退，无数据库迁移，不恢复旧数据库快照。证据保存在私有 Backup/immich/insta360-sdk-20261201；未推远端、未改 main 或 CI。回退只需移除本轮 Web 入口与独立核心目录，无持久化数据恢复步骤。
+## 2026-12-01：手动播放独立使用 QSV，自动预览与后台保留 CPU
+
+- 从本地 dev 711026660 创建 codex/feature-playback-hardware；官方基线仍为 v3.4.2，没有上游同步。HlsService 将已有 preview 查询用途传入内部会话事件，TranscodingService 仅为非预览会话读取 IMMICH_FORK_PLAYBACK_ACCEL=qsv；预览明确使用软件编解码。后台 MediaService 不读取该开关，正式 ffmpeg.accel 保持 disabled，机器学习继续使用 CPU 镜像。
+- HTTP 路径、响应结构、鉴权、数据库结构及官方 mobile/SDK 均不变；内部事件新增可选 preview 字段，省略时保持正常播放语义。不按账号区别用户。客户端直放原片时仍由客户端解码，独立开关只作用于服务端 HLS 转码。
+- 相关 HLS 与转码测试 93 项通过，两个发布模块可正常导入。四秒合成 H.264、HEVC、HEVC 10bit 均通过真实 QSV 解码、编码和输出解码。生产 HTTP 的正常播放及预览均取得初始化文件和首个分片，日志分别确认 QSV 与软件参数；下载的两份分片各解出 30 帧。git diff --check 通过；Prettier 受维护环境缺失 prettier-eslint 依赖阻塞，未声称格式检查通过。
+- 使用共享 nas-shared 构建器，以当前正式 SVG 镜像的已核验 OCI 层为基础，仅追加 hls.service.js、transcoding.service.js。正式部署为 immich-server:playback-hardware-20261201-r1；仅重建 Server，日期写入先暂停排空，再恢复原状态。临时验收密钥已撤销并删除本地凭据。证据集中于私有 Backup/immich/playback-hardware-20261201。
+- 手机客户端、外网带宽条件、长期并发及旧死机根因未验证；没有承诺所有输入格式都能硬解。回退为上一 SVG 镜像并移除播放环境开关与新增设备映射；无数据迁移需要回退。源码保留在独立工作树，尚未提交、合入 dev 或推送；main 和 CI 未修改。
 
 ## 2026-11-30：临时放开只读目录完成日期内嵌
 
