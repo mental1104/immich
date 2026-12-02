@@ -83,6 +83,15 @@ export class Insta360PreviewController {
     return this.service.prepareStream(auth, id, positionSeconds);
   }
 
+  /** @param auth 当前身份。@param params 资产 UUID。@param body 有界播放器状态。@param req 只解析系统/浏览器版本。@returns 无内容，不启动生成。 */
+  @Post(':id/stream/diagnostic')
+  @Authenticated({ permission: Permission.AssetView, sharedLink: true })
+  @Header('Cache-Control', 'private, no-store')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  playbackDiagnostic(@Auth() auth: AuthDto, @Param() { id }: UUIDParamDto, @Body() body: unknown, @Req() req: Request) {
+    return this.service.reportPlaybackDiagnostic(auth, id, body, req.headers['user-agent'] ?? '');
+  }
+
   /** @param auth 当前身份。@param id 资产 UUID。@param filename 清单或分片名。@param req 共享参数。@param res 响应。@param next 文件错误处理。 */
   @Get(':id/stream/:filename')
   @Authenticated({ permission: Permission.AssetView, sharedLink: true })
