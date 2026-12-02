@@ -407,6 +407,8 @@
           {#each pipelineNodes as node (node.queue)}
             {@const queue = queues.find(({ name }) => name === node.queue)}
             {@const pipelineCount = pipelineCountFor(node.queue)}
+            {@const hashProgress = node.queue === QueueName.Library ? queue?.externalContentHashProgress : undefined}
+            {@const hashPercent = hashProgress && hashProgress.total > 0 ? (100 * hashProgress.indexed) / hashProgress.total : 0}
             {@const item = asQueueItem($t, { name: node.queue })}
             {@const state = stateFor(node)}
             <button
@@ -437,6 +439,25 @@
                       total: queue.metadataProgress.total.toLocaleString($locale),
                     },
                   })}
+                {:else if node.queue === QueueName.Library && hashProgress}
+                  {$t('pipeline.external_hashes_count', {
+                    values: {
+                      completed: hashProgress.indexed.toLocaleString($locale),
+                      total: hashProgress.total.toLocaleString($locale),
+                      percent: hashPercent.toFixed(1),
+                    },
+                  })}
+                  <span
+                    class="mt-1 block h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"
+                    role="progressbar"
+                    aria-label={$t('pipeline.external_hashes_progress')}
+                    aria-valuemin="0"
+                    aria-valuemax="100"
+                    aria-valuenow={hashPercent}
+                  ><span
+                    class="block h-full rounded-full bg-immich-primary"
+                    style={`width:${Math.min(100, hashPercent)}%`}
+                  ></span></span>
                 {:else if node.queue === QueueName.Library && pipelineCount}
                   {$t('pipeline.ingest_count', {
                     values: {

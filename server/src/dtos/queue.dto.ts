@@ -73,6 +73,13 @@ const QueueResponseSchema = z
     name: QueueNameSchema,
     isPaused: z.boolean().describe('Whether the queue is paused'),
     statistics: QueueStatisticsSchema,
+    externalContentHashProgress: z
+      .object({
+        total: z.int().nonnegative(),
+        indexed: z.int().nonnegative(),
+      })
+      .optional()
+      .describe('External library content hash index progress'),
     metadataProgress: z
       .object({
         total: z.int().nonnegative(),

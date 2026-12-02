@@ -30,6 +30,7 @@ import {
 import type { ArgOf } from 'src/repositories/event.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import type { ConcurrentQueueName, JobItem } from 'src/types.js';
+import { isExternalContentHashIndexEnabled } from 'src/utils/external-content-match.js';
 import { handlePromiseError } from 'src/utils/misc.js';
 
 const asNightlyTasksCron = (config: SystemConfig) => {
@@ -41,6 +42,10 @@ const asNightlyTasksCron = (config: SystemConfig) => {
 export class QueueService extends BaseService {
   private services: (new (...args: any[]) => unknown)[] = [];
   private nightlyJobsLock = false;
+  private externalContentHashProgressCache?: {
+    expiresAt: number;
+    value: { total: number; indexed: number };
+  };
 
   @OnEvent({ name: 'ConfigInit' })
   async onConfigInit({ newConfig: config }: ArgOf<'ConfigInit'>) {
@@ -193,18 +198,36 @@ export class QueueService extends BaseService {
   @returns 队列状态和计数，元数据队列还包含全局流程统计。
   */
   private async getByName(name: QueueName): Promise<QueueResponseDto> {
-    const [statistics, isPaused, metadataProgress] = await Promise.all([
+    const [statistics, isPaused, metadataProgress, externalContentHashProgress] = await Promise.all([
       this.jobRepository.getJobCounts(name),
       this.jobRepository.isPaused(name),
       name === QueueName.MetadataExtraction ? this.getMetadataExtractionProgress() : undefined,
+      name === QueueName.Library && isExternalContentHashIndexEnabled() ? this.getExternalContentHashProgress() : undefined,
     ]);
-    return { name, isPaused, statistics: { paused: 0, ...statistics }, ...(metadataProgress && { metadataProgress }) };
+    return {
+      name,
+      isPaused,
+      statistics: { paused: 0, ...statistics },
+      ...(metadataProgress && { metadataProgress }),
+      ...(externalContentHashProgress && { externalContentHashProgress }),
+    };
   }
 
-  /** @returns 先读取已发现的文件，再由数据库核对入库状态后的全局处理进度。 */
+  /** @returns 包括尚未入库路径的现有元数据处理进度；外部指纹进度不替代此统计。 */
   private async getMetadataExtractionProgress() {
     const pendingLibraryImports = await this.jobRepository.getPendingLibraryImportPaths();
     return this.assetJobRepository.getMetadataExtractionProgress(pendingLibraryImports);
+  }
+
+  /** @returns 显式启用的外部库内容指纹进度；复用十秒缓存以限制管理页轮询的数据库开销。 */
+  private async getExternalContentHashProgress() {
+    const now = Date.now();
+    if (this.externalContentHashProgressCache && this.externalContentHashProgressCache.expiresAt > now) {
+      return this.externalContentHashProgressCache.value;
+    }
+    const value = await this.assetRepository.getExternalContentHashProgress();
+    this.externalContentHashProgressCache = { value, expiresAt: now + 10_000 };
+    return value;
   }
 
   private async start(name: QueueName, { force }: QueueCommandDto): Promise<void> {

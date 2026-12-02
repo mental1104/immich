@@ -2677,6 +2677,8 @@
     "faces_count": "Grouped {completed} / {total} faces",
     "remaining_count": "Pending {pending} · Failed {failed} · Blocked {blocked}",
     "assets_count": "Database completed {completed} / {total} assets",
+    "external_hashes_count": "Content hashes {completed} / {total} ({percent}%)",
+    "external_hashes_progress": "External library content hash progress",
     "queue_count": "Running {active} · Waiting {waiting}",
     "attempts": "{count} attempts",
     "retry_asset": "Reprocess this asset",
