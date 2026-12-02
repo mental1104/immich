@@ -3,10 +3,12 @@
   import type { AssetCursor } from '#lib/components/asset-viewer/AssetViewer.svelte';
   import type { Action } from '#lib/components/asset-viewer/actions/action.ts';
   import Thumbnail from '#lib/components/assets/thumbnail/Thumbnail.svelte';
+  import TimelineAssetContextMenu from '#lib/components/timeline/TimelineAssetContextMenu.svelte';
   import { AssetAction } from '#lib/constants.ts';
   import Portal from '#lib/elements/Portal.svelte';
   import type { AssetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
   import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
+  import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { featureFlagsManager } from '#lib/managers/feature-flags-manager.svelte.ts';
   import type { TimelineAsset, Viewport } from '#lib/managers/timeline-manager/types.ts';
   import AssetDeleteConfirmModal from '#lib/modals/AssetDeleteConfirmModal.svelte';
@@ -52,6 +54,8 @@
     slidingWindowOffset?: number;
     arrowNavigation?: boolean;
     allowDeletion?: boolean;
+    /** 普通私有浏览页显式启用右键与修饰键选择；共享查看器默认关闭。 */
+    enableAssetContextMenu?: boolean;
   };
 
   let {
@@ -71,7 +75,9 @@
     pageHeaderOffset = 0,
     arrowNavigation = true,
     allowDeletion = true,
+    enableAssetContextMenu = false,
   }: Props = $props();
+  let assetContextMenu = $state<ReturnType<typeof TimelineAssetContextMenu>>();
 
   const navigationAssets = $derived(viewerAssets ?? assets);
 
@@ -354,6 +360,10 @@
 
 <svelte:document onselectstart={onSelectStart} use:shortcuts={shortcutList} onscroll={() => updateSlidingWindow()} />
 
+{#if enableAssetContextMenu && authManager.authenticated && !authManager.isSharedLink}
+  <TimelineAssetContextMenu bind:this={assetContextMenu} />
+{/if}
+
 {#if assets.length > 0}
   <div
     style:position="relative"
@@ -365,6 +375,10 @@
         <div class="absolute" style:overflow="clip" style={getStyle(index)}>
           {const currentAsset = $derived(toTimelineAsset(asset))}
           <Thumbnail
+            enableModifierSelection={enableAssetContextMenu}
+            onContextMenu={enableAssetContextMenu
+              ? (event, asset) => void assetContextMenu?.show(event, asset)
+              : undefined}
             onClick={() => {
               if (assetInteraction.selectionActive) {
                 handleSelectAssets(currentAsset);

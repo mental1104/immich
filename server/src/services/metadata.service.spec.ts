@@ -2295,6 +2295,23 @@ describe(MetadataService.name, () => {
   });
 
   describe('handleSidecarWrite', () => {
+    /** 默认模拟真实落盘成功；失败分支单独核验，不使用undefined代替保存结果。 */
+    beforeEach(() => {
+      mocks.metadata.writeTags.mockResolvedValue(true);
+    });
+
+    /** 只读原片目录无法写入时保留评分锁，不登记不存在的旁车文件，也不产生失败重试。 */
+    it('preserves user rating locks when sidecar persistence fails', async () => {
+      const asset = AssetFactory.from().exif({ rating: 2 }).build();
+      mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue(['rating']);
+      mocks.assetJob.getForSidecarWriteJob.mockResolvedValue(getForSidecarWrite(asset));
+      mocks.metadata.writeTags.mockResolvedValue(false);
+      await expect(sut.handleSidecarWrite({ id: asset.id })).resolves.toBe(JobStatus.Skipped);
+      expect(mocks.metadata.writeTags).toHaveBeenCalledWith(`${asset.originalPath}.xmp`, { Rating: 2 });
+      expect(mocks.asset.unlockProperties).not.toHaveBeenCalled();
+      expect(mocks.asset.upsertFile).not.toHaveBeenCalled();
+    });
+
     it('should skip assets that no longer exist', async () => {
       mocks.assetJob.getLockedPropertiesForMetadataExtraction.mockResolvedValue([]);
       mocks.assetJob.getForSidecarWriteJob.mockResolvedValue(void 0);

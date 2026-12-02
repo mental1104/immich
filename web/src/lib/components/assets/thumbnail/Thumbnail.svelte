@@ -49,6 +49,8 @@
     onClick?: (asset: TimelineAsset) => void;
     onPreview?: (asset: TimelineAsset) => void;
     onSelect?: (asset: TimelineAsset) => void;
+    /** 普通管理图库可用Ctrl/Cmd增减选择及Shift范围选择；专用选择器保留原有点击语义。 */
+    enableModifierSelection?: boolean;
     onMouseEvent?: (event: { isMouseOver: boolean; selectedGroupIndex: number }) => void;
     /** 右键命中的单张快照；回调负责决定是否替换浏览器菜单，不更改勾选状态。 */
     onContextMenu?: (event: MouseEvent, asset: TimelineAsset) => void;
@@ -73,6 +75,7 @@
     onClick = undefined,
     onPreview = undefined,
     onSelect = undefined,
+    enableModifierSelection = false,
     onMouseEvent = undefined,
     onContextMenu,
     onSceneToggle = undefined,
@@ -108,7 +111,12 @@
     onClick?.($state.snapshot(asset));
   };
 
+  /** @param e 缩略图鼠标点击；管理图库的修饰键点击进入选择，其他场景保留新标签行为。 */
   const handleClick = (e: MouseEvent) => {
+    if (enableModifierSelection && (e.ctrlKey || e.metaKey || e.shiftKey) && !readonly && !disabled && onSelect) {
+      onIconClickedHandler(e);
+      return;
+    }
     if (e.ctrlKey || e.metaKey) {
       window.open(currentUrlReplaceAssetId(asset.id), '_blank');
       return;
@@ -152,11 +160,13 @@
   let startX: number = 0;
   let startY: number = 0;
 
+  /** @param element 绑定的缩略图元素。 @param onLongPress 无修饰键主指针按住350ms后的回调。 @returns 卸载绑定监听器的清理对象；右键及修饰键选择不启动计时。 */
   function longPress(element: HTMLElement, { onLongPress }: { onLongPress: () => void }) {
     let didPress = false;
+    /** @param evt 指针按下事件；仅普通主指针启动长按选择计时。 */
     const start = (evt: PointerEvent) => {
       // 右键和中键只执行自身操作，不能启动350ms后的长按选择。
-      if (evt.button !== 0) return;
+      if (evt.button !== 0 || (enableModifierSelection && (evt.ctrlKey || evt.metaKey || evt.shiftKey))) return;
       startX = evt.clientX;
       startY = evt.clientY;
       didPress = false;

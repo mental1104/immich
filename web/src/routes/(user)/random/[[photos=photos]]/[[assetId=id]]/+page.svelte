@@ -47,7 +47,14 @@
     onscroll={handleScroll}
   >
     <div bind:clientWidth={viewport.width}>
-      <GalleryViewer bind:assets assetInteraction={assetMultiSelectManager} {viewport} {scrollTop} onReload={refresh} />
+      <GalleryViewer
+        enableAssetContextMenu
+        bind:assets
+        assetInteraction={assetMultiSelectManager}
+        {viewport}
+        {scrollTop}
+        onReload={refresh}
+      />
       {#if assets.length === 0}<p class="mt-10 text-center">{$t('no_assets_message')}</p>{/if}
     </div>
   </div>

@@ -1,16 +1,20 @@
 <script lang="ts">
   import Portal from '#lib/elements/Portal.svelte';
   import { assetCacheManager } from '#lib/managers/AssetCacheManager.svelte.ts';
+  import { assetMultiSelectManager } from '#lib/managers/asset-multi-select-manager.svelte.ts';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import type { TimelineAsset } from '#lib/managers/timeline-manager/types.ts';
-  import { getAssetContextMenuActions } from '#lib/services/asset-context-menu.service.ts';
+  import {
+    getAssetBulkContextMenuActions,
+    getAssetContextMenuActions,
+  } from '#lib/services/asset-context-menu.service.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import type { AlbumResponseDto } from '@immich/sdk';
   import { menuManager } from '@immich/ui';
   import { onDestroy } from 'svelte';
   import { t } from 'svelte-i18n';
 
-  /** 时间线的单张右键入口；album只表示当前相簿，不推断首页照片的其他相簿归属。 */
+  /** 时间线与图库共用的右键入口；album只表示当前相簿，不推断其他相簿归属。 */
   interface Props {
     album?: AlbumResponseDto;
   }
@@ -22,7 +26,7 @@
   onDestroy(() => pending?.abort());
 
   /**
-  在鼠标位置打开当前单张的菜单，不触发缩略图点击、长按选择或相似组展开。
+  在鼠标位置打开菜单；命中多选集合时操作整组，其他情况操作单张，不改变既有选择。
   @param event 当前缩略图的contextmenu事件；触摸长按保留原行为。
   @param asset 右键命中的单张时间线资产快照。
   @returns 菜单关闭或读取被取消时完成；读取失败显示现有错误提示。
@@ -56,9 +60,12 @@
       { signal: request.signal },
     );
     try {
-      const fullAsset = await assetCacheManager.getAsset({ id: asset.id });
+      const bulk = assetMultiSelectManager.assets.length > 1 && assetMultiSelectManager.hasSelectedAsset(asset.id);
+      // 批量只使用当前选择快照；单张继续读取完整资产以沿用现有权限和菜单。
+      const items = bulk
+        ? getAssetBulkContextMenuActions($t, album)
+        : getAssetContextMenuActions($t, await assetCacheManager.getAsset({ id: asset.id }), album);
       if (request.signal.aborted || !anchor.isConnected) return;
-      const items = getAssetContextMenuActions($t, fullAsset, album);
       request.abort();
       if (items.length === 0) return;
       anchor.style.left = `${x}px`;

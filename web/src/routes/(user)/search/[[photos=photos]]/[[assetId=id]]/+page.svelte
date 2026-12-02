@@ -526,6 +526,7 @@
   <section id="search-content">
     {#if searchResultAssets.length > 0}
       <GalleryViewer
+        enableAssetContextMenu
         assets={searchResultAssets}
         withStacked={true}
         {stackAssetIds}

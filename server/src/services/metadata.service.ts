@@ -538,6 +538,7 @@ export class MetadataService extends BaseService {
   }
 
   @OnJob({ name: JobName.SidecarWrite, queue: QueueName.Sidecar })
+  /** @param job 旁车写入任务及目标ID。@returns 无法保存旁车时跳过文件同步并保留编辑锁，成功落盘后才解除锁。 */
   async handleSidecarWrite(job: JobOf<JobName.SidecarWrite>): Promise<JobStatus> {
     const { id } = job;
     const asset = await this.assetJobRepository.getForSidecarWriteJob(id);
@@ -580,7 +581,10 @@ export class MetadataService extends BaseService {
       return JobStatus.Skipped;
     }
 
-    await this.metadataRepository.writeTags(sidecarPath, exif);
+    // 只读图库写入失败时数据库仍是用户编辑的权威值，不能解锁后被旧原片覆盖。
+    if (!(await this.metadataRepository.writeTags(sidecarPath, exif))) {
+      return JobStatus.Skipped;
+    }
 
     if (asset.files.length === 0) {
       await this.assetRepository.upsertFile({ assetId: id, type: AssetFileType.Sidecar, path: sidecarPath });
