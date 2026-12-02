@@ -401,8 +401,27 @@ export class AssetRepository {
       .selectFrom('asset_metadata')
       .select(['assetId', 'value'])
       .where('key', '=', EXTERNAL_CONTENT_HASH_KEY)
-      .where('assetId', 'in', anyUuid(ids))
+      .where('assetId', '=', anyUuid(ids))
       .execute();
+  }
+
+  async getExternalContentHashProgress() {
+    const { total, indexed } = await this.db
+      .selectFrom('asset as external_asset')
+      .leftJoin('asset_metadata as content_hash', (join) =>
+        join
+          .onRef('content_hash.assetId', '=', 'external_asset.id')
+          .on('content_hash.key', '=', EXTERNAL_CONTENT_HASH_KEY),
+      )
+      .where('external_asset.libraryId', 'is not', null)
+      .where('external_asset.deletedAt', 'is', null)
+      .select([
+        sql<number>`count(distinct external_asset.id)`.as('total'),
+        sql<number>`count(distinct external_asset.id) filter (where content_hash."assetId" is not null)`.as('indexed'),
+      ])
+      .executeTakeFirstOrThrow();
+
+    return { total: Number(total), indexed: Number(indexed) };
   }
 
   upsertMetadata(id: string, items: Array<{ key: string; value: Record<string, unknown> }>) {

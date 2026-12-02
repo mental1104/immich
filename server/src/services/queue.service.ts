@@ -30,6 +30,7 @@ import {
   QueueName,
 } from 'src/enum.js';
 import { BaseService } from 'src/services/base.service.js';
+import { isExternalContentHashIndexEnabled } from 'src/utils/external-content-match.js';
 import { handlePromiseError } from 'src/utils/misc.js';
 
 const asNightlyTasksCron = (config: SystemConfig) => {
@@ -41,6 +42,10 @@ const asNightlyTasksCron = (config: SystemConfig) => {
 export class QueueService extends BaseService {
   private services: (new (...args: any[]) => unknown)[] = [];
   private nightlyJobsLock = false;
+  private externalContentHashProgressCache?: {
+    expiresAt: number;
+    value: { total: number; indexed: number };
+  };
 
   @OnEvent({ name: 'ConfigInit' })
   async onConfigInit({ newConfig: config }: ArgOf<'ConfigInit'>) {
@@ -188,12 +193,32 @@ export class QueueService extends BaseService {
   }
 
   private async getByName(name: QueueName): Promise<QueueResponseDto> {
-    const [statistics, isPaused, metadataProgress] = await Promise.all([
+    const [statistics, isPaused, metadataProgress, externalContentHashProgress] = await Promise.all([
       this.jobRepository.getJobCounts(name),
       this.jobRepository.isPaused(name),
       name === QueueName.MetadataExtraction ? this.assetJobRepository.getMetadataExtractionProgress() : undefined,
+      name === QueueName.Library && isExternalContentHashIndexEnabled()
+        ? this.getExternalContentHashProgress()
+        : undefined,
     ]);
-    return { name, isPaused, statistics, ...(metadataProgress && { metadataProgress }) };
+    return {
+      name,
+      isPaused,
+      statistics,
+      ...(metadataProgress && { metadataProgress }),
+      ...(externalContentHashProgress && { externalContentHashProgress }),
+    };
+  }
+
+  private async getExternalContentHashProgress() {
+    const now = Date.now();
+    if (this.externalContentHashProgressCache && this.externalContentHashProgressCache.expiresAt > now) {
+      return this.externalContentHashProgressCache.value;
+    }
+
+    const value = await this.assetRepository.getExternalContentHashProgress();
+    this.externalContentHashProgressCache = { value, expiresAt: now + 10_000 };
+    return value;
   }
 
   private async start(name: QueueName, { force }: QueueCommandDto): Promise<void> {

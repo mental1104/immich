@@ -543,7 +543,7 @@ export class LibraryService extends BaseService {
 
         try {
           // 写入缓存前再次检查原片，避免对扫描期间变化的文件发布陈旧指纹。
-          const sha1 = reusable ? (previous.sha1 as string) : await hashExternalContentFile(asset.originalPath);
+          const sha1 = reusable && previous ? (previous.sha1 as string) : await hashExternalContentFile(asset.originalPath);
           const after = await this.storageRepository.stat(asset.originalPath);
           if (after.size !== stat.size || after.mtimeMs !== stat.mtimeMs) {
             this.logger.warn(`External content changed during hashing: asset ${asset.id}`);

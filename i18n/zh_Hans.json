@@ -2461,6 +2461,8 @@
     "ingest": "上传 / 图库接入",
     "metadata_count": "数据库已完成 {completed} / {total}",
     "assets_count": "数据库已完成 {completed} / {total} 个资产",
+    "external_hashes_count": "内容哈希 {completed} / {total}（{percent}%）",
+    "external_hashes_progress": "外部图库内容哈希进度",
     "queue_count": "运行 {active} · 等待 {waiting}",
     "attempts": "已尝试 {count} 次",
     "retry_asset": "重新处理此资产",

@@ -2244,6 +2244,11 @@ export type PublicConfigDto = {
 export type QueueResponseDto = {
     /** Whether the queue is paused */
     isPaused: boolean;
+    /** External library content hash index progress */
+    externalContentHashProgress?: {
+        indexed: number;
+        total: number;
+    };
     /** PostgreSQL-backed global metadata and asset pipeline progress */
     metadataProgress?: {
         completed: number;
