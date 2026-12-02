@@ -18,6 +18,8 @@ export const newAssetRepositoryMock = (): Mocked<RepositoryInterface<AssetReposi
     getByIdsWithAllRelationsButStacks: vitest.fn().mockResolvedValue([]),
     getById: vitest.fn(),
     getByChecksum: vitest.fn(),
+    getExternalContentHashes: vitest.fn().mockResolvedValue([]),
+    getExternalContentHashProgress: vitest.fn(),
     findStorageReuseCandidates: vitest.fn().mockResolvedValue([]),
     getByChecksums: vitest.fn(),
     getUploadAssetIdByChecksum: vitest.fn(),

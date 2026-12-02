@@ -31,3 +31,10 @@ vite.config.js.timestamp-*
 *.tsbuildinfo
 *.tsbuildInfo
 misc/release/notes.md
+
+# Local dependency links and isolated generated release artifacts
+**/node_modules
+.hls-release/
+.hls-atomic-release/
+.hover-preview-release/
+.playback-release/

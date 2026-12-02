@@ -84,7 +84,12 @@ export class StorageRepository {
     const temporary = `${target}.${randomUUID()}.cow.tmp`;
     try {
       const [sourceInfo, targetInfo] = await Promise.all([fs.lstat(source), fs.lstat(target)]);
-      if (!sourceInfo.isFile() || !targetInfo.isFile() || sourceInfo.dev !== targetInfo.dev || sourceInfo.size !== targetInfo.size) {
+      if (
+        !sourceInfo.isFile() ||
+        !targetInfo.isFile() ||
+        sourceInfo.dev !== targetInfo.dev ||
+        sourceInfo.size !== targetInfo.size
+      ) {
         return false;
       }
       // 强制reflink才算存储复用，临时目标独占创建；内容校验前绝不替换上传文件。
@@ -108,10 +113,17 @@ export class StorageRepository {
       } finally {
         await candidate.close();
       }
+      // 克隆不能继承其他租户文件的权限和时间；保留这次独立上传的文件元数据。
+      await fs.chmod(temporary, targetInfo.mode & 0o777);
+      await fs.utimes(temporary, targetInfo.atime, targetInfo.mtime);
       await fs.rename(temporary, target);
       return true;
     } catch (error) {
-      if (['ENOENT', 'EXDEV', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EINVAL', 'ELOOP'].includes((error as NodeJS.ErrnoException).code ?? '')) {
+      if (
+        ['ENOENT', 'EXDEV', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EINVAL', 'ELOOP'].includes(
+          (error as NodeJS.ErrnoException).code ?? '',
+        )
+      ) {
         return false;
       }
       throw error;

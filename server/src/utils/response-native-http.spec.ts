@@ -26,7 +26,7 @@ async function nativeFlow(mode: 'dropResponseDrain' | 'dropSocketDrain' | 'regis
       if (mode === 'dropResponseDrain' || mode === 'dropSocketDrain') {
         const emitter = mode === 'dropSocketDrain' ? response.socket! : response;
         const emit = emitter.emit;
-        emitter.emit = function (event, ...args) {
+        emitter.emit = function (event: string | symbol, ...args: unknown[]) {
           if (event === 'drain' && !dropped) {
             dropped = true;
             return false;

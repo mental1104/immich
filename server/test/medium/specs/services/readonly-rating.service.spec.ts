@@ -44,63 +44,94 @@ describe('Read-only external-library rating persistence', () => {
     { rating: null, existingSidecar: false },
     { rating: 5, existingSidecar: true },
     { rating: null, existingSidecar: true },
-  ])('retains rating $rating after failed sidecar write (existing=$existingSidecar)', async ({ rating, existingSidecar }) => {
-    const { sut: metadataService, ctx } = newMediumService(MetadataService, {
-      database,
-      real: [AssetRepository, AssetJobRepository, ConfigRepository, MetadataRepository, StorageRepository, SystemMetadataRepository, TagRepository],
-      mock: [EventRepository, LoggingRepository],
-    });
-    const { sut: assets, ctx: assetContext } = newMediumService(AssetService, {
-      database,
-      real: [AccessRepository, AssetRepository, AssetJobRepository, UserRepository],
-      mock: [JobRepository, LoggingRepository],
-    });
-    assetContext.getMock(JobRepository).queue.mockResolvedValue();
-    ctx.getMock(EventRepository).emit.mockResolvedValue();
-    const metadata = ctx.get(MetadataRepository);
-    const directory = await mkdtemp(join(tmpdir(), 'immich-readonly-rating-'));
-    const originalPath = join(directory, 'synthetic.png');
-    const sidecarPath = `${originalPath}.xmp`;
-    try {
-      await writeFile(originalPath, newRandomImage());
-      await metadata.writeTags(originalPath, { Rating: 2 });
-      if (existingSidecar) await metadata.writeTags(sidecarPath, { Rating: 2 });
-      const originalHash = createHash('sha256').update(await readFile(originalPath)).digest('hex');
-      const { user } = await ctx.newUser();
-      const library = await ctx.get(LibraryRepository).create({ name: 'Synthetic readonly', ownerId: user.id, importPaths: [directory], exclusionPatterns: [] });
-      const { asset } = await ctx.newAsset({ originalPath, ownerId: user.id, libraryId: library.id, isExternal: true });
-      await ctx.newExif({ assetId: asset.id, rating: 2, description: '' });
-      if (existingSidecar) {
-        await ctx.newAssetFile({ assetId: asset.id, type: AssetFileType.Sidecar, path: sidecarPath });
-        await chmod(sidecarPath, 0o444);
+  ])(
+    'retains rating $rating after failed sidecar write (existing=$existingSidecar)',
+    async ({ rating, existingSidecar }) => {
+      const { sut: metadataService, ctx } = newMediumService(MetadataService, {
+        database,
+        real: [
+          AssetRepository,
+          AssetJobRepository,
+          ConfigRepository,
+          MetadataRepository,
+          StorageRepository,
+          SystemMetadataRepository,
+          TagRepository,
+        ],
+        mock: [EventRepository, LoggingRepository],
+      });
+      const { sut: assets, ctx: assetContext } = newMediumService(AssetService, {
+        database,
+        real: [AccessRepository, AssetRepository, AssetJobRepository, UserRepository],
+        mock: [JobRepository, LoggingRepository],
+      });
+      assetContext.getMock(JobRepository).queue.mockResolvedValue();
+      ctx.getMock(EventRepository).emit.mockResolvedValue();
+      const metadata = ctx.get(MetadataRepository);
+      const directory = await mkdtemp(join(tmpdir(), 'immich-readonly-rating-'));
+      const originalPath = join(directory, 'synthetic.png');
+      const sidecarPath = `${originalPath}.xmp`;
+      try {
+        await writeFile(originalPath, newRandomImage());
+        await metadata.writeTags(originalPath, { Rating: 2 });
+        if (existingSidecar) await metadata.writeTags(sidecarPath, { Rating: 2 });
+        const originalHash = createHash('sha256')
+          .update(await readFile(originalPath))
+          .digest('hex');
+        const { user } = await ctx.newUser();
+        const library = await ctx
+          .get(LibraryRepository)
+          .create({ name: 'Synthetic readonly', ownerId: user.id, importPaths: [directory], exclusionPatterns: [] });
+        const { asset } = await ctx.newAsset({
+          originalPath,
+          ownerId: user.id,
+          libraryId: library.id,
+          isExternal: true,
+        });
+        await ctx.newExif({ assetId: asset.id, rating: 2, description: '' });
+        if (existingSidecar) {
+          await ctx.newAssetFile({ assetId: asset.id, type: AssetFileType.Sidecar, path: sidecarPath });
+          await chmod(sidecarPath, 0o444);
+        }
+        await chmod(originalPath, 0o444);
+        await chmod(directory, 0o555);
+        const auth = factory.auth({ user });
+        const updated = await assets.update(auth, asset.id, { rating });
+        expect(updated.exifInfo?.rating).toBe(rating);
+        expect(assetContext.getMock(JobRepository).queue).toHaveBeenCalledWith({
+          name: JobName.SidecarWrite,
+          data: { id: asset.id },
+        });
+        // 写失败不能登记一个不存在的旁车或释放用户编辑锁。
+        const writeStatus = await metadataService.handleSidecarWrite({ id: asset.id });
+        for (let pass = 0; pass < 2; pass++) {
+          await metadataService.handleMetadataExtraction({ id: asset.id });
+          const fresh = new AssetRepository(database);
+          const row = await database
+            .selectFrom('asset_exif')
+            .select(['rating', 'lockedProperties'])
+            .where('assetId', '=', asset.id)
+            .executeTakeFirstOrThrow();
+          expect(row.rating).toBe(rating);
+          expect(row.lockedProperties).toContain('rating');
+          expect((await fresh.getById(asset.id, { exifInfo: true }))?.exifInfo?.rating).toBe(rating);
+          expect(await assets.get(auth, asset.id)).toHaveProperty('exifInfo.rating', rating);
+        }
+        expect(writeStatus).toBe(JobStatus.Skipped);
+        expect(
+          createHash('sha256')
+            .update(await readFile(originalPath))
+            .digest('hex'),
+        ).toBe(originalHash);
+        expect((await metadata.readTags(originalPath)).Rating).toBe(2);
+        if (existingSidecar) expect((await metadata.readTags(sidecarPath)).Rating).toBe(2);
+        else await expect(readFile(sidecarPath)).rejects.toMatchObject({ code: 'ENOENT' });
+      } finally {
+        // 恢复本次临时目录权限后清理，始终结束ExifTool进程，不留下工作进程或样本。
+        await chmod(directory, 0o755);
+        await rm(directory, { recursive: true, force: true });
+        await metadata.teardown();
       }
-      await chmod(originalPath, 0o444);
-      await chmod(directory, 0o555);
-      const auth = factory.auth({ user });
-      const updated = await assets.update(auth, asset.id, { rating });
-      expect(updated.exifInfo?.rating).toBe(rating);
-      expect(assetContext.getMock(JobRepository).queue).toHaveBeenCalledWith({ name: JobName.SidecarWrite, data: { id: asset.id } });
-      // 写失败不能登记一个不存在的旁车或释放用户编辑锁。
-      const writeStatus = await metadataService.handleSidecarWrite({ id: asset.id });
-      for (let pass = 0; pass < 2; pass++) {
-        await metadataService.handleMetadataExtraction({ id: asset.id });
-        const fresh = new AssetRepository(database);
-        const row = await database.selectFrom('asset_exif').select(['rating', 'lockedProperties']).where('assetId', '=', asset.id).executeTakeFirstOrThrow();
-        expect(row.rating).toBe(rating);
-        expect(row.lockedProperties).toContain('rating');
-        expect((await fresh.getById(asset.id, { exifInfo: true }))?.exifInfo?.rating).toBe(rating);
-        expect((await assets.get(auth, asset.id)).exifInfo?.rating).toBe(rating);
-      }
-      expect(writeStatus).toBe(JobStatus.Skipped);
-      expect(createHash('sha256').update(await readFile(originalPath)).digest('hex')).toBe(originalHash);
-      expect((await metadata.readTags(originalPath)).Rating).toBe(2);
-      if (existingSidecar) expect((await metadata.readTags(sidecarPath)).Rating).toBe(2);
-      else await expect(readFile(sidecarPath)).rejects.toMatchObject({ code: 'ENOENT' });
-    } finally {
-      // 恢复本次临时目录权限后清理，始终结束ExifTool进程，不留下工作进程或样本。
-      await chmod(directory, 0o755);
-      await rm(directory, { recursive: true, force: true });
-      await metadata.teardown();
-    }
-  });
+    },
+  );
 });

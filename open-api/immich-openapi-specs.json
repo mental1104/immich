@@ -19041,10 +19041,9 @@
   "components": {
     "securitySchemes": {
       "bearer": {
-        "scheme": "Bearer",
+        "scheme": "bearer",
         "bearerFormat": "JWT",
-        "type": "http",
-        "in": "header"
+        "type": "http"
       },
       "cookie": {
         "type": "apiKey",
@@ -27331,6 +27330,26 @@
       },
       "QueueResponseDto": {
         "properties": {
+          "externalContentHashProgress": {
+            "description": "External library content hash index progress",
+            "properties": {
+              "indexed": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "total": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "total",
+              "indexed"
+            ],
+            "type": "object"
+          },
           "isPaused": {
             "description": "Whether the queue is paused",
             "type": "boolean"

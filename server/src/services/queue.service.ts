@@ -202,7 +202,9 @@ export class QueueService extends BaseService {
       this.jobRepository.getJobCounts(name),
       this.jobRepository.isPaused(name),
       name === QueueName.MetadataExtraction ? this.getMetadataExtractionProgress() : undefined,
-      name === QueueName.Library && isExternalContentHashIndexEnabled() ? this.getExternalContentHashProgress() : undefined,
+      name === QueueName.Library && isExternalContentHashIndexEnabled()
+        ? this.getExternalContentHashProgress()
+        : undefined,
     ]);
     return {
       name,

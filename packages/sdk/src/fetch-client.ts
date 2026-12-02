@@ -2331,13 +2331,13 @@ export type PublicConfigDto = {
     server: PublicConfigServerDto;
 };
 export type QueueResponseDto = {
-    /** Whether the queue is paused */
-    isPaused: boolean;
     /** External library content hash index progress */
     externalContentHashProgress?: {
         indexed: number;
         total: number;
     };
+    /** Whether the queue is paused */
+    isPaused: boolean;
     /** PostgreSQL-backed global metadata and asset pipeline progress */
     metadataProgress?: {
         completed: number;

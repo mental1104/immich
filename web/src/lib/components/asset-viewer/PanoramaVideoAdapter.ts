@@ -89,14 +89,17 @@ export class PanoramaVideoAdapter extends EquirectangularVideoAdapter {
       video.load();
       throw new Error('Video stream cannot be decoded');
     }
-    if (data.panoData.croppedWidth === 0 || data.panoData.croppedHeight === 0) {
-      // 原生 HLS 可能先派发元数据、稍后才公布尺寸；按真实尺寸补全投影数据。
+    const panoData = data.panoData;
+    if (!panoData || panoData.croppedWidth === 0 || panoData.croppedHeight === 0) {
+      // 上游投影元数据可能缺失或早于实际视频尺寸，使用已解码尺寸补全；不虚构来源元数据。
       data.panoData = utils.mergePanoData(video.videoWidth, video.videoHeight, {
-        ...data.panoData,
-        fullWidth: data.panoData.fullWidth || undefined,
-        fullHeight: data.panoData.fullHeight || undefined,
+        ...panoData,
+        fullWidth: panoData?.fullWidth || video.videoWidth,
+        fullHeight: panoData?.fullHeight || video.videoHeight,
         croppedWidth: video.videoWidth,
         croppedHeight: video.videoHeight,
+        croppedX: panoData?.croppedX ?? 0,
+        croppedY: panoData?.croppedY ?? 0,
       });
     }
     this.keepVideoTextureUpdating(data.texture);

@@ -1,6 +1,7 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
 import { AccessRepository } from 'src/repositories/access.repository.js';
 import { AssetRepository } from 'src/repositories/asset.repository.js';
+import { LoggingRepository } from 'src/repositories/logging.repository.js';
 import { Insta360PreviewService } from 'src/services/insta360-preview.service.js';
 import { inspectInsta360Preview, locateInsta360Preview, startInsta360Preview } from 'src/utils/insta360-preview.js';
 import { INSTA360_STREAM_VERSION, insta360StreamStatus, startInsta360Stream } from 'src/utils/insta360-stream.js';
@@ -39,7 +40,11 @@ describe(Insta360PreviewService.name, () => {
     access.asset.checkOwnerAccess.mockResolvedValue(new Set([id]));
     assets.getForVideo.mockResolvedValue({ originalPath: '/fixtures/source.insv', encodedVideoPath: null });
     vi.mocked(locateInsta360Preview).mockResolvedValue({ root: '/cache', key: 'key', input: '/fixtures/source.insv' });
-    service = new Insta360PreviewService(access as unknown as AccessRepository, assets as unknown as AssetRepository);
+    service = new Insta360PreviewService(
+      access as unknown as AccessRepository,
+      assets as unknown as AssetRepository,
+      LoggingRepository.create(),
+    );
   });
   afterEach(() => vi.unstubAllEnvs());
 
