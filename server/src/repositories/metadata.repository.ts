@@ -201,9 +201,18 @@ export class MetadataRepository {
     return this.exiftool.extractBinaryTagToBuffer(tagName, path);
   }
 
-  /**
-  写入旁车元数据，并把实际保存结果交给调用方决定是否解除用户编辑锁。
-  @param path 旁车路径；只读外部图库可能无法创建或修改该文件。
-  @param tags 要持久化的用户编辑字段，保留空值清除语义。
-  @returns 保存成功为true；失败记录警告并返回false，调用方应保留数据库中的编辑值。
-  */
+  /** @param path 原片或旁车路径。@param tags 待写标签。@returns ExifTool写入成功为true；失败保留日志并返回false，调用者不得释放用户编辑锁。 */
+  async writeTags(path: string, tags: Partial<Tags>): Promise<boolean> {
+    // If exiftool assigns a field with ^= instead of =, empty values will be written too.
+    // Since exiftool-vendored doesn't support an option for this, we append the ^ to the name of the tag instead.
+    // https://exiftool.org/exiftool_pod.html#:~:text=is%20used%20to%20write%20an%20empty%20string
+    const tagsToWrite = Object.fromEntries(Object.entries(tags).map(([key, value]) => [`${key}^`, value]));
+    try {
+      await this.exiftool.write(path, tagsToWrite);
+      return true;
+    } catch (error) {
+      this.logger.warn(`Error writing exif data (${path}): ${error}`);
+      return false;
+    }
+  }
+}
