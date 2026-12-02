@@ -2113,6 +2113,8 @@
   "search_tags": "Search tags...",
   "search_timezone": "Search timezone...",
   "search_type": "Search type",
+  "search_photo_note": "Photo note text",
+  "search_smart_visual": "Smart search (visual content)",
   "search_type_description": "Choose how Immich interprets your search: by visual content, file details, or embedded text.",
   "search_your_photos": "Search your photos",
   "searching_locales": "Searching locales...",

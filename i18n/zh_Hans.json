@@ -2092,6 +2092,8 @@
   "search_tags": "按标签查找…",
   "search_timezone": "按时区查找...",
   "search_type": "按类型查找",
+  "search_photo_note": "照片备注文字",
+  "search_smart_visual": "智能搜图（画面内容）",
   "search_type_description": "选择 Immich 的搜索方式：按视觉内容、文件详情或图片内嵌文本进行搜索。",
   "search_your_photos": "查找您的照片",
   "searching_locales": "根据地区查找...",

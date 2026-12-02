@@ -2023,6 +2023,8 @@
   "search_tags": "搜尋標籤...",
   "search_timezone": "搜尋時區…",
   "search_type": "搜尋類型",
+  "search_photo_note": "相片備註文字",
+  "search_smart_visual": "智慧搜圖（畫面內容）",
   "search_type_description": "選擇 Immich 解讀搜尋的方式：依視覺內容、檔案詳細資訊，或是內嵌文字。",
   "search_your_photos": "搜尋相片",
   "searching_locales": "搜尋區域…",

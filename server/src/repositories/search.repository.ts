@@ -22,7 +22,9 @@ import {
   withExifInner,
   withSearchOrder,
 } from 'src/utils/database.js';
+import { HybridSearch, buildHybridQuery } from 'src/utils/hybrid-search.js';
 import { paginationHelper, type PaginationOptions } from 'src/utils/pagination.js';
+import type { TextEmbeddingCacheEntry } from 'src/utils/text-embedding-cache.js';
 
 export interface SearchAssetIdOptions {
   checksum?: Buffer;
@@ -107,6 +109,8 @@ export interface SearchExifOptions {
 export interface SearchEmbeddingOptions {
   embedding: string;
   userIds: string[];
+  /** 仅文字智能搜索参与混合排序；参考图片检索不提供此字段。 */
+  textQuery?: string;
 }
 
 export interface SearchOcrOptions {
@@ -226,6 +230,51 @@ export interface GetCameraLensModelsOptions {
 @Injectable()
 export class SearchRepository {
   constructor(@InjectKysely() private db: Kysely<DB>) {}
+
+  /** @param revision 当前缓存世代。@param limit 内存容量。@returns 最近访问的可恢复文字向量。 */
+  async getTextEmbeddingCache(revision: string, limit: number): Promise<TextEmbeddingCacheEntry[]> {
+    return this.db
+      .selectFrom('fork_query_embedding_cache')
+      .selectAll()
+      .where('cacheRevision', '=', revision)
+      .orderBy('lastUsedAt', 'desc')
+      .orderBy('cacheKey', 'asc')
+      .limit(limit)
+      .execute();
+  }
+
+  /** @param rows 定时内存快照；批量幂等覆盖，过期批次不会倒退新的访问时间。 */
+  async saveTextEmbeddingCache(rows: readonly TextEmbeddingCacheEntry[]): Promise<void> {
+    if (rows.length === 0) {
+      return;
+    }
+    await this.db.transaction().execute(async (transaction) => {
+      await transaction
+        .insertInto('fork_query_embedding_cache')
+        .values([...rows])
+        .onConflict((conflict) =>
+          conflict.column('cacheKey').doUpdateSet((expression) => ({
+            embedding: expression.ref('excluded.embedding'),
+            lastUsedAt: sql`GREATEST(fork_query_embedding_cache."lastUsedAt", excluded."lastUsedAt")`,
+          })),
+        )
+        .execute();
+      // 仅后台保留最近一万条可重算缓存，不删除照片、照片向量或其他服务状态。
+      await transaction
+        .deleteFrom('fork_query_embedding_cache')
+        .where(
+          'cacheKey',
+          'in',
+          transaction
+            .selectFrom('fork_query_embedding_cache')
+            .select('cacheKey')
+            .orderBy('lastUsedAt', 'desc')
+            .orderBy('cacheKey', 'asc')
+            .offset(10_000),
+        )
+        .execute();
+    });
+  }
 
   // TODO(v4): remove with the deprecated flat-field search API
   @GenerateSql({
@@ -367,24 +416,38 @@ export class SearchRepository {
 
     return this.db.transaction().execute(async (trx) => {
       await sql`set local vchordrq.probes = ${sql.lit(probes[VectorIndex.Clip])}`.execute(trx);
-      const items = await searchAssetBuilderLegacy(trx, options)
-        .select(columns.searchAsset)
-        .select((eb) =>
-          jsonObjectFrom(
-            eb
-              .selectFrom('stack')
-              .select(['stack.id', 'stack.primaryAssetId'])
-              .select((eb) =>
-                eb
-                  .selectFrom('asset as stackedAsset')
-                  .select((eb) => eb.fn.countAll<number>().as('assetCount'))
-                  .whereRef('stackedAsset.stackId', '=', 'stack.id')
-                  .where('stackedAsset.deletedAt', 'is', null)
-                  .as('assetCount'),
-              )
-              .whereRef('stack.id', '=', 'asset.stackId'),
-          ).as('stack'),
-        )
+      const base = searchAssetBuilderLegacy(trx, options);
+      const selected = base.select(columns.searchAsset).select((eb) =>
+        jsonObjectFrom(
+          eb
+            .selectFrom('stack')
+            .select(['stack.id', 'stack.primaryAssetId'])
+            .select((eb) =>
+              eb
+                .selectFrom('asset as stackedAsset')
+                .select((eb) => eb.fn.countAll<number>().as('assetCount'))
+                .whereRef('stackedAsset.stackId', '=', 'stack.id')
+                .where('stackedAsset.deletedAt', 'is', null)
+                .as('assetCount'),
+            )
+            .whereRef('stack.id', '=', 'asset.stackId'),
+        ).as('stack'),
+      );
+      if (process.env.IMMICH_FORK_HYBRID_SEARCH === 'true' && options.textQuery?.trim()) {
+        const result = await new HybridSearch(trx).search(
+          { skip: (pagination.page - 1) * pagination.size, take: pagination.size },
+          base.clearSelect().select('asset.id'),
+          options.embedding,
+          buildHybridQuery(options.textQuery),
+          options.viewingUserId,
+        );
+        // 再次沿原范围取响应字段；纯文字命中不要求已经生成图片向量。
+        const assets =
+          result.ids.length > 0 ? await selected.where('asset.id', '=', anyUuid(result.ids)).execute() : [];
+        const byId = new Map(assets.map((asset) => [asset.id, asset]));
+        return { items: result.ids.flatMap((id) => byId.get(id) ?? []), hasNextPage: result.hasNextPage };
+      }
+      const items = await selected
         .innerJoin('smart_search', 'asset.id', 'smart_search.assetId')
         .orderBy(sql`smart_search.embedding <=> ${options.embedding}`)
         .orderBy('asset.id', 'asc')
@@ -644,13 +707,27 @@ export class SearchRepository {
   @GenerateSql(...searchSmartV3Examples)
   searchSmartV3(
     pagination: PaginationOptions,
-    options: Omit<AssetSearchBuilderV3Options, 'order'> & { embedding: string },
+    options: Omit<AssetSearchBuilderV3Options, 'order'> & { embedding: string; textQuery?: string },
     scope: AssetSearchScope,
   ) {
     return this.db.transaction().execute(async (trx) => {
       await sql`set local vchordrq.probes = ${sql.lit(probes[VectorIndex.Clip])}`.execute(trx);
-      const items = await searchAssetBuilder(trx, options, scope)
-        .select(columns.searchAsset)
+      const base = searchAssetBuilder(trx, options, scope);
+      const selected = base.select(columns.searchAsset);
+      if (process.env.IMMICH_FORK_HYBRID_SEARCH === 'true' && options.textQuery?.trim()) {
+        const result = await new HybridSearch(trx).search(
+          { skip: pagination.skip ?? 0, take: pagination.take },
+          base.clearSelect().select('asset.id'),
+          options.embedding,
+          buildHybridQuery(options.textQuery),
+          scope.viewingUserId,
+        );
+        const assets =
+          result.ids.length > 0 ? await selected.where('asset.id', '=', anyUuid(result.ids)).execute() : [];
+        const byId = new Map(assets.map((asset) => [asset.id, asset]));
+        return { items: result.ids.flatMap((id) => byId.get(id) ?? []), hasNextPage: result.hasNextPage };
+      }
+      const items = await selected
         .innerJoin('smart_search', 'asset.id', 'smart_search.assetId')
         .orderBy(sql`smart_search.embedding <=> ${options.embedding}`)
         .orderBy('asset.id', 'asc')

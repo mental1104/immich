@@ -537,6 +537,7 @@ describe(SearchService.name, () => {
         { page: 1, size: 100 },
         {
           query: 'test',
+          textQuery: 'test',
           size: 100,
           embedding: '[1, 2, 3]',
           userIds: [authStub.user1.user.id],

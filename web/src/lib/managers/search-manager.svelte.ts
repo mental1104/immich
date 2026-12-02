@@ -1,8 +1,9 @@
-import { MediaType, QueryType, validQueryTypes } from '#lib/constants.ts';
+import { MediaType, QueryType } from '#lib/constants.ts';
 import { Route } from '#lib/route.ts';
 import type { SearchExifCondition, SearchFilter } from '#lib/types.ts';
 import { asLocalTimeISO, parseUtcDate } from '#lib/utils/date-time.ts';
 import { mediaCategories } from '#lib/utils/media-categories.ts';
+import { getDefaultSearchMode } from '#lib/utils/search-mode.ts';
 import {
   applySearchConditions,
   captureSearchConditions,
@@ -348,7 +349,8 @@ class SearchManager {
       numericFilters[field] = { ...numericFilters[field], [operator]: value };
     }
 
-    if (Object.keys(exifFilter).length > 0) {
+    // 明确的照片备注文字使用结构化条件，避免与旧版平铺 description 语义入口混淆。
+    if (Object.keys(exifFilter).length > 0 || filter.queryType === QueryType.DESCRIPTION) {
       const structuredFilter = exifFilter as unknown as Record<string, unknown>;
       const addEquals = (field: string, value: unknown) => {
         if (value !== undefined) {
@@ -472,9 +474,9 @@ class SearchManager {
     return parseUtcDate(dateString)?.startOf('day') || undefined;
   }
 
+  /** @returns 浏览器默认模式；旧描述偏好仅迁移一次，随后保留用户明确选择。 */
   #defaultQueryType(): QueryType {
-    const storedQueryType = localStorage.getItem(QUERY_TYPE_STORAGE_KEY) as QueryType;
-    return validQueryTypes.has(storedQueryType) ? storedQueryType : QueryType.SMART;
+    return getDefaultSearchMode(localStorage);
   }
 }
 
