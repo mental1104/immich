@@ -18,7 +18,6 @@
     mdiHeart,
     mdiHeartOutline,
     mdiImageAlbum,
-    mdiImageEditOutline,
     mdiImageMultiple,
     mdiImageMultipleOutline,
     mdiInboxArrowDownOutline,
@@ -42,7 +41,6 @@
   <NavbarItem title={$t('photos')} href={Route.photos()} icon={mdiImageMultipleOutline} activeIcon={mdiImageMultiple} />
   <NavbarItem title={$t('random_photos')} href={Route.randomPhotos()} icon={mdiShuffleVariant} />
   <NavbarItem title={$t('videos')} href={Route.videos()} icon={mdiVideoOutline} />
-  <NavbarItem title={$t('photo_edit_advice')} href={Route.photoEditAdvice()} icon={mdiImageEditOutline} />
 
   <NavbarItem title={$t('explore')} href={Route.explore()} icon={mdiMagnify} />
   <SavedSearchesSidebar />
