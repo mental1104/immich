@@ -54,6 +54,7 @@ import {
   withTagId,
   withTags,
 } from 'src/utils/database.js';
+import { discoveryRatingFilter } from 'src/utils/discovery-rating.js';
 import { getIphoneBackupConfig } from 'src/utils/iphone-backup.js';
 
 export type AssetStats = Record<AssetType, number>;
@@ -519,6 +520,7 @@ export class AssetRepository {
   }
 
   @GenerateSql({ params: [DummyValue.UUID, { year: 2000, day: 1, month: 1 }] })
+  /** @param ownerIds 已授权所有者集合。 @param year 回忆目标年份。 @param day 当月日数。 @param month 月份。 @returns 排除低星照片的往年今日候选。 */
   getByDayOfYear(ownerIds: string[], { year, day, month }: YearMonthDay) {
     return this.db
       .with('res', (qb) =>
@@ -540,6 +542,7 @@ export class AssetRepository {
             (qb) =>
               qb
                 .selectFrom('asset')
+                .where(discoveryRatingFilter)
                 .select(['asset.id', 'asset.localDateTime'])
                 .innerJoin('asset_job_status', 'asset.id', 'asset_job_status.assetId')
                 .where(sql`(asset."localDateTime" at time zone 'UTC')::date`, '=', sql`today.date`)
@@ -1158,6 +1161,7 @@ export class AssetRepository {
   }
 
   @GenerateSql({ params: [DummyValue.UUID, { minAssetsPerField: 5, maxFields: 12 }] })
+  /** @param ownerId 当前用户ID。 @param minAssetsPerField 城市数量门槛。 @param maxFields 推荐卡片上限。 @returns 使用推荐评级照片作封面的城市卡片。 */
   async getAssetIdByCity(ownerId: string, { minAssetsPerField, maxFields }: AssetExploreFieldOptions) {
     const items = await this.db
       .with('cities', (qb) =>
@@ -1169,6 +1173,7 @@ export class AssetRepository {
           .having((eb) => eb.fn('count', [eb.ref('assetId')]), '>=', minAssetsPerField),
       )
       .selectFrom('asset')
+      .where(discoveryRatingFilter)
       .innerJoin('asset_exif', 'asset.id', 'asset_exif.assetId')
       .innerJoin('cities', 'asset_exif.city', 'cities.city')
       .distinctOn('asset_exif.city')
@@ -1185,9 +1190,11 @@ export class AssetRepository {
   }
 
   @GenerateSql({ params: [DummyValue.UUID, 12] })
+  /** @param ownerId 当前用户ID。 @param maxAssets 推荐卡片数量上限。 @returns 推荐评级范围内的最近照片卡片。 */
   async getRecentlyCreatedAssetIds(ownerId: string, maxAssets: number) {
     const items = await this.db
       .selectFrom('asset')
+      .where(discoveryRatingFilter)
       .select(['id as data', 'createdAt as value'])
       .where('ownerId', '=', asUuid(ownerId))
       .where('asset.visibility', '=', AssetVisibility.Timeline)

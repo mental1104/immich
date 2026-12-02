@@ -22,6 +22,7 @@ import {
   withExifInner,
   withSearchOrder,
 } from 'src/utils/database.js';
+import { discoveryRatingFilter } from 'src/utils/discovery-rating.js';
 import { paginationHelper, type PaginationOptions } from 'src/utils/pagination.js';
 
 export interface SearchAssetIdOptions {
@@ -299,16 +300,20 @@ export class SearchRepository {
       },
     ],
   })
+  /** @param size 最多返回的随机资产数。 @param options 既有筛选和权限范围，不会被修改。 @returns 未评级或3–5星的随机资产。 */
   async searchRandom(size: number, options: AssetSearchOptions) {
     return searchAssetBuilderLegacy(this.db, options)
+      .where(discoveryRatingFilter)
       .select(columns.searchAsset)
       .orderBy(sql`random()`)
       .limit(size)
       .execute();
   }
 
+  /** @param pagination 分页大小和页码。 @param options 既有筛选和权限范围。 @param seed 固定随机排序种子。 @returns 先按评级过滤的稳定分页结果。 */
   async searchRandomPage(pagination: SearchPaginationOptions, options: AssetSearchOptions, seed: string) {
     const items = await searchAssetBuilderLegacy(this.db, options)
+      .where(discoveryRatingFilter)
       .select(columns.searchAsset)
       .orderBy(sql`md5(asset.id::text || ${seed})`)
       .orderBy('asset.id', 'asc')
@@ -486,6 +491,7 @@ export class SearchRepository {
   }
 
   @GenerateSql({ params: [[DummyValue.UUID]] })
+  /** @param userIds 已授权用户ID集合。 @returns 每个城市可用于浏览推荐的代表照片，不影响管理搜索。 */
   getAssetsByCity(userIds: string[]) {
     return this.db
       .withRecursive('cte', (qb) => {
@@ -497,6 +503,7 @@ export class SearchRepository {
           .where('asset.visibility', '=', AssetVisibility.Timeline)
           .where('asset.type', '=', AssetType.Image)
           .where('asset.deletedAt', 'is', null)
+          .where(discoveryRatingFilter)
           .orderBy('city')
           .limit(1);
 
@@ -513,6 +520,7 @@ export class SearchRepository {
                 .where('asset.visibility', '=', AssetVisibility.Timeline)
                 .where('asset.type', '=', AssetType.Image)
                 .where('asset.deletedAt', 'is', null)
+                .where(discoveryRatingFilter)
                 .whereRef('asset_exif.city', '>', 'cte.city')
                 .orderBy('city')
                 .limit(1)
@@ -611,18 +619,21 @@ export class SearchRepository {
 
   // TODO(v4): drop the V3 suffix once the legacy methods are removed
   @GenerateSql(...searchRandomV3Examples)
+  /** @param size 随机结果上限。 @param options 结构化筛选和关联选项。 @param scope 已授权用户范围。 @returns 推荐评级范围内的随机资产。 */
   searchRandomV3(
     size: number,
     options: Omit<AssetSearchBuilderV3Options, 'order'>,
     scope: AssetSearchScope,
   ): Promise<MapAsset[]> {
     return searchAssetBuilder(this.db, options, scope)
+      .where(discoveryRatingFilter)
       .select(columns.searchAsset)
       .orderBy(sql`random()`)
       .limit(size)
       .execute();
   }
 
+  /** @param pagination 分页大小和偏移。 @param options 结构化筛选。 @param scope 已授权用户范围。 @param seed 稳定随机排序种子。 @returns 先过滤评级再分页的结果。 */
   async searchRandomPageV3(
     pagination: PaginationOptions,
     options: AssetSearchBuilderV3Options,
@@ -630,6 +641,7 @@ export class SearchRepository {
     seed: string,
   ) {
     const items = await searchAssetBuilder(this.db, options, scope)
+      .where(discoveryRatingFilter)
       .select(columns.searchAsset)
       .orderBy(sql`md5(asset.id::text || ${seed})`)
       .orderBy('asset.id', 'asc')
