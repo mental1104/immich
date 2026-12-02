@@ -557,6 +557,7 @@ export class MetadataService extends BaseService {
   }
 
   @OnJob({ name: JobName.SidecarWrite, queue: QueueName.Sidecar })
+  /** @param job 旁车写入任务及目标ID。@returns 无法保存旁车时跳过文件同步并保留编辑锁，成功落盘后才解除锁。 */
   async handleSidecarWrite(job: JobOf<JobName.SidecarWrite>): Promise<JobStatus> {
     const { id } = job;
     const asset = await this.assetJobRepository.getForSidecarWriteJob(id);
