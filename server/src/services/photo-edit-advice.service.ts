@@ -125,8 +125,8 @@ export class PhotoEditAdviceService {
     return { ...this.view(version), report };
   }
 
-  /** @param auth 登录用户。@param assetId 待修原片。@returns 已受理的新 Codex 版本。 */
-  async generate(auth: AuthDto, assetId: string) {
+  /** @param auth 登录用户。@param assetId 待修原片。@param direction 可选后期方向。@returns 已受理的新 Codex 版本。 */
+  async generate(auth: AuthDto, assetId: string, direction = '') {
     if (!this.copilot.status().enabled) throw new ServiceUnavailableException('Photo Copilot analysis is disabled');
     await this.validateRoot();
     const source = await this.source(auth, assetId);
@@ -140,7 +140,7 @@ export class PhotoEditAdviceService {
       editor: null,
       filename: 'codex-preview.jpg',
       extension: 'jpg',
-      note: '',
+      note: direction,
     });
     this.enqueue(auth, row);
     return this.view(row);
@@ -361,9 +361,11 @@ export class PhotoEditAdviceService {
     if (version.kind === 'codex') {
       progress.stage = 'analyzing';
       const plan = await this.copilot.analyzePhoto(
-        planPrompt,
+        version.note
+          ? `${planPrompt}\n结合所给的后期方向。先核对图像证据，只在原片有条件且渲染器支持时应用建议。`
+          : planPrompt,
         [input],
-        { source: original.source, histogram },
+        { source: original.source, histogram, ...(version.note && { requestedDirection: version.note }) },
         photoEditPlan,
         onSummary,
       );

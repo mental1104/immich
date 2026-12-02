@@ -8,11 +8,15 @@
     assetId: string;
     fileName: string;
     canOpenWorkbench: boolean;
+    reviewQuote?: string;
     onClose: () => void;
   }
 
-  let { assetId, fileName, canOpenWorkbench, onClose }: Props = $props();
+  let { assetId, fileName, canOpenWorkbench, reviewQuote, onClose }: Props = $props();
   let chatOpen = $state(false);
+  $effect(() => {
+    if (reviewQuote !== undefined) chatOpen = true;
+  });
   const entry =
     'flex min-h-9 items-center rounded-md border border-white/20 px-3 py-1.5 text-start font-medium hover:bg-white/10';
 </script>
@@ -31,6 +35,7 @@
       onclick={() => (chatOpen = !chatOpen)}>{$t('photo_ai_copilot')}</button
     >
     {#if canOpenWorkbench}
+      <a class={entry} href={Route.mediaAiReview(assetId)}>{$t('media_ai_review')}</a>
       <a class={entry} href={Route.photoEditAdvice(assetId)}>{$t('photo_edit_advice')}</a>
     {/if}
   </nav>
@@ -38,7 +43,7 @@
   {#if chatOpen}
     <!-- 打开聊天时才建立会话。切图时保留入口选择，只重建当前照片的聊天。 -->
     {#key assetId}
-      <PhotoCopilotPanel {assetId} />
+      <PhotoCopilotPanel {assetId} {reviewQuote} />
     {/key}
   {/if}
 </aside>

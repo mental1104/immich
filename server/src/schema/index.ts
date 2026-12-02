@@ -62,6 +62,13 @@ import { ClusterGroupTable } from 'src/schema/tables/cluster-group.table.js';
 import { FaceSearchTable } from 'src/schema/tables/face-search.table.js';
 import { ForkAlbumCategoryTable } from 'src/schema/tables/fork-album-category.table.js';
 import { ForkAlbumGroupCategoryTable } from 'src/schema/tables/fork-album-group-category.table.js';
+import {
+  ForkAssetAiAnalysisTable,
+  ForkAssetAiGroupMemberTable,
+  ForkAssetAiGroupTable,
+  ForkAssetAiModelCallTable,
+  ForkAssetAiScanTable,
+} from 'src/schema/tables/fork-asset-ai.table.js';
 import { ForkAssetTaskStatusTable } from 'src/schema/tables/fork-asset-task-status.table.js';
 import { ForkGeodataNameTable } from 'src/schema/tables/fork-geodata-name.table.js';
 import { ForkIphoneImageFingerprintTable } from 'src/schema/tables/fork-iphone-image-fingerprint.table.js';
@@ -144,6 +151,11 @@ export class ImmichDatabase {
     AssetMetadataTable,
     AssetMetadataAuditTable,
     AssetJobStatusTable,
+    ForkAssetAiAnalysisTable,
+    ForkAssetAiGroupTable,
+    ForkAssetAiGroupMemberTable,
+    ForkAssetAiModelCallTable,
+    ForkAssetAiScanTable,
     ForkAssetTaskStatusTable,
     ForkGeodataNameTable,
     ForkIphoneImageFingerprintTable,
@@ -278,6 +290,11 @@ export interface DB {
   fork_search_preset: ForkSearchPresetTable;
   fork_query_embedding_cache: ForkQueryEmbeddingCacheTable;
   fork_search_preset_folder: ForkSearchPresetFolderTable;
+  fork_asset_ai_analysis: ForkAssetAiAnalysisTable;
+  fork_asset_ai_group: ForkAssetAiGroupTable;
+  fork_asset_ai_group_member: ForkAssetAiGroupMemberTable;
+  fork_asset_ai_model_call: ForkAssetAiModelCallTable;
+  fork_asset_ai_scan: ForkAssetAiScanTable;
   fork_asset_task_status: ForkAssetTaskStatusTable;
   asset_ocr: AssetOcrTable;
   asset_ocr_audit: AssetOcrAuditTable;

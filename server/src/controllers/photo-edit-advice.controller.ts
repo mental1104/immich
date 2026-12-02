@@ -4,6 +4,7 @@ import { ApiExcludeController } from '@nestjs/swagger';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import {
   PhotoEditFileParamsDto,
+  PhotoEditGenerateDto,
   PhotoEditUploadDto,
   PhotoEditVersionParamsDto,
 } from 'src/dtos/photo-edit-advice.dto.js';
@@ -35,11 +36,11 @@ export class PhotoEditAdviceController {
     return this.service.list(auth, id);
   }
 
-  /** @param auth 当前用户。@param params 原片。@returns 从原片生成、已受理的 Codex 版本。 */
+  /** @param auth 当前用户。@param params 原片。@param dto 可选后期方向。@returns 已受理的 Codex 版本。 */
   @Post('assets/:id/generate')
   @Authenticated({ permission: Permission.AssetRead })
-  generate(@Auth() auth: AuthDto, @Param() { id }: UUIDParamDto) {
-    return this.service.generate(auth, id);
+  generate(@Auth() auth: AuthDto, @Param() { id }: UUIDParamDto, @Body() dto?: PhotoEditGenerateDto) {
+    return this.service.generate(auth, id, dto?.direction);
   }
 
   /** @param auth 当前用户。@param params 原片。@param dto 版本资料。@param file 用户导出的后期文件。@returns 已保存版本。 */

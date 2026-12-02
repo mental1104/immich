@@ -1,5 +1,6 @@
 <script lang="ts">
   import UserPageLayout from '#lib/components/layouts/UserPageLayout.svelte';
+  import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { Route } from '#lib/route.ts';
   import {
     photoEditFileUrl,
@@ -13,7 +14,8 @@
     type PhotoEditReport,
     type PhotoEditVersion,
   } from '#lib/services/photo-edit-advice.service.ts';
-  import { getAssetMediaUrl } from '#lib/utils.ts';
+  import { copyToClipboard, getAssetMediaUrl } from '#lib/utils.ts';
+  import { takeMediaReviewDraft } from '#lib/utils/media-review-draft.ts';
   import { AssetMediaSize } from '@immich/sdk';
   import { onMount } from 'svelte';
   import { t } from 'svelte-i18n';
@@ -41,6 +43,15 @@
   let confirmId = $state<string | null>(null);
   let editor = $state<PhotoEditEditor>('lightroom');
   let note = $state('');
+  let direction = $state('');
+  // 参考图提示词仅在浏览器中拼接，不从图库附加照片、链接或文件名。
+  let referencePrompt = $derived(
+    [$t('media_ai_review_reference_prompt'), direction.trim()].filter(Boolean).join('\n\n'),
+  );
+  $effect(() => {
+    const id = assetId;
+    direction = id ? (takeMediaReviewDraft(authManager.user.id, id, 'edit') ?? '') : '';
+  });
   let file = $state<File>();
   let tab = $state<keyof typeof software>('lightroom');
   let error = $state('');
@@ -97,9 +108,10 @@
     error = '';
     try {
       let url = photoEditUrl(id);
-      let body: FormData | undefined;
+      let body: FormData | string | undefined;
       if (action === 'generate') {
         url += '/generate';
+        if (direction.trim()) body = JSON.stringify({ direction: direction.trim() });
       } else if (action === 'upload') {
         if (!file) return;
         body = new FormData();
@@ -112,7 +124,11 @@
         if (!revisionId) return;
         url += `/versions/${revisionId}/${action}`;
       }
-      const version = await photoEditRequest<PhotoEditVersion>(url, { method: 'POST', body });
+      const version = await photoEditRequest<PhotoEditVersion>(url, {
+        method: 'POST',
+        body,
+        headers: typeof body === 'string' ? { 'Content-Type': 'application/json' } : undefined,
+      });
       if (assetId !== id) return;
       await refresh(id);
       if (assetId !== id) return;
@@ -247,6 +263,28 @@
           >
         </div>
       </div>
+      <label class="grid gap-1 text-sm">
+        {$t('media_ai_review_direction')}
+        <textarea
+          class="rounded-lg border border-gray-300 p-2 dark:border-gray-600"
+          bind:value={direction}
+          maxlength="1000"
+          rows="2"></textarea>
+      </label>
+      <details class="rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">
+        <summary class="cursor-pointer font-medium">{$t('media_ai_review_reference_title')}</summary>
+        <p class="my-2 text-gray-600 dark:text-gray-300">{$t('media_ai_review_reference_help')}</p>
+        <textarea
+          class="mb-2 w-full rounded-lg border border-gray-300 p-2 dark:border-gray-600"
+          aria-label={$t('media_ai_review_reference_title')}
+          rows="4"
+          readonly
+          value={referencePrompt}></textarea>
+        <!-- 用户手动复制需要的文字；只读文本也可直接选中，在普通 HTTP 上仍可使用。 -->
+        <button class={control} type="button" onclick={() => copyToClipboard(referencePrompt)}>
+          {$t('copy_to_clipboard')}
+        </button>
+      </details>
       {#if !overview?.analysisEnabled}<p class="text-sm text-gray-500">{$t('photo_edit_analysis_disabled')}</p>{/if}
       {#if showUpload}
         <form

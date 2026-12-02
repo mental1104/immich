@@ -25,6 +25,7 @@
   import { navigateToAsset } from '#lib/utils/asset-utils.ts';
   import { handleError } from '#lib/utils/handle-error.ts';
   import { InvocationTracker } from '#lib/utils/invocationTracker.ts';
+  import { takeMediaReviewDraft } from '#lib/utils/media-review-draft.ts';
   import { navigate } from '#lib/utils/navigation.ts';
   import { SlideshowHistory } from '#lib/utils/slideshow-history.ts';
   import { toTimelineAsset } from '#lib/utils/timeline-util.ts';
@@ -44,6 +45,7 @@
   import { t } from 'svelte-i18n';
   import { fly } from 'svelte/transition';
   import { browser } from '$app/env';
+  import { page } from '$app/state';
   import Thumbnail from '../assets/thumbnail/Thumbnail.svelte';
   import ActivityStatus from './ActivityStatus.svelte';
   import ActivityViewer from './ActivityViewer.svelte';
@@ -121,6 +123,7 @@
 
   let isPlayingOriginalVideo = $state($alwaysLoadOriginalVideo);
   let isPhotoAiOpen = $state(false);
+  let reviewDraft = $state<{ assetId: string; quote: string }>();
   let slideshowStartAssetId = $state<string>();
   let x5FallbackAssetId = $state<string>();
 
@@ -513,6 +516,16 @@
       !showActivityPanel,
   );
 
+  // 从审阅台显式进入时打开聊天并预填评语，用户仍可修改和决定是否发送。
+  $effect(() => {
+    const id = asset.id;
+    if (!canOpenPhotoAi || page.url.searchParams.get('review') !== 'ask') return;
+    const quote = takeMediaReviewDraft(authManager.user.id, id, 'ask');
+    if (quote === undefined) return;
+    reviewDraft = { assetId: id, quote };
+    isPhotoAiOpen = true;
+  });
+
   /** AI 入口与信息、活动使用同一侧，打开 AI 时先让出该位置。 */
   function togglePhotoAi() {
     if (showPhotoAiPanel) {
@@ -763,6 +776,7 @@
     <PhotoAiPanel
       assetId={asset.id}
       fileName={asset.originalFileName}
+      reviewQuote={reviewDraft?.assetId === asset.id ? reviewDraft.quote : undefined}
       {canOpenWorkbench}
       onClose={() => (isPhotoAiOpen = false)}
     />
