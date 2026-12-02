@@ -116,10 +116,16 @@ export const removeUndefinedKeys = <T extends object>(update: T, template: unkno
 };
 
 export const ASSET_CHECKSUM_CONSTRAINT = 'UQ_assets_owner_checksum';
+export const ASSET_LIBRARY_CHECKSUM_CONSTRAINT = 'asset_ownerId_libraryId_checksum_idx';
 export const VIDEO_STREAM_SESSION_PK_CONSTRAINT = 'video_stream_session_pkey';
 
+/**
+ * 识别受支持版本的资产唯一键冲突；只表示需要重新查重，不证明文件内容相同。
+ * @param error 数据库驱动异常；非资产约束不会命中。
+ * @returns 是否应进入既有的、按当前用户内容 checksum 重新查询的恢复分支。
+ */
 export const isAssetChecksumConstraint = (error: unknown) =>
-  (error as PostgresError)?.constraint_name === ASSET_CHECKSUM_CONSTRAINT;
+  [ASSET_CHECKSUM_CONSTRAINT, ASSET_LIBRARY_CHECKSUM_CONSTRAINT].includes((error as PostgresError)?.constraint_name ?? '');
 
 export const isVideoStreamSessionPkConstraint = (error: unknown) =>
   (error as PostgresError)?.constraint_name === VIDEO_STREAM_SESSION_PK_CONSTRAINT;

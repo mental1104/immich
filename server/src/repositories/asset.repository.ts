@@ -818,6 +818,26 @@ export class AssetRepository {
     return asset?.id;
   }
 
+  /**
+   * 检查外部库的候选路径哈希是否已被数据库占用；不将路径占用当作内容重复。
+   * 调用者持有 ForkIphoneBackup 发布锁；离线和软删除记录仍可能占用唯一键。
+   * @param ownerId 已鉴权上传用户 UUID。
+   * @param libraryId 已验证归属的目标外部库 UUID。
+   * @param checksum 候选路径的 SHA1(path:) 哈希，不是原片内容哈希。
+   * @returns 有记录占用时为 true；不修改已有记录或文件。
+   */
+  async isUploadPathReserved(ownerId: string, libraryId: string, checksum: Buffer): Promise<boolean> {
+    const asset = await this.db
+      .selectFrom('asset')
+      .select('id')
+      .where('ownerId', '=', asUuid(ownerId))
+      .where('libraryId', '=', asUuid(libraryId))
+      .where('checksum', '=', checksum)
+      .limit(1)
+      .executeTakeFirst();
+    return asset !== undefined;
+  }
+
   findLivePhotoMatch(options: LivePhotoSearchOptions) {
     const { ownerId, libraryId, otherAssetId, livePhotoCID, type } = options;
     return this.db
