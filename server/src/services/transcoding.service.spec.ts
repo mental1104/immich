@@ -45,6 +45,26 @@ describe(TranscodingService.name, () => {
     mocks.videoStream.getForTranscoding.mockResolvedValue(eiffelTower);
   });
 
+  afterEach(() => vi.unstubAllEnvs());
+
+  // 核对实际 FFmpeg 参数，确保独立播放开关不会把自动预览也切到核显。
+  it.each([false, true])('keeps hardware acceleration exclusive to manual playback (preview=%s)', async (preview) => {
+    vi.stubEnv('IMMICH_FORK_PLAYBACK_ACCEL', 'qsv');
+    Object.assign(sut, { videoInterfaces: { dri: ['renderD128'], mali: false } });
+    mocks.systemMetadata.get.mockResolvedValue({
+      ffmpeg: { accel: TranscodeHardwareAcceleration.Disabled, accelDecode: false },
+    });
+    mocks.process.spawn.mockReturnValue(mockSpawn(0, '', ''));
+
+    await sut.onSessionRequest({ sessionId, assetId, ownerId, preview });
+    await sut.onSegmentRequest({ sessionId, assetId, variantIndex: 2, segmentIndex: 0 });
+
+    const args = mocks.process.spawn.mock.calls[0][1] as string[];
+    expect(args.includes('h264_qsv')).toBe(!preview);
+    expect(args.includes('-hwaccel')).toBe(!preview);
+    expect(args.includes('h264')).toBe(preview);
+  });
+
   describe('onSessionRequest', () => {
     it('creates the session row and emits HlsSessionResult on success', async () => {
       await sut.onSessionRequest({ sessionId, assetId, ownerId });

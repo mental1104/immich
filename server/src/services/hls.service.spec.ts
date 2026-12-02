@@ -86,6 +86,12 @@ describe(HlsService.name, () => {
       expect(playlist).toContain('RESOLUTION=360x640');
       expect(playlist).toContain(`${sessionId}/17/playlist.m3u8`);
       expect(playlist).toContain('RESOLUTION=480x852');
+      expect(mocks.websocket.serverSend).toHaveBeenCalledWith('HlsSessionRequest', {
+        sessionId,
+        assetId,
+        ownerId: auth.user.id,
+        preview: true,
+      });
     });
 
     it('prefixes variant URLs without changing the existing HLS endpoint output', async () => {

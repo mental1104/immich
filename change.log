@@ -1,3 +1,11 @@
+## 2026-12-01：手动播放独立使用 QSV，自动预览与后台保留 CPU
+
+- 从本地 dev 711026660 创建 codex/feature-playback-hardware；官方基线仍为 v3.4.2，没有上游同步。HlsService 将已有 preview 查询用途传入内部会话事件，TranscodingService 仅为非预览会话读取 IMMICH_FORK_PLAYBACK_ACCEL=qsv；预览明确使用软件编解码。后台 MediaService 不读取该开关，正式 ffmpeg.accel 保持 disabled，机器学习继续使用 CPU 镜像。
+- HTTP 路径、响应结构、鉴权、数据库结构及官方 mobile/SDK 均不变；内部事件新增可选 preview 字段，省略时保持正常播放语义。不按账号区别用户。客户端直放原片时仍由客户端解码，独立开关只作用于服务端 HLS 转码。
+- 相关 HLS 与转码测试 93 项通过，两个发布模块可正常导入。四秒合成 H.264、HEVC、HEVC 10bit 均通过真实 QSV 解码、编码和输出解码。生产 HTTP 的正常播放及预览均取得初始化文件和首个分片，日志分别确认 QSV 与软件参数；下载的两份分片各解出 30 帧。git diff --check 通过；Prettier 受维护环境缺失 prettier-eslint 依赖阻塞，未声称格式检查通过。
+- 使用共享 nas-shared 构建器，以当前正式 SVG 镜像的已核验 OCI 层为基础，仅追加 hls.service.js、transcoding.service.js。正式部署为 immich-server:playback-hardware-20261201-r1；仅重建 Server，日期写入先暂停排空，再恢复原状态。临时验收密钥已撤销并删除本地凭据。证据集中于私有 Backup/immich/playback-hardware-20261201。
+- 手机客户端、外网带宽条件、长期并发及旧死机根因未验证；没有承诺所有输入格式都能硬解。回退为上一 SVG 镜像并移除播放环境开关与新增设备映射；无数据迁移需要回退。源码保留在独立工作树，尚未提交、合入 dev 或推送；main 和 CI 未修改。
+
 ## 2026-11-30：临时放开只读目录完成日期内嵌
 
 - 按用户授权，定向处理上一轮失效旁车修复后留下的 4675 条只读失败，固定在 5 个目录，约 2.04 GB。沿用已部署的日期处理器与四并发；正式 Server 及历史只读挂载始终保持，专用临时维护实例只为这 5 个目录增加可写入口，使用独立队列前缀。原日期队列在维护时暂停排空，其他队列不调整；没有扩大到所有只读失败或绕过备份身份保护。
