@@ -1,3 +1,5 @@
+个人 iPhone / iPad 客户端源码位于 [ios/](ios/README.md)，随本仓库 `dev` 维护；迁移说明见 [iOS 单仓维护](docs/ios-monorepo.md)。
+
 <!-- Fork development documentation; upstream project content follows. -->
 
 本 Fork 开发入口：[后端完整 OpenAPI](open-api/README.md) · [NAS/Mac 代码整合记录](docs/code-consolidation-20261202.md)
