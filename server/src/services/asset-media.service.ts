@@ -397,6 +397,13 @@ export class AssetMediaService extends BaseService {
       }
 
       const originalPath = backup ? await this.publishIphoneBackup(backup, dto, file, published) : file.originalPath;
+      if (process.env.IMMICH_FORK_SHARED_UPLOAD_COW === 'true') {
+        const candidates = await this.assetRepository.findStorageReuseCandidates(file.checksum);
+        for (const candidate of candidates) {
+          if (candidate.originalPath === originalPath) continue;
+          if (await this.storageRepository.reuseFileBlocks(candidate.originalPath, originalPath)) break;
+        }
+      }
       let sidecarPath = sidecarFile?.originalPath;
       if (backup && sidecarFile) {
         sidecarPath = `${originalPath}.xmp`;

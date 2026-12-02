@@ -731,6 +731,33 @@ export class AssetRepository {
       .executeTakeFirst();
   }
 
+  /**
+   * 内部存储层查找完整原片候选，不改变任何用户的上传预检或读取权限。
+   * @param checksum 服务端收到完整上传后计算的内容SHA-1，仅用于缩小候选范围。
+   * @returns 最多三个只读候选路径；最终必须由存储层逐字节核验，不能凭SHA-1共用内容。
+   * 按用户关联现有ownerId索引，排除引用版本、离线及已删除资产，无需新增迁移。
+   */
+  findStorageReuseCandidates(checksum: Buffer): Promise<{ originalPath: string }[]> {
+    return this.db
+      .selectFrom('user')
+      .innerJoinLateral(
+        (eb) => eb.selectFrom('asset')
+          .select('asset.originalPath')
+          .whereRef('asset.ownerId', '=', 'user.id')
+          .where('asset.deletedAt', 'is', null)
+          .where('asset.isOffline', '=', false)
+          .where('asset.backupChecksum', 'is', null)
+          .where((eb) => eb.or([eb('asset.checksum', '=', checksum), eb('asset.contentChecksum', '=', checksum)]))
+          .limit(3)
+          .as('storage_candidate'),
+        (join) => join.onTrue(),
+      )
+      .select('storage_candidate.originalPath')
+      .where('user.deletedAt', 'is', null)
+      .limit(3)
+      .execute();
+  }
+
   @GenerateSql({ params: [DummyValue.UUID, [DummyValue.BUFFER]] })
   /**
    * 为上传预检读取当前用户的内容匹配；外部库只参与显式启用的目标库。
